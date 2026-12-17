@@ -1,88 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">JVirtu</string>
-    <string name="app_tagline">Ruang Virtual Tunggal • Multi-Kloning Terisolasi</string>
-
-    <!-- Navigation -->
-    <string name="nav_launcher">Peluncur</string>
-    <string name="nav_storage">Penyimpanan</string>
+    <string name="app_tagline">Ruang Virtual Tunggal • Kloning &amp; Impor APK</string>
 
     <!-- Launcher Home -->
     <string name="launcher_space_id">com.jvirtu.virtual</string>
     <string name="launcher_clones_count">%1$d klon aktif</string>
     <string name="launcher_slots_count">%1$d slot virtual</string>
     <string name="launcher_add_clone">Tambah Klon</string>
-    <string name="launcher_empty_title">Belum ada aplikasi dikloning</string>
-    <string name="launcher_empty_subtitle">Tambahkan aplikasi terpasang atau akun web. Klon pertama masuk ke virtual/0, klon kedua dari app yang sama otomatis ke virtual/1, dst.</string>
-    <string name="launcher_badge_web">WEB</string>
+    <string name="launcher_empty_title">Ruang Virtual masih kosong</string>
+    <string name="launcher_empty_subtitle">Kloning aplikasi terpasang atau impor berkas APK. Klon ke-1 masuk ke virtual/0, klon ke-2 dari aplikasi yang sama ke virtual/1, dst.</string>
+    <string name="launcher_badge_apk">APK</string>
     <string name="launcher_badge_app">APP</string>
     <string name="launcher_slot_badge">v%1$d</string>
-    <string name="launcher_launch_error">Tidak dapat membuka %1$s di perangkat ini.</string>
-    <string name="launcher_long_press_hint">Ketuk ikon untuk membuka • Tekan lama atau ketuk ⋮ untuk kelola slot</string>
+    <string name="launcher_long_press_hint">Ketuk ikon untuk lihat status runtime • Tekan lama atau ⋮ untuk kelola slot</string>
+
+    <!-- Clone Runtime Status / Sandbox Notice Dialog -->
+    <string name="runtime_dialog_title">%1$s (v%2$d)</string>
+    <string name="runtime_dialog_path_label">Direktori Virtual:</string>
+    <string name="runtime_dialog_apk_staged">APK tersimpan di slot virtual: %1$s</string>
+    <string name="runtime_dialog_limitation">Android non-root (API 31–37) membatasi aplikasi Kotlin murni untuk mengeksekusi APK pihak ketiga secara terisolasi tanpa mesin virtualisasi native C++/Binder (.so). Direktori virtual/%1$d/%2$s sudah dibuat di penyimpanan Android/data aplikasi ini.</string>
+    <string name="runtime_dialog_open_host">Buka App Asli di HP</string>
+    <string name="runtime_dialog_close">Tutup</string>
+    <string name="runtime_host_launch_failed">Aplikasi asli %1$s tidak terpasang atau tidak dapat dibuka.</string>
 
     <!-- Clone Actions Sheet -->
     <string name="action_sheet_rename">Ubah Alias</string>
     <string name="action_sheet_clear_cache">Bersihkan Cache Virtual</string>
     <string name="action_sheet_create_shortcut">Buat Pintasan Layar Utama</string>
     <string name="action_sheet_mute_notif">Senyapkan Notifikasi Klon Ini</string>
-    <string name="action_sheet_test_notif">Kirim Uji Notifikasi Slot</string>
     <string name="action_sheet_delete">Hapus Klon</string>
     <string name="action_rename_title">Ubah Nama Alias Klon</string>
     <string name="action_rename_label">Nama Alias Baru</string>
     <string name="action_rename_save">Simpan</string>
     <string name="action_cancel">Batal</string>
     <string name="action_delete_confirm_title">Hapus %1$s?</string>
-    <string name="action_delete_confirm_msg">Direktori virtual/%1$d/%2$s dan data sesi klon ini akan dihapus permanen.</string>
+    <string name="action_delete_confirm_msg">Direktori virtual/%1$d/%2$s beserta data klon ini akan dihapus permanen.</string>
     <string name="action_delete_confirm_btn">Hapus Permanen</string>
     <string name="action_cache_cleared_msg">Cache virtual/%1$d/%2$s telah dibersihkan.</string>
     <string name="action_shortcut_requested">Permintaan pintasan layar utama dikirim untuk %1$s.</string>
     <string name="action_shortcut_unsupported">Launcher perangkat tidak mendukung pintasan tersemat.</string>
-    <string name="action_notif_sent">Notifikasi uji dikirim ke saluran v%1$d (%2$s).</string>
-    <string name="action_notif_muted_blocked">Notifikasi %1$s sedang disenyapkan.</string>
-    <string name="action_notif_perm_needed">Aktifkan izin notifikasi di tab Penyimpanan terlebih dahulu.</string>
 
     <!-- Clone Picker Sheet -->
-    <string name="picker_title">Kloning ke com.jvirtu.virtual</string>
+    <string name="picker_title">Tambah ke Ruang Virtual</string>
     <string name="picker_tab_apps">Aplikasi Terpasang</string>
-    <string name="picker_tab_web">Akun Web Terisolasi</string>
+    <string name="picker_tab_import_apk">Impor APK</string>
     <string name="picker_search_apps">Cari aplikasi terpasang…</string>
-    <string name="picker_web_presets">Preset Multi-Akun (Auto Slot v0, v1, …)</string>
-    <string name="picker_web_custom_title">Tautan Web Kustom</string>
-    <string name="picker_web_name_label">Nama Alias (mis. FB Toko 2)</string>
-    <string name="picker_web_url_label">URL (mis. https://m.facebook.com)</string>
-    <string name="picker_add_web_button">Kloning ke Slot Berikutnya</string>
     <string name="picker_cloned_count_format">Dikloning %1$dx</string>
     <string name="picker_next_slot_format">Slot berikut: v%1$d</string>
     <string name="picker_clone_action">Kloning</string>
     <string name="picker_no_apps_found">Tidak ada aplikasi lain yang ditemukan.</string>
-    <string name="picker_invalid_url">Masukkan nama alias dan alamat URL yang valid.</string>
-
-    <!-- Isolated Web Container -->
-    <string name="web_container_reload">Muat Ulang</string>
-    <string name="web_container_desktop_mode">Mode Desktop</string>
-    <string name="web_container_clear_cookies">Bersihkan Cache &amp; Cookie Slot</string>
-    <string name="web_container_back">Kembali</string>
-    <string name="web_container_cookies_cleared">Cookie &amp; cache untuk %1$s (v%2$d) dibersihkan.</string>
-    <string name="web_container_multiprofile_active">WebKit Multi-Profil Aktif</string>
-    <string name="web_container_multiprofile_fallback">Mode Isolasi Sesi Standar</string>
-
-    <!-- Virtual Storage & Isolation Inspector -->
-    <string name="storage_title">Penyimpanan Virtual &amp; Isolasi</string>
-    <string name="storage_subtitle">Inspektur pohon direktori virtual/0, virtual/1, dan kontrol notifikasi per klon.</string>
-    <string name="storage_tree_title">Pohon Direktori Virtual</string>
-    <string name="storage_refresh_tree">Pindai Ulang</string>
-    <string name="storage_total_used">Total Terpakai: %1$s</string>
-    <string name="storage_tree_empty">Belum ada direktori virtual yang dibuat.</string>
-    <string name="storage_obb_section">sdcard/Android/obb</string>
-    <string name="storage_notification_permission_title">Izin Notifikasi Klon</string>
-    <string name="storage_notification_permission_desc">Izinkan JVirtu membuat saluran notifikasi terpisah per slot virtual.</string>
-    <string name="storage_grant_permission">Izinkan</string>
-    <string name="storage_permission_granted">Saluran Notifikasi Aktif</string>
-    <string name="storage_logs_title">Riwayat Aktivitas Virtual</string>
-    <string name="storage_logs_empty">Belum ada aktivitas kloning yang tercatat.</string>
+    <string name="picker_import_title">Impor Berkas APK dari Perangkat</string>
+    <string name="picker_import_desc">Pilih berkas .apk dari penyimpanan HP untuk diekstrak identitasnya dan ditempatkan ke slot virtual/0, virtual/1, dst.</string>
+    <string name="picker_import_button">Pilih Berkas .APK</string>
+    <string name="picker_import_loading">Membaca paket APK…</string>
+    <string name="picker_import_failed">Gagal membaca berkas APK. Pastikan berkas valid dan tidak rusak.</string>
+    <string name="picker_import_success">%1$s berhasil diimpor ke slot v%2$d.</string>
 
     <!-- Accessibility Content Descriptions -->
     <string name="cd_vault_banner">Ilustrasi ruang virtual tunggal JVirtu</string>
     <string name="cd_clone_menu">Opsi manajemen klon</string>
-    <string name="cd_clean_slot_cache">Bersihkan cache direktori virtual ini</string>
 </resources>

@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.CloneRepository
-import com.example.data.ClonedEntryType
 import com.example.data.JVirtuDatabase
 import com.example.engine.VirtualFsManager
 import kotlinx.coroutines.flow.first
@@ -47,21 +46,21 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `allocate sequential virtual slots for repeated clones of same package`() = runTest {
-        val clone1 = repository.createClone(
-            entryType = ClonedEntryType.NATIVE_APP,
-            packageKey = "com.facebook.lite",
-            baseLabel = "Facebook Lite"
+    fun `allocate sequential virtual slots for installed app clones`() = runTest {
+        val clone1 = repository.createInstalledAppClone(
+            packageName = "com.facebook.lite",
+            baseLabel = "Facebook Lite",
+            versionName = "1.0"
         )
-        val clone2 = repository.createClone(
-            entryType = ClonedEntryType.NATIVE_APP,
-            packageKey = "com.facebook.lite",
-            baseLabel = "Facebook Lite"
+        val clone2 = repository.createInstalledAppClone(
+            packageName = "com.facebook.lite",
+            baseLabel = "Facebook Lite",
+            versionName = "1.0"
         )
-        val otherApp = repository.createClone(
-            entryType = ClonedEntryType.NATIVE_APP,
-            packageKey = "com.rarlab.rar",
-            baseLabel = "RAR"
+        val otherApp = repository.createInstalledAppClone(
+            packageName = "com.rarlab.rar",
+            baseLabel = "RAR",
+            versionName = "7.0"
         )
 
         assertEquals(0, clone1.virtualSlot)
@@ -77,10 +76,10 @@ class ExampleRobolectricTest {
         assertFalse(VirtualFsManager.getPackageSlotDir(context, 0, "com.facebook.lite").exists())
         assertTrue(VirtualFsManager.getPackageSlotDir(context, 1, "com.facebook.lite").exists())
 
-        val cloneReused = repository.createClone(
-            entryType = ClonedEntryType.NATIVE_APP,
-            packageKey = "com.facebook.lite",
-            baseLabel = "Facebook Lite"
+        val cloneReused = repository.createInstalledAppClone(
+            packageName = "com.facebook.lite",
+            baseLabel = "Facebook Lite",
+            versionName = "1.0"
         )
         assertEquals(0, cloneReused.virtualSlot)
         assertEquals(3, repository.allClones.first().size)

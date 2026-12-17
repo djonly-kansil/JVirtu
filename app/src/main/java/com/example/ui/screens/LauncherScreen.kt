@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -31,7 +33,7 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Search
@@ -54,6 +56,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -62,7 +65,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -70,40 +75,48 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.ClonedAppEntity
-import com.example.data.ClonedEntryType
 import com.example.engine.InstalledAppInfo
 import com.example.engine.InstalledAppsHelper
+import com.example.engine.VirtualFsManager
 import com.example.ui.JVirtuUiState
 import com.example.ui.components.ClonedAppGridTile
 import com.example.ui.components.SingleSpaceVaultBanner
 import com.example.ui.components.slotAccentColor
 import com.example.ui.theme.ElectricCyan
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LauncherScreen(
     uiState: JVirtuUiState,
-    onLaunchNativeClone: (ClonedAppEntity) -> Unit,
-    onOpenWebContainer: (ClonedAppEntity) -> Unit,
+    externalInspectClone: ClonedAppEntity?,
+    onConsumedExternalInspect: () -> Unit,
     onAddInstalledApp: (InstalledAppInfo) -> Unit,
-    onAddWebAccount: (String, String) -> Unit,
+    onImportApkUri: (Uri, onComplete: () -> Unit) -> Unit,
+    onLaunchHostApp: (ClonedAppEntity) -> Unit,
     onRenameClone: (ClonedAppEntity, String) -> Unit,
     onClearVirtualCache: (ClonedAppEntity) -> Unit,
     onCreateShortcut: (ClonedAppEntity) -> Unit,
     onToggleMuteClone: (ClonedAppEntity) -> Unit,
-    onSendTestPing: (ClonedAppEntity) -> Unit,
     onDeleteClone: (ClonedAppEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showPickerSheet by remember { mutableStateOf(false) }
     var actionTargetClone by remember { mutableStateOf<ClonedAppEntity?>(null) }
+    var runtimeInspectClone by remember { mutableStateOf<ClonedAppEntity?>(null) }
     var renameTargetClone by remember { mutableStateOf<ClonedAppEntity?>(null) }
     var deleteTargetClone by remember { mutableStateOf<ClonedAppEntity?>(null) }
+
+    LaunchedEffect(externalInspectClone) {
+        if (externalInspectClone != null) {
+            runtimeInspectClone = externalInspectClone
+            onConsumedExternalInspect()
+        }
+    }
 
     val activeSlotCount = remember(uiState.clones) {
         uiState.clones.map { it.virtualSlot }.distinct().size
     }
-    val totalStorageBytes = uiState.virtualTree?.totalBytes ?: 0L
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -122,8 +135,8 @@ fun LauncherScreen(
                 SingleSpaceVaultBanner(
                     cloneCount = uiState.clones.size,
                     activeSlotCount = activeSlotCount,
-                    totalStorageBytes = totalStorageBytes,
-                    multiProfileSupported = uiState.multiProfileSupported,
+                    virtualRootDisplayPath = uiState.virtualRootDisplayPath,
+                    totalVirtualBytes = uiState.totalVirtualBytes,
                     onAddCloneClick = { showPickerSheet = true }
                 )
             }
@@ -187,13 +200,7 @@ fun LauncherScreen(
                 items(uiState.clones, key = { it.id }) { clone ->
                     ClonedAppGridTile(
                         clone = clone,
-                        onLaunch = {
-                            if (clone.entryType == ClonedEntryType.WEB_CONTAINER.name) {
-                                onOpenWebContainer(clone)
-                            } else {
-                                onLaunchNativeClone(clone)
-                            }
-                        },
+                        onInspectOrLaunch = { runtimeInspectClone = clone },
                         onOpenActions = { actionTargetClone = clone }
                     )
                 }
@@ -225,16 +232,29 @@ fun LauncherScreen(
                 existingClones = uiState.clones,
                 installedApps = uiState.installedApps,
                 isLoadingApps = uiState.isLoadingApps,
+                isImportingApk = uiState.isImportingApk,
                 onCloneInstalledApp = { app ->
                     onAddInstalledApp(app)
                     showPickerSheet = false
                 },
-                onCloneWebAccount = { name, url ->
-                    onAddWebAccount(name, url)
-                    showPickerSheet = false
+                onImportApkUri = { uri ->
+                    onImportApkUri(uri) {
+                        showPickerSheet = false
+                    }
                 }
             )
         }
+    }
+
+    runtimeInspectClone?.let { clone ->
+        CloneRuntimeStatusDialog(
+            clone = clone,
+            onDismiss = { runtimeInspectClone = null },
+            onOpenHostApp = {
+                runtimeInspectClone = null
+                onLaunchHostApp(clone)
+            }
+        )
     }
 
     actionTargetClone?.let { selectedClone ->
@@ -260,12 +280,7 @@ fun LauncherScreen(
                     actionTargetClone = null
                     onCreateShortcut(latestClone)
                 },
-                onToggleMuteClick = {
-                    onToggleMuteClone(latestClone)
-                },
-                onSendTestPingClick = {
-                    onSendTestPing(latestClone)
-                },
+                onToggleMuteClick = { onToggleMuteClone(latestClone) },
                 onDeleteClick = {
                     actionTargetClone = null
                     deleteTargetClone = latestClone
@@ -322,17 +337,117 @@ fun LauncherScreen(
 }
 
 @Composable
+private fun CloneRuntimeStatusDialog(
+    clone: ClonedAppEntity,
+    onDismiss: () -> Unit,
+    onOpenHostApp: () -> Unit
+) {
+    val context = LocalContext.current
+    val virtualPath = remember(clone) {
+        VirtualFsManager.getDisplayPath(context, clone.virtualSlot, clone.packageKey)
+    }
+    val hostInstalled = remember(clone.packageKey) {
+        InstalledAppsHelper.isPackageInstalled(context, clone.packageKey)
+    }
+    val hasStagedApk = remember(clone.apkPath) {
+        !clone.apkPath.isNullOrBlank() && File(clone.apkPath).exists()
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(stringResource(R.string.runtime_dialog_title, clone.displayName, clone.virtualSlot))
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.runtime_dialog_path_label),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = virtualPath,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        if (hasStagedApk) {
+                            Text(
+                                text = stringResource(
+                                    R.string.runtime_dialog_apk_staged,
+                                    "files/base.apk"
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.tertiary
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = stringResource(
+                        R.string.runtime_dialog_limitation,
+                        clone.virtualSlot,
+                        clone.packageKey
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            if (hostInstalled) {
+                Button(
+                    onClick = onOpenHostApp,
+                    modifier = Modifier.testTag("runtime_open_host_button")
+                ) {
+                    Text(stringResource(R.string.runtime_dialog_open_host))
+                }
+            } else {
+                Button(onClick = onDismiss) {
+                    Text(stringResource(R.string.runtime_dialog_close))
+                }
+            }
+        },
+        dismissButton = {
+            if (hostInstalled) {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.runtime_dialog_close))
+                }
+            }
+        }
+    )
+}
+
+@Composable
 private fun ClonePickerContent(
     existingClones: List<ClonedAppEntity>,
     installedApps: List<InstalledAppInfo>,
     isLoadingApps: Boolean,
+    isImportingApk: Boolean,
     onCloneInstalledApp: (InstalledAppInfo) -> Unit,
-    onCloneWebAccount: (String, String) -> Unit
+    onImportApkUri: (Uri) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
-    var customName by remember { mutableStateOf("") }
-    var customUrl by remember { mutableStateOf("") }
+
+    val apkPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+        onResult = { uri ->
+            if (uri != null) {
+                onImportApkUri(uri)
+            }
+        }
+    )
 
     fun nextSlotFor(packageKey: String): Int {
         val used = existingClones.filter { it.packageKey == packageKey }.map { it.virtualSlot }.toSet()
@@ -372,8 +487,8 @@ private fun ClonePickerContent(
             Tab(
                 selected = selectedTab == 1,
                 onClick = { selectedTab = 1 },
-                modifier = Modifier.testTag("picker_tab_web"),
-                text = { Text(stringResource(R.string.picker_tab_web), maxLines = 1) }
+                modifier = Modifier.testTag("picker_tab_import_apk"),
+                text = { Text(stringResource(R.string.picker_tab_import_apk), maxLines = 1) }
             )
         }
 
@@ -505,132 +620,78 @@ private fun ClonePickerContent(
                 }
             }
         } else {
-            LazyColumn(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(420.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(vertical = 8.dp),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
-                item(key = "presets_header") {
-                    Text(
-                        text = stringResource(R.string.picker_web_presets),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FileUpload,
+                        contentDescription = null,
+                        tint = ElectricCyan,
+                        modifier = Modifier.size(44.dp)
                     )
-                }
+                    Text(
+                        text = stringResource(R.string.picker_import_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = stringResource(R.string.picker_import_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
 
-                items(InstalledAppsHelper.webAppPresets, key = { it.id }) { preset ->
-                    val hostKey = Uri.parse(preset.url).host?.removePrefix("www.") ?: preset.id
-                    val count = cloneCountFor(hostKey)
-                    val nextSlot = nextSlotFor(hostKey)
-                    val nextColor = slotAccentColor(nextSlot)
-
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("preset_${preset.id}")
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable {
-                                onCloneWebAccount(preset.title, preset.url)
-                            },
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
+                    if (isImportingApk) {
                         Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = ElectricCyan
+                            )
+                            Text(
+                                text = stringResource(R.string.picker_import_loading),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = ElectricCyan
+                            )
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                apkPickerLauncher.launch(
+                                    arrayOf("application/vnd.android.package-archive")
+                                )
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                .testTag("select_apk_file_button"),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ElectricCyan,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Language,
+                                imageVector = Icons.Rounded.FileUpload,
                                 contentDescription = null,
-                                tint = nextColor,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(18.dp)
                             )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = preset.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-                                Text(
-                                    text = if (count > 0) {
-                                        "${stringResource(R.string.picker_cloned_count_format, count)} • ${stringResource(R.string.picker_next_slot_format, nextSlot)}"
-                                    } else {
-                                        preset.url
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (count > 0) nextColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = nextColor.copy(alpha = 0.16f)
-                            ) {
-                                Text(
-                                    text = "v$nextSlot",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = nextColor,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                item(key = "custom_web_form") {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.picker_web_custom_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            OutlinedTextField(
-                                value = customName,
-                                onValueChange = { customName = it },
-                                label = { Text(stringResource(R.string.picker_web_name_label)) },
-                                singleLine = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("custom_web_name_input")
-                            )
-                            OutlinedTextField(
-                                value = customUrl,
-                                onValueChange = { customUrl = it },
-                                label = { Text(stringResource(R.string.picker_web_url_label)) },
-                                singleLine = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("custom_web_url_input")
-                            )
-                            Button(
-                                onClick = { onCloneWebAccount(customName, customUrl) },
-                                enabled = customName.isNotBlank() && customUrl.isNotBlank(),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("create_custom_web_button"),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = ElectricCyan,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                )
-                            ) {
-                                Text(stringResource(R.string.picker_add_web_button))
-                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.picker_import_button))
                         }
                     }
                 }
@@ -646,7 +707,6 @@ private fun CloneActionsSheetContent(
     onClearCacheClick: () -> Unit,
     onCreateShortcutClick: () -> Unit,
     onToggleMuteClick: () -> Unit,
-    onSendTestPingClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
     val slotColor = slotAccentColor(clone.virtualSlot)
@@ -751,12 +811,6 @@ private fun CloneActionsSheetContent(
         }
 
         ActionSheetRow(
-            icon = Icons.Rounded.NotificationsActive,
-            title = stringResource(R.string.action_sheet_test_notif),
-            onClick = onSendTestPingClick,
-            testTag = "action_test_notif"
-        )
-        ActionSheetRow(
             icon = Icons.Rounded.DeleteOutline,
             title = stringResource(R.string.action_sheet_delete),
             tint = MaterialTheme.colorScheme.error,
@@ -772,7 +826,7 @@ private fun ActionSheetRow(
     title: String,
     onClick: () -> Unit,
     testTag: String,
-    tint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onBackground
+    tint: Color = MaterialTheme.colorScheme.onBackground
 ) {
     Surface(
         modifier = Modifier

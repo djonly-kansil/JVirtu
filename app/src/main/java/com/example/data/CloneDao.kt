@@ -12,9 +12,6 @@ interface CloneDao {
     @Query("SELECT * FROM cloned_apps ORDER BY createdAt ASC, id ASC")
     fun observeAllClones(): Flow<List<ClonedAppEntity>>
 
-    @Query("SELECT COUNT(*) FROM cloned_apps")
-    suspend fun getCloneCount(): Int
-
     @Query("SELECT * FROM cloned_apps WHERE id = :id LIMIT 1")
     suspend fun getCloneById(id: Long): ClonedAppEntity?
 
@@ -38,10 +35,4 @@ interface CloneDao {
 
     @Query("DELETE FROM cloned_apps WHERE id = :cloneId")
     suspend fun deleteCloneById(cloneId: Long)
-
-    @Query("SELECT * FROM isolation_logs ORDER BY timestamp DESC LIMIT :limit")
-    fun observeRecentLogs(limit: Int = 40): Flow<List<IsolationLogEntity>>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertLog(log: IsolationLogEntity): Long
 }

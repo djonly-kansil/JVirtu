@@ -5,39 +5,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-data class VirtualPackageNode(
-    val virtualSlot: Int,
-    val packageKey: String,
-    val cacheBytes: Long,
-    val filesBytes: Long,
-    val cacheFileCount: Int,
-    val filesFileCount: Int,
-    val pathLabel: String
-) {
-    val totalBytes: Long get() = cacheBytes + filesBytes
-}
-
-data class VirtualSlotNode(
-    val slot: Int,
-    val packages: List<VirtualPackageNode>
-) {
-    val totalBytes: Long get() = packages.sumOf { it.totalBytes }
-}
-
-data class VirtualObbNode(
-    val packageKey: String,
-    val totalBytes: Long,
-    val fileCount: Int,
-    val pathLabel: String
-)
-
-data class VirtualTreeSnapshot(
-    val rootPath: String,
-    val slots: List<VirtualSlotNode>,
-    val obbPackages: List<VirtualObbNode>,
-    val totalBytes: Long
-)
-
 object VirtualFsManager {
 
     private const val DIR_VIRTUAL = "virtual"
@@ -47,8 +14,43 @@ object VirtualFsManager {
     private const val DIR_CACHE = "cache"
     private const val DIR_FILES = "files"
 
+    /**
+     * Resolves the writable root for JVirtu under /storage/emulated/0/Android/data/com.jvirtu.virtual/.
+     * Ensures external files/ and cache/ directories are initialized on first call.
+     */
     fun getRootDir(context: Context): File {
-        return context.applicationInfo.dataDir?.let { File(it) } ?: context.filesDir
+        val extFiles = context.getExternalFilesDir(null)?.apply { mkdirs() }
+        context.externalCacheDir?.mkdirs()
+
+        if (extFiles != null) {
+            val extAppRoot = extFiles.parentFile
+            if (extAppRoot != null) {
+                val directVirtual = File(extAppRoot, DIR_VIRTUAL)
+                if (directVirtual.exists() && directVirtual.isDirectory) {
+                    return extAppRoot
+                }
+                if (directVirtual.mkdirs()) {
+                    val probe = File(directVirtual, ".jvirtu_probe")
+                    val canWriteDirect = runCatching {
+                        probe.writeText("ok")
+                        probe.delete()
+                        true
+                    }.getOrDefault(false)
+                    if (canWriteDirect) {
+                        return extAppRoot
+                    }
+                }
+            }
+            return extFiles
+        }
+        return context.filesDir
+    }
+
+    fun ensureExternalDataDirsInitialized(context: Context): File {
+        val root = getRootDir(context)
+        getVirtualBaseDir(context).mkdirs()
+        getObbBaseDir(context).mkdirs()
+        return root
     }
 
     fun getVirtualBaseDir(context: Context): File = File(getRootDir(context), DIR_VIRTUAL)
@@ -62,6 +64,13 @@ object VirtualFsManager {
     fun getPackageSlotDir(context: Context, virtualSlot: Int, packageKey: String): File {
         val slotDir = File(getVirtualBaseDir(context), virtualSlot.toString())
         return File(slotDir, sanitizeSegment(packageKey))
+    }
+
+    fun getDisplayPath(context: Context, virtualSlot: Int, packageKey: String): String {
+        val pkgDir = getPackageSlotDir(context, virtualSlot, packageKey)
+        val path = pkgDir.absolutePath
+        val androidDataIdx = path.indexOf("/Android/data/")
+        return if (androidDataIdx >= 0) path.substring(androidDataIdx) else path
     }
 
     suspend fun provisionCloneDirectories(
@@ -88,29 +97,21 @@ object VirtualFsManager {
                 )
             }
         }
-        val cacheJournal = File(cacheDir, ".slot_cache_journal")
-        if (!cacheJournal.exists()) {
-            runCatching {
-                cacheJournal.writeText("v$virtualSlot:$safePkg\n")
-            }
-        }
         pkgDir
     }
 
-    suspend fun recordCloneSessionTouch(
+    suspend fun stageApkFile(
         context: Context,
         virtualSlot: Int,
-        packageKey: String
-    ) = withContext(Dispatchers.IO) {
-        val pkgDir = getPackageSlotDir(context, virtualSlot, packageKey)
-        val cacheDir = File(pkgDir, DIR_CACHE).apply { mkdirs() }
-        val filesDir = File(pkgDir, DIR_FILES).apply { mkdirs() }
-        runCatching {
-            File(cacheDir, "session_${System.currentTimeMillis()}.tmp")
-                .writeText("active_slot=$virtualSlot\n")
-            File(filesDir, "last_launch.dat")
-                .writeText("${System.currentTimeMillis()}\n")
-        }
+        packageKey: String,
+        sourceTempFile: File
+    ): File = withContext(Dispatchers.IO) {
+        val safePkg = sanitizeSegment(packageKey)
+        val filesDir = File(getPackageSlotDir(context, virtualSlot, safePkg), DIR_FILES).apply { mkdirs() }
+        val targetApk = File(filesDir, "base.apk")
+        sourceTempFile.copyTo(targetApk, overwrite = true)
+        sourceTempFile.delete()
+        targetApk
     }
 
     suspend fun clearSlotCache(
@@ -151,54 +152,12 @@ object VirtualFsManager {
         }
     }
 
-    suspend fun scanVirtualTree(context: Context): VirtualTreeSnapshot = withContext(Dispatchers.IO) {
-        val virtualBase = getVirtualBaseDir(context)
-        val obbBase = getObbBaseDir(context)
-
-        val slotNodes = virtualBase.listFiles()
-            ?.filter { it.isDirectory && it.name.toIntOrNull() != null }
-            ?.sortedBy { it.name.toInt() }
-            ?.map { slotDir ->
-                val slotNum = slotDir.name.toInt()
-                val pkgNodes = slotDir.listFiles()
-                    ?.filter { it.isDirectory }
-                    ?.sortedBy { it.name.lowercase() }
-                    ?.map { pkgDir ->
-                        val cacheDir = File(pkgDir, DIR_CACHE)
-                        val filesDir = File(pkgDir, DIR_FILES)
-                        VirtualPackageNode(
-                            virtualSlot = slotNum,
-                            packageKey = pkgDir.name,
-                            cacheBytes = directorySize(cacheDir),
-                            filesBytes = directorySize(filesDir),
-                            cacheFileCount = fileCount(cacheDir),
-                            filesFileCount = fileCount(filesDir),
-                            pathLabel = "virtual/$slotNum/${pkgDir.name}"
-                        )
-                    } ?: emptyList()
-                VirtualSlotNode(slot = slotNum, packages = pkgNodes)
-            } ?: emptyList()
-
-        val obbNodes = obbBase.listFiles()
-            ?.filter { it.isDirectory }
-            ?.sortedBy { it.name.lowercase() }
-            ?.map { obbDir ->
-                VirtualObbNode(
-                    packageKey = obbDir.name,
-                    totalBytes = directorySize(obbDir),
-                    fileCount = fileCount(obbDir),
-                    pathLabel = "sdcard/Android/obb/${obbDir.name}"
-                )
-            } ?: emptyList()
-
-        val totalBytes = slotNodes.sumOf { it.totalBytes } + obbNodes.sumOf { it.totalBytes }
-
-        VirtualTreeSnapshot(
-            rootPath = "${getRootDir(context).name}/virtual",
-            slots = slotNodes,
-            obbPackages = obbNodes,
-            totalBytes = totalBytes
-        )
+    suspend fun getSlotTotalBytes(
+        context: Context,
+        virtualSlot: Int,
+        packageKey: String
+    ): Long = withContext(Dispatchers.IO) {
+        directorySize(getPackageSlotDir(context, virtualSlot, packageKey))
     }
 
     private fun sanitizeSegment(raw: String): String {
@@ -208,11 +167,6 @@ object VirtualFsManager {
     private fun directorySize(dir: File): Long {
         if (!dir.exists()) return 0L
         return dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-    }
-
-    private fun fileCount(dir: File): Int {
-        if (!dir.exists()) return 0
-        return dir.walkTopDown().count { it.isFile }
     }
 
     fun formatBytes(bytes: Long): String {

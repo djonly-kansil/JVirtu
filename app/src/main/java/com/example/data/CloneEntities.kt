@@ -4,8 +4,8 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 enum class ClonedEntryType {
-    NATIVE_APP,
-    WEB_CONTAINER
+    INSTALLED_APP,
+    IMPORTED_APK
 }
 
 @Entity(tableName = "cloned_apps")
@@ -15,21 +15,10 @@ data class ClonedAppEntity(
     val entryType: String,
     val packageKey: String,
     val displayName: String,
-    val targetUrl: String? = null,
-    val webkitProfileName: String,
+    val versionName: String = "",
+    val apkPath: String? = null,
     val isNotificationsMuted: Boolean = false,
     val launchCount: Int = 0,
     val lastLaunchedAt: Long? = null,
     val createdAt: Long = System.currentTimeMillis()
-)
-
-@Entity(tableName = "isolation_logs")
-data class IsolationLogEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val virtualSlot: Int,
-    val packageKey: String,
-    val cloneName: String,
-    val eventType: String,
-    val message: String,
-    val timestamp: Long = System.currentTimeMillis()
 )

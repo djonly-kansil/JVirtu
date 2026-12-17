@@ -19,10 +19,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.NotificationsOff
-import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -64,8 +64,8 @@ fun slotAccentColor(virtualSlot: Int): Color {
 fun SingleSpaceVaultBanner(
     cloneCount: Int,
     activeSlotCount: Int,
-    totalStorageBytes: Long,
-    multiProfileSupported: Boolean,
+    virtualRootDisplayPath: String,
+    totalVirtualBytes: Long,
     onAddCloneClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -90,7 +90,7 @@ fun SingleSpaceVaultBanner(
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(
-                                MaterialTheme.colorScheme.background.copy(alpha = 0.93f),
+                                MaterialTheme.colorScheme.background.copy(alpha = 0.94f),
                                 MaterialTheme.colorScheme.surface.copy(alpha = 0.80f),
                                 CobaltPulse.copy(alpha = 0.16f)
                             )
@@ -130,13 +130,13 @@ fun SingleSpaceVaultBanner(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Shield,
+                                imageVector = Icons.Rounded.Folder,
                                 contentDescription = null,
                                 tint = IsolationEmerald,
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
-                                text = if (multiProfileSupported) "VirtualFS + Multi-Profil" else "VirtualFS Aktif",
+                                text = VirtualFsManager.formatBytes(totalVirtualBytes),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = IsolationEmerald
                             )
@@ -163,9 +163,14 @@ fun SingleSpaceVaultBanner(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "virtual/ • ${VirtualFsManager.formatBytes(totalStorageBytes)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = virtualRootDisplayPath,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
                     )
                     Button(
                         onClick = onAddCloneClick,
@@ -198,15 +203,15 @@ fun SingleSpaceVaultBanner(
 @Composable
 fun ClonedAppGridTile(
     clone: ClonedAppEntity,
-    onLaunch: () -> Unit,
+    onInspectOrLaunch: () -> Unit,
     onOpenActions: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val slotColor = slotAccentColor(clone.virtualSlot)
-    val isWeb = clone.entryType == ClonedEntryType.WEB_CONTAINER.name
-    val appIcon = remember(clone.packageKey, isWeb) {
-        if (!isWeb) InstalledAppsHelper.loadAppIcon(context, clone.packageKey) else null
+    val isApk = clone.entryType == ClonedEntryType.IMPORTED_APK.name
+    val appIcon = remember(clone.packageKey, clone.apkPath) {
+        InstalledAppsHelper.loadAppIcon(context, clone.packageKey, clone.apkPath)
     }
 
     Surface(
@@ -215,7 +220,7 @@ fun ClonedAppGridTile(
             .testTag("cloned_tile_${clone.id}")
             .clip(RoundedCornerShape(20.dp))
             .combinedClickable(
-                onClick = onLaunch,
+                onClick = onInspectOrLaunch,
                 onLongClick = onOpenActions
             ),
         shape = RoundedCornerShape(20.dp),
@@ -238,10 +243,7 @@ fun ClonedAppGridTile(
                         modifier = Modifier
                             .size(50.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(
-                                if (isWeb) slotColor.copy(alpha = 0.16f)
-                                else MaterialTheme.colorScheme.surfaceVariant
-                            ),
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
                         if (appIcon != null) {
@@ -256,7 +258,7 @@ fun ClonedAppGridTile(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Rounded.Language,
+                                imageVector = Icons.Rounded.Android,
                                 contentDescription = clone.displayName,
                                 tint = slotColor,
                                 modifier = Modifier.size(26.dp)
@@ -264,7 +266,6 @@ fun ClonedAppGridTile(
                         }
                     }
 
-                    // Prominent Virtual Slot Badge (v0, v1, v2...)
                     Surface(
                         modifier = Modifier.align(Alignment.BottomEnd),
                         shape = RoundedCornerShape(7.dp),
@@ -318,40 +319,28 @@ fun ClonedAppGridTile(
             ) {
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = if (isWeb) slotColor.copy(alpha = 0.15f) else MaterialTheme.colorScheme.secondaryContainer
+                    color = if (isApk) slotColor.copy(alpha = 0.16f) else MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
-                        text = if (isWeb) {
-                            stringResource(R.string.launcher_badge_web)
+                        text = if (isApk) {
+                            stringResource(R.string.launcher_badge_apk)
                         } else {
                             stringResource(R.string.launcher_badge_app)
                         },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (isWeb) slotColor else MaterialTheme.colorScheme.onSecondaryContainer,
+                        color = if (isApk) slotColor else MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                     )
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (clone.isNotificationsMuted) {
-                        Icon(
-                            imageVector = Icons.Rounded.NotificationsOff,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
-                    if (clone.launchCount > 0) {
-                        Text(
-                            text = "${clone.launchCount}x",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                if (clone.isNotificationsMuted) {
+                    Icon(
+                        imageVector = Icons.Rounded.NotificationsOff,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp)
+                    )
                 }
             }
         }

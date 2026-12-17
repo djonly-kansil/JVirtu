@@ -1,9 +1,8 @@
 package com.example
 
-import com.example.engine.InstalledAppsHelper
+import com.example.data.ClonedEntryType
 import com.example.engine.VirtualFsManager
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExampleUnitTest {
@@ -15,9 +14,9 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun webAppPresets_containsExpectedMultiAccountPresets() {
-        val urls = InstalledAppsHelper.webAppPresets.map { it.url }
-        assertTrue(urls.contains("https://web.whatsapp.com"))
-        assertTrue(urls.contains("https://m.facebook.com"))
+    fun clonedEntryTypes_matchExpectedModes() {
+        assertEquals(2, ClonedEntryType.entries.size)
+        assertEquals("INSTALLED_APP", ClonedEntryType.INSTALLED_APP.name)
+        assertEquals("IMPORTED_APK", ClonedEntryType.IMPORTED_APK.name)
     }
 }

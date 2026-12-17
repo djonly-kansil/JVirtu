@@ -6,13 +6,14 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.example.MainActivity
 import com.example.R
 import com.example.data.ClonedAppEntity
-import com.example.data.ClonedEntryType
+import java.io.File
 
 object CloneShortcutHelper {
 
@@ -43,16 +44,33 @@ object CloneShortcutHelper {
     }
 
     private fun resolveShortcutIcon(context: Context, clone: ClonedAppEntity): IconCompat {
-        if (clone.entryType == ClonedEntryType.NATIVE_APP.name) {
-            val bitmap = runCatching {
-                val drawable = context.packageManager.getApplicationIcon(clone.packageKey)
-                drawableToBitmap(drawable)
+        val pm = context.packageManager
+        val apkPath = clone.apkPath
+        if (!apkPath.isNullOrBlank() && File(apkPath).exists()) {
+            val pkgInfo = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pm.getPackageArchiveInfo(apkPath, android.content.pm.PackageManager.PackageInfoFlags.of(0))
+                } else {
+                    @Suppress("DEPRECATION")
+                    pm.getPackageArchiveInfo(apkPath, 0)
+                }
             }.getOrNull()
-            if (bitmap != null) {
-                return IconCompat.createWithBitmap(bitmap)
+            val appInfo = pkgInfo?.applicationInfo
+            if (appInfo != null) {
+                appInfo.sourceDir = apkPath
+                appInfo.publicSourceDir = apkPath
+                val bitmap = runCatching { drawableToBitmap(appInfo.loadIcon(pm)) }.getOrNull()
+                if (bitmap != null) return IconCompat.createWithBitmap(bitmap)
             }
         }
-        return IconCompat.createWithResource(context, R.mipmap.ic_launcher)
+        val bitmap = runCatching {
+            drawableToBitmap(pm.getApplicationIcon(clone.packageKey))
+        }.getOrNull()
+        return if (bitmap != null) {
+            IconCompat.createWithBitmap(bitmap)
+        } else {
+            IconCompat.createWithResource(context, R.mipmap.ic_launcher)
+        }
     }
 
     private fun drawableToBitmap(drawable: Drawable): Bitmap {
