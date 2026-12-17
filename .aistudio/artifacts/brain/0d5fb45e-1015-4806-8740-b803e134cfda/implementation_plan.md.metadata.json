@@ -1,6 +1,0 @@
-{
-  "summary": "Updated implementation plan for JVirtu (com.jvirtu.virtual) using a single workspace with multi-instance app cloning across virtual/0, virtual/1, virtual/2 slots, real VirtualFS directory tree, clone management actions (alias, clear virtual cache, home shortcut, delete), and Virtual Storage Tree Inspector.",
-  "updatedAt": "2026-12-17T16:02:29.270722065Z",
-  "requestFeedback": true,
-  "userFacing": true
-}

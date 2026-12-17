@@ -1,241 +1,465 @@
 package com.example
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Science
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.Science
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FileOpen
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SaveAlt
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.engine.CloneShortcutHelper
-import com.example.ui.JVirtuViewModel
-import com.example.ui.screens.AuditScreen
-import com.example.ui.screens.ContainerTestScreen
-import com.example.ui.screens.LauncherScreen
-import com.example.ui.theme.JVirtuTheme
-import com.example.ui.theme.VaultObsidian
+import com.example.diagnostics.LogLevel
+import com.example.registry.InstanceStatus
+import com.example.registry.VirtualInstanceRecord
+import com.example.registry.VirtualPackageRecord
+import com.example.ui.theme.MyApplicationTheme
 
 class MainActivity : ComponentActivity() {
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    enableEdgeToEdge()
+    setContent {
+      MyApplicationTheme {
+        Stage1PocScreen()
+      }
+    }
+  }
+}
 
-    private var shortcutCloneIdState = mutableLongStateOf(-1L)
+private sealed interface PendingConfirmAction {
+  data class ClearData(val instance: VirtualInstanceRecord) : PendingConfirmAction
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        extractShortcutExtra(intent)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(VaultObsidian.toArgb()),
-            navigationBarStyle = SystemBarStyle.dark(VaultObsidian.toArgb())
-        )
-        setContent {
-            JVirtuTheme {
-                JVirtuAppRoot(
-                    pendingShortcutCloneId = shortcutCloneIdState.longValue,
-                    onShortcutHandled = { shortcutCloneIdState.longValue = -1L }
+  data class DeleteInstance(val instance: VirtualInstanceRecord) : PendingConfirmAction
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Stage1PocScreen(vm: PocViewModel = viewModel()) {
+  val context = LocalContext.current
+  val profile by vm.deviceProfile.collectAsStateWithLifecycle()
+  val packages by vm.packages.collectAsStateWithLifecycle()
+  val instances by vm.instances.collectAsStateWithLifecycle()
+  val logs by vm.logs.collectAsStateWithLifecycle()
+  val osInstalledMap by vm.osInstalledByPackage.collectAsStateWithLifecycle()
+  val statusBanner by vm.statusBanner.collectAsStateWithLifecycle()
+  val isBusy by vm.isBusy.collectAsStateWithLifecycle()
+
+  var confirmAction by remember { mutableStateOf<PendingConfirmAction?>(null) }
+
+  val importApkLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+      if (uri != null) vm.importApkViaSaf(uri)
+    }
+
+  val exportFixtureLauncher =
+    rememberLauncherForActivityResult(
+      ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")
+    ) { uri ->
+      if (uri != null) vm.exportBuiltInFixtureApk(uri)
+    }
+
+  val exportDiagnosticsLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+      if (uri != null) vm.exportDiagnosticsZip(uri)
+    }
+
+  Scaffold(
+    topBar = {
+      TopAppBar(
+        title = {
+          Column {
+            Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold)
+            Text(
+              stringResource(R.string.poc_subtitle),
+              style = MaterialTheme.typography.labelMedium,
+            )
+          }
+        },
+        actions = {
+          IconButton(
+            onClick = { vm.refreshEnvironment() },
+            modifier = Modifier.testTag("refresh_env_button"),
+          ) {
+            Icon(Icons.Default.Refresh, contentDescription = "Refresh device and OS state")
+          }
+        },
+      )
+    }
+  ) { innerPadding ->
+    Box(
+      modifier = Modifier.fillMaxSize().padding(innerPadding),
+      contentAlignment = Alignment.TopCenter,
+    ) {
+      LazyColumn(
+        modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp).padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        if (isBusy) {
+          item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
+        }
+
+        statusBanner?.let { msg ->
+          item {
+            Card(
+              colors =
+                CardDefaults.cardColors(
+                  containerColor = MaterialTheme.colorScheme.secondaryContainer
                 )
+            ) {
+              Row(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+              ) {
+                Text(
+                  text = msg,
+                  style = MaterialTheme.typography.bodySmall,
+                  modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { vm.dismissBanner() }) { Text("OK") }
+              }
             }
+          }
         }
-    }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        extractShortcutExtra(intent)
-    }
-
-    private fun extractShortcutExtra(intent: Intent?) {
-        val cloneId = intent?.getLongExtra(CloneShortcutHelper.EXTRA_LAUNCH_CLONE_ID, -1L) ?: -1L
-        if (cloneId > 0L) {
-            shortcutCloneIdState.longValue = cloneId
+        item {
+          Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+              Text("Device & Host Profile", style = MaterialTheme.typography.titleMedium)
+              Text(
+                text =
+                  "Device: ${profile.manufacturer} ${profile.brand} ${profile.model} (${profile.device})\n" +
+                    "OS: Android ${profile.release} (API ${profile.sdkInt}, patch ${profile.securityPatch})\n" +
+                    "ABIs: ${profile.supportedAbis.joinToString()} | Process: ${profile.processAbi}\n" +
+                    "RAM: ${profile.availableRamMb}/${profile.totalRamMb} MB | Storage: ${profile.availableStorageMb}/${profile.totalStorageMb} MB | Cores: ${profile.cpuCores}\n" +
+                    "Host: ${profile.hostPackageName} (UID ${profile.hostUid}) | Root su detected: ${profile.rootBinaryDetected}",
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+              )
+            }
+          }
         }
+
+        item {
+          Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+              Text("Stage 1 APK Import (SAF)", style = MaterialTheme.typography.titleMedium)
+              Text(
+                text = stringResource(R.string.uid_warning, profile.hostUid),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                Button(
+                  onClick = {
+                    importApkLauncher.launch(
+                      arrayOf("application/vnd.android.package-archive", "*/*")
+                    )
+                  },
+                  modifier = Modifier.weight(1f).testTag("import_apk_saf_button"),
+                ) {
+                  Icon(Icons.Default.FileOpen, contentDescription = null)
+                  Spacer(Modifier.padding(4.dp))
+                  Text(stringResource(R.string.import_apk_saf))
+                }
+                FilledTonalButton(
+                  onClick = { exportFixtureLauncher.launch("guest_fixture_poc.apk") },
+                  modifier = Modifier.weight(1f).testTag("export_fixture_saf_button"),
+                ) {
+                  Icon(Icons.Default.SaveAlt, contentDescription = null)
+                  Spacer(Modifier.padding(4.dp))
+                  Text(stringResource(R.string.export_fixture_saf))
+                }
+              }
+            }
+          }
+        }
+
+        if (packages.isEmpty()) {
+          item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+              Text(
+                text =
+                  "No Guest APK imported yet. Save the separate Guest Fixture APK via SAF, then import it via Import APK (SAF).",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(16.dp),
+              )
+            }
+          }
+        } else {
+          items(packages, key = { it.virtualPackageId }) { pkg ->
+            val pkgInstances = instances.filter { it.virtualPackageId == pkg.virtualPackageId }
+            val osInstalled = osInstalledMap[pkg.packageName] == true
+            GuestPackageCard(
+              pkg = pkg,
+              instances = pkgInstances,
+              osInstalled = osInstalled,
+              storageKbProvider = { vm.instanceStorageKb(it) },
+              onCreateEmptyInstance = { vm.createEmptyInstance(pkg.virtualPackageId) },
+              onLaunchInstance = { inst -> vm.launchInstance(context, pkg, inst) },
+              onStopInstance = { inst -> vm.stopInstance(inst.instanceId) },
+              onClearInstance = { inst -> confirmAction = PendingConfirmAction.ClearData(inst) },
+              onDeleteInstance = { inst -> confirmAction = PendingConfirmAction.DeleteInstance(inst) },
+            )
+          }
+        }
+
+        item {
+          Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Text("Runtime Logs (${logs.size})", style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  OutlinedButton(
+                    onClick = {
+                      exportDiagnosticsLauncher.launch("jvirtu_diagnostics_${System.currentTimeMillis()}.zip")
+                    },
+                    modifier = Modifier.testTag("export_diagnostics_button"),
+                  ) {
+                    Text(stringResource(R.string.export_logs_saf))
+                  }
+                  TextButton(onClick = { vm.clearLogs() }) { Text("Clear") }
+                }
+              }
+              HorizontalDivider()
+              val recent = logs.takeLast(30).reversed()
+              if (recent.isEmpty()) {
+                Text("No runtime events logged yet.", style = MaterialTheme.typography.bodySmall)
+              } else {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                  recent.forEach { entry ->
+                    Text(
+                      text = entry.formatLine(),
+                      style = MaterialTheme.typography.labelSmall,
+                      fontFamily = FontFamily.Monospace,
+                      color =
+                        when (entry.level) {
+                          LogLevel.ERROR -> MaterialTheme.colorScheme.error
+                          LogLevel.WARN -> MaterialTheme.colorScheme.tertiary
+                          LogLevel.INFO -> MaterialTheme.colorScheme.onSurface
+                        },
+                    )
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        item { Spacer(Modifier.height(24.dp)) }
+      }
     }
+  }
+
+  when (val action = confirmAction) {
+    is PendingConfirmAction.ClearData -> {
+      AlertDialog(
+        onDismissRequest = { confirmAction = null },
+        title = { Text("Clear Instance Data") },
+        text = { Text("Delete SharedPreferences, files, and SQLite DB for ${action.instance.displayName}?") },
+        confirmButton = {
+          TextButton(
+            onClick = {
+              vm.clearInstanceData(action.instance.instanceId)
+              confirmAction = null
+            }
+          ) { Text("Clear") }
+        },
+        dismissButton = { TextButton(onClick = { confirmAction = null }) { Text("Cancel") } },
+      )
+    }
+    is PendingConfirmAction.DeleteInstance -> {
+      AlertDialog(
+        onDismissRequest = { confirmAction = null },
+        title = { Text("Delete Instance") },
+        text = { Text("Permanently remove ${action.instance.displayName} and its data directory?") },
+        confirmButton = {
+          TextButton(
+            onClick = {
+              vm.deleteInstance(action.instance.instanceId)
+              confirmAction = null
+            }
+          ) { Text("Delete") }
+        },
+        dismissButton = { TextButton(onClick = { confirmAction = null }) { Text("Cancel") } },
+      )
+    }
+    null -> Unit
+  }
 }
 
 @Composable
-fun JVirtuAppRoot(
-    pendingShortcutCloneId: Long = -1L,
-    onShortcutHandled: () -> Unit = {},
-    viewModel: JVirtuViewModel = viewModel()
+private fun GuestPackageCard(
+  pkg: VirtualPackageRecord,
+  instances: List<VirtualInstanceRecord>,
+  osInstalled: Boolean,
+  storageKbProvider: (String) -> Long,
+  onCreateEmptyInstance: () -> Unit,
+  onLaunchInstance: (VirtualInstanceRecord) -> Unit,
+  onStopInstance: (VirtualInstanceRecord) -> Unit,
+  onClearInstance: (VirtualInstanceRecord) -> Unit,
+  onDeleteInstance: (VirtualInstanceRecord) -> Unit,
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val pendingInspectClone by viewModel.pendingInspectClone.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-
-    BackHandler(enabled = selectedTab != 0) {
-        selectedTab = 0
-    }
-
-    LaunchedEffect(pendingShortcutCloneId) {
-        if (pendingShortcutCloneId > 0L) {
-            viewModel.handleShortcutIntent(pendingShortcutCloneId)
-            onShortcutHandled()
+  Card(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Column(modifier = Modifier.weight(1f)) {
+          Text(pkg.label, style = MaterialTheme.typography.titleMedium)
+          Text(pkg.packageName, style = MaterialTheme.typography.bodySmall)
         }
-    }
-
-    LaunchedEffect(uiState.snackbarMessage) {
-        val msg = uiState.snackbarMessage
-        if (msg != null) {
-            snackbarHostState.showSnackbar(msg)
-            viewModel.consumeSnackbar()
+        Surface(
+          color =
+            if (osInstalled) MaterialTheme.colorScheme.errorContainer
+            else MaterialTheme.colorScheme.primaryContainer,
+          shape = MaterialTheme.shapes.small,
+        ) {
+          Text(
+            text = if (osInstalled) "OS INSTALLED" else "NOT IN OS PM",
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+          )
         }
-    }
+      }
 
-    val navLabels = listOf(
-        stringResource(R.string.nav_launcher),
-        stringResource(R.string.nav_audit),
-        stringResource(R.string.nav_diagnostics)
-    )
-    val navSelectedIcons = listOf(Icons.Rounded.Apps, Icons.Rounded.Security, Icons.Rounded.Science)
-    val navUnselectedIcons = listOf(Icons.Outlined.Apps, Icons.Outlined.Security, Icons.Outlined.Science)
-    val navTags = listOf("nav_launcher", "nav_audit", "nav_diagnostics")
+      Text(
+        text =
+          "Ver: ${pkg.versionName} (${pkg.versionCode}) | min/target SDK: ${pkg.minSdk}/${pkg.targetSdk}\n" +
+            "ABIs: ${pkg.supportedAbisInApk.joinToString()} | Size: ${pkg.apkSizeBytes / 1024} KB\n" +
+            "App: ${pkg.applicationClassName ?: "(default)"}\n" +
+            "Launch Activity: ${pkg.launchActivityClassName ?: "(none)"}\n" +
+            "Signer SHA-256: ${pkg.signerDigests.firstOrNull()?.take(24)}...",
+        style = MaterialTheme.typography.bodySmall,
+        fontFamily = FontFamily.Monospace,
+      )
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useRail = maxWidth >= 600.dp
+      Button(
+        onClick = onCreateEmptyInstance,
+        modifier = Modifier.fillMaxWidth().testTag("create_instance_${pkg.virtualPackageId}"),
+      ) {
+        Icon(Icons.Default.Add, contentDescription = null)
+        Spacer(Modifier.padding(4.dp))
+        Text("Create Empty Instance")
+      }
 
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = MaterialTheme.colorScheme.background,
-            contentWindowInsets = WindowInsets.safeDrawing,
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            bottomBar = {
-                if (!useRail) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ) {
-                        navLabels.forEachIndexed { idx, label ->
-                            NavigationBarItem(
-                                selected = selectedTab == idx,
-                                onClick = { selectedTab = idx },
-                                modifier = Modifier.testTag(navTags[idx]),
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selectedTab == idx) navSelectedIcons[idx] else navUnselectedIcons[idx],
-                                        contentDescription = label
-                                    )
-                                },
-                                label = { Text(label, maxLines = 1) }
-                            )
-                        }
-                    }
-                }
+      instances.forEach { inst ->
+        HorizontalDivider()
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Column(modifier = Modifier.weight(1f)) {
+              Text(inst.displayName, fontWeight = FontWeight.SemiBold)
+              Text(
+                "${inst.instanceId} • ${inst.status.name} • ${storageKbProvider(inst.instanceId)} KB",
+                style = MaterialTheme.typography.labelSmall,
+              )
             }
-        ) { innerPadding ->
-            if (uiState.isLoading) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                ) {
-                    if (useRail) {
-                        NavigationRail(
-                            modifier = Modifier.fillMaxHeight(),
-                            containerColor = MaterialTheme.colorScheme.surface
-                        ) {
-                            navLabels.forEachIndexed { idx, label ->
-                                NavigationRailItem(
-                                    selected = selectedTab == idx,
-                                    onClick = { selectedTab = idx },
-                                    modifier = Modifier.testTag(navTags[idx]),
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selectedTab == idx) navSelectedIcons[idx] else navUnselectedIcons[idx],
-                                            contentDescription = label
-                                        )
-                                    },
-                                    label = { Text(label, maxLines = 1) }
-                                )
-                            }
-                        }
-                    }
-
-                    when (selectedTab) {
-                        0 -> LauncherScreen(
-                            uiState = uiState,
-                            externalInspectClone = pendingInspectClone,
-                            onConsumedExternalInspect = { viewModel.consumePendingInspectClone() },
-                            onAddInstalledApp = { viewModel.cloneInstalledApp(it) },
-                            onImportApkUris = { uris, onComplete -> viewModel.importApkUris(uris, onComplete) },
-                            onLaunchContainer = { viewModel.launchCloneInIsolatedContainer(it) },
-                            onLaunchHostApp = { viewModel.launchHostAppExplicitly(it) },
-                            onRenameClone = { clone, newAlias -> viewModel.renameClone(clone, newAlias) },
-                            onClearVirtualCache = { viewModel.clearVirtualCache(it) },
-                            onCreateShortcut = { viewModel.createHomeShortcut(it) },
-                            onToggleMuteClone = { viewModel.toggleCloneMuted(it) },
-                            onDeleteClone = { viewModel.deleteClone(it) },
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        1 -> AuditScreen(
-                            deviceSnapshot = uiState.deviceSnapshot,
-                            frameworkAudit = uiState.frameworkAudit,
-                            componentAudit = uiState.componentAudit,
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        else -> ContainerTestScreen(
-                            uiState = uiState,
-                            onInstallJVirtuClone = { viewModel.installJVirtuSelfClone() },
-                            onRunFullSuite = { viewModel.runFullContainerSuite(it) },
-                            onLaunchStubActivity = { viewModel.launchCloneInIsolatedContainer(it) },
-                            onRunCrashContainment = { viewModel.runCrashContainmentTest(it) },
-                            onRefreshProcesses = { viewModel.refreshProcessSnapshots() },
-                            onClearReports = { viewModel.clearDiagnosticReports() },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
+            if (inst.status == InstanceStatus.CRASHED && !inst.lastError.isNullOrBlank()) {
+              Icon(
+                Icons.Default.Warning,
+                contentDescription = inst.lastError,
+                tint = MaterialTheme.colorScheme.error,
+              )
             }
+          }
+          if (!inst.lastError.isNullOrBlank()) {
+            Text(
+              text = "Last error: ${inst.lastError}",
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.error,
+            )
+          }
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            FilledTonalButton(
+              onClick = { onLaunchInstance(inst) },
+              modifier = Modifier.weight(1f).testTag("launch_${inst.instanceId}"),
+            ) {
+              Icon(Icons.Default.PlayArrow, contentDescription = null)
+              Text("Launch")
+            }
+            OutlinedButton(
+              onClick = { onStopInstance(inst) },
+              enabled = inst.status == InstanceStatus.RUNNING,
+              modifier = Modifier.weight(1f).testTag("stop_${inst.instanceId}"),
+            ) {
+              Icon(Icons.Default.Stop, contentDescription = null)
+              Text("Stop")
+            }
+            TextButton(onClick = { onClearInstance(inst) }) { Text("Clear") }
+            IconButton(onClick = { onDeleteInstance(inst) }) {
+              Icon(Icons.Default.Delete, contentDescription = "Delete instance")
+            }
+          }
         }
+      }
     }
+  }
 }

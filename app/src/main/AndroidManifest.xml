@@ -1,22 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
-    </queries>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
+        android:name=".HostApplication"
+        android:appComponentFactory="com.example.runtime.HostAppComponentFactory"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -24,87 +12,25 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.JVirtu">
-
+        android:theme="@style/Theme.MyApplication"
+        tools:replace="android:appComponentFactory">
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.JVirtu"
-            android:windowSoftInputMode="adjustResize">
+            android:theme="@style/Theme.MyApplication">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- Multi-Process Isolated Virtual Slot Stubs (:vproc0 - :vproc3) -->
         <activity
-            android:name=".container.VirtualStubActivity0"
+            android:name=".runtime.StubActivityStandard"
             android:exported="false"
-            android:process=":vproc0"
-            android:theme="@style/Theme.JVirtu" />
-        <activity
-            android:name=".container.VirtualStubActivity1"
-            android:exported="false"
-            android:process=":vproc1"
-            android:theme="@style/Theme.JVirtu" />
-        <activity
-            android:name=".container.VirtualStubActivity2"
-            android:exported="false"
-            android:process=":vproc2"
-            android:theme="@style/Theme.JVirtu" />
-        <activity
-            android:name=".container.VirtualStubActivity3"
-            android:exported="false"
-            android:process=":vproc3"
-            android:theme="@style/Theme.JVirtu" />
-
-        <service
-            android:name=".container.VirtualStubService0"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback|dataSync"
-            android:process=":vproc0" />
-        <service
-            android:name=".container.VirtualStubService1"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback|dataSync"
-            android:process=":vproc1" />
-        <service
-            android:name=".container.VirtualStubService2"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback|dataSync"
-            android:process=":vproc2" />
-        <service
-            android:name=".container.VirtualStubService3"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback|dataSync"
-            android:process=":vproc3" />
-
-        <provider
-            android:name=".container.VirtualContentProvider0"
-            android:authorities="${applicationId}.vprovider0"
-            android:exported="false"
-            android:process=":vproc0" />
-        <provider
-            android:name=".container.VirtualContentProvider1"
-            android:authorities="${applicationId}.vprovider1"
-            android:exported="false"
-            android:process=":vproc1" />
-        <provider
-            android:name=".container.VirtualContentProvider2"
-            android:authorities="${applicationId}.vprovider2"
-            android:exported="false"
-            android:process=":vproc2" />
-        <provider
-            android:name=".container.VirtualContentProvider3"
-            android:authorities="${applicationId}.vprovider3"
-            android:exported="false"
-            android:process=":vproc3" />
-
-        <receiver
-            android:name=".container.VirtualBroadcastReceiver"
-            android:exported="false" />
+            android:launchMode="standard"
+            android:theme="@android:style/Theme.Material.Light.DarkActionBar" />
     </application>
 
 </manifest>

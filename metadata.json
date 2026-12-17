@@ -1,6 +1,6 @@
 {
   "name": "JVirtu",
-  "description": "Peluncur ruang ganda dan multi-akun terisolasi dengan manajemen profil ruang, kontainer akun web terpisah, dan isolasi notifikasi.",
+  "description": "Custom Android 13 application virtualization engine and multi-instance host",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

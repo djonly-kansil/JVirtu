@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:name=".FixtureApplication"
+        android:allowBackup="false"
+        android:icon="@drawable/ic_guest_badge"
+        android:label="@string/guest_app_name"
+        android:theme="@android:style/Theme.Material.Light.DarkActionBar">
+
+        <activity
+            android:name=".FixtureMainActivity"
+            android:exported="true"
+            android:label="@string/guest_app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".FixtureSecondActivity"
+            android:exported="false"
+            android:label="@string/second_screen_title" />
+    </application>
+
+</manifest>
