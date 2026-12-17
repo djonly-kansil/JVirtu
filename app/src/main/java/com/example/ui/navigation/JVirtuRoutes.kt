@@ -6,18 +6,14 @@ import kotlinx.serialization.Serializable
 data object LauncherRoute
 
 @Serializable
-data object IsolationRoute
-
-@Serializable
-data object SpacesRoute
+data object StorageRoute
 
 @Serializable
 data class WebContainerRoute(
-    val entryId: Long,
-    val spaceId: Long,
-    val spaceName: String,
+    val cloneId: Long,
+    val virtualSlot: Int,
+    val packageKey: String,
     val displayName: String,
     val url: String,
-    val webkitProfileName: String,
-    val accentColorHex: Long
+    val webkitProfileName: String
 )

@@ -7,15 +7,14 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [
-        SpaceProfileEntity::class,
-        ClonedEntryEntity::class,
+        ClonedAppEntity::class,
         IsolationLogEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class JVirtuDatabase : RoomDatabase() {
-    abstract fun spaceDao(): SpaceDao
+    abstract fun cloneDao(): CloneDao
 
     companion object {
         @Volatile
@@ -27,7 +26,10 @@ abstract class JVirtuDatabase : RoomDatabase() {
                     context.applicationContext,
                     JVirtuDatabase::class.java,
                     "jvirtu_vault.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .fallbackToDestructiveMigration(true)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

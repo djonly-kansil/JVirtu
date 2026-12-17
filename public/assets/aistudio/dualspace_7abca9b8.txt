@@ -1,0 +1,65 @@
+➜  com.ludashi.dualspace tree               
+.
+├── cache                                   
+│   └── kwaiadsdk
+│       └── ksad-images                     
+│           └── journal
+├── files                                   
+│   ├── kwad_ex                             
+│   │   └── java_crash
+│   │       └── dump                        
+│   └── tombstones
+├── sdcard
+│   └── Android
+│       └── obb
+│           ├── app.greyshirts.firewall
+│           ├── com.facebook.lite
+│           ├── com.google.android.gms
+│           ├── com.google.android.gsf
+│           ├── com.iudesk.android.photo.edi
+tor
+│           └── com.rarlab.rar
+└── virtual
+    ├── 0
+    │   ├── app.greyshirts.firewall
+    │   │   ├── cache
+    │   │   └── files
+    │   ├── com.facebook.lite
+    │   │   ├── cache
+    │   │   │   ├── font
+    │   │   │   │   ├── 1797522721148.131552
+    │   │   │   │   └── 1797522721199.66016
+    │   │   │   └── mfont
+    │   │   └── files
+    │   ├── com.google.android.gms
+    │   │   ├── cache
+    │   │   └── files
+    │   ├── com.google.android.gsf
+    │   │   ├── cache
+    │   │   └── files
+    │   ├── com.iudesk.android.photo.editor
+    │   │   ├── cache
+    │   │   └── files
+    │   └── com.rarlab.rar
+    │       ├── cache
+    │       └── files
+    └── 1
+        ├── com.facebook.lite
+        │   ├── cache
+        │   │   ├── font
+        │   │   │   ├── 1797522734235.131552
+        │   │   │   └── 1797522734259.66016
+        │   │   └── mfont
+        │   └── files
+        ├── com.google.android.gms
+        │   ├── cache
+        │   └── files
+        ├── com.google.android.gsf
+        │   ├── cache
+        │   └── files
+        └── com.rarlab.rar
+            ├── cache
+            └── files
+
+55 directories, 5 files
+➜  com.ludashi.dualspace

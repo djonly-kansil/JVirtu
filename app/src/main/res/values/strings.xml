@@ -1,92 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">JVirtu</string>
-    <string name="app_tagline">Ruang Ganda &amp; Multi-Akun Terisolasi</string>
+    <string name="app_tagline">Ruang Virtual Tunggal • Multi-Kloning Terisolasi</string>
 
     <!-- Navigation -->
     <string name="nav_launcher">Peluncur</string>
-    <string name="nav_isolation">Isolasi</string>
-    <string name="nav_spaces">Ruang</string>
+    <string name="nav_storage">Penyimpanan</string>
 
     <!-- Launcher Home -->
-    <string name="launcher_active_space_label">RUANG AKTIF</string>
-    <string name="launcher_status_isolated">Terisolasi</string>
-    <string name="launcher_status_hibernated">Dijeda</string>
-    <string name="launcher_apps_count_format">%1$d aplikasi</string>
-    <string name="launcher_web_count_format">%1$d akun web</string>
-    <string name="launcher_add_to_space">Tambah ke Ruang</string>
-    <string name="launcher_empty_title">Ruang ini masih kosong</string>
-    <string name="launcher_empty_subtitle">Tambahkan aplikasi perangkat atau kontainer akun web agar berjalan terpisah di ruang %1$s.</string>
-    <string name="launcher_quick_switch_hint">Ketuk ruang di atas untuk berpindah instan tanpa kunci</string>
+    <string name="launcher_space_id">com.jvirtu.virtual</string>
+    <string name="launcher_clones_count">%1$d klon aktif</string>
+    <string name="launcher_slots_count">%1$d slot virtual</string>
+    <string name="launcher_add_clone">Tambah Klon</string>
+    <string name="launcher_empty_title">Belum ada aplikasi dikloning</string>
+    <string name="launcher_empty_subtitle">Tambahkan aplikasi terpasang atau akun web. Klon pertama masuk ke virtual/0, klon kedua dari app yang sama otomatis ke virtual/1, dst.</string>
     <string name="launcher_badge_web">WEB</string>
     <string name="launcher_badge_app">APP</string>
+    <string name="launcher_slot_badge">v%1$d</string>
     <string name="launcher_launch_error">Tidak dapat membuka %1$s di perangkat ini.</string>
-    <string name="launcher_hibernated_banner">Ruang ini sedang dijeda. Notifikasi ditahan sementara.</string>
-    <string name="launcher_resume_space">Aktifkan Lagi</string>
+    <string name="launcher_long_press_hint">Ketuk ikon untuk membuka • Tekan lama atau ketuk ⋮ untuk kelola slot</string>
 
-    <!-- Clone / Add Picker Sheet -->
-    <string name="picker_title">Gandakan ke %1$s</string>
-    <string name="picker_tab_web">Akun Web Terisolasi</string>
+    <!-- Clone Actions Sheet -->
+    <string name="action_sheet_rename">Ubah Alias</string>
+    <string name="action_sheet_clear_cache">Bersihkan Cache Virtual</string>
+    <string name="action_sheet_create_shortcut">Buat Pintasan Layar Utama</string>
+    <string name="action_sheet_mute_notif">Senyapkan Notifikasi Klon Ini</string>
+    <string name="action_sheet_test_notif">Kirim Uji Notifikasi Slot</string>
+    <string name="action_sheet_delete">Hapus Klon</string>
+    <string name="action_rename_title">Ubah Nama Alias Klon</string>
+    <string name="action_rename_label">Nama Alias Baru</string>
+    <string name="action_rename_save">Simpan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_delete_confirm_title">Hapus %1$s?</string>
+    <string name="action_delete_confirm_msg">Direktori virtual/%1$d/%2$s dan data sesi klon ini akan dihapus permanen.</string>
+    <string name="action_delete_confirm_btn">Hapus Permanen</string>
+    <string name="action_cache_cleared_msg">Cache virtual/%1$d/%2$s telah dibersihkan.</string>
+    <string name="action_shortcut_requested">Permintaan pintasan layar utama dikirim untuk %1$s.</string>
+    <string name="action_shortcut_unsupported">Launcher perangkat tidak mendukung pintasan tersemat.</string>
+    <string name="action_notif_sent">Notifikasi uji dikirim ke saluran v%1$d (%2$s).</string>
+    <string name="action_notif_muted_blocked">Notifikasi %1$s sedang disenyapkan.</string>
+    <string name="action_notif_perm_needed">Aktifkan izin notifikasi di tab Penyimpanan terlebih dahulu.</string>
+
+    <!-- Clone Picker Sheet -->
+    <string name="picker_title">Kloning ke com.jvirtu.virtual</string>
     <string name="picker_tab_apps">Aplikasi Terpasang</string>
+    <string name="picker_tab_web">Akun Web Terisolasi</string>
     <string name="picker_search_apps">Cari aplikasi terpasang…</string>
-    <string name="picker_web_presets">Preset Multi-Akun Cepat</string>
+    <string name="picker_web_presets">Preset Multi-Akun (Auto Slot v0, v1, …)</string>
     <string name="picker_web_custom_title">Tautan Web Kustom</string>
-    <string name="picker_web_name_label">Nama Alias (mis. WA Kerja)</string>
-    <string name="picker_web_url_label">URL (mis. https://web.whatsapp.com)</string>
-    <string name="picker_add_web_button">Buat Kontainer Web</string>
-    <string name="picker_already_in_space">Ada di ruang ini</string>
-    <string name="picker_clone_action">Gandakan</string>
+    <string name="picker_web_name_label">Nama Alias (mis. FB Toko 2)</string>
+    <string name="picker_web_url_label">URL (mis. https://m.facebook.com)</string>
+    <string name="picker_add_web_button">Kloning ke Slot Berikutnya</string>
+    <string name="picker_cloned_count_format">Dikloning %1$dx</string>
+    <string name="picker_next_slot_format">Slot berikut: v%1$d</string>
+    <string name="picker_clone_action">Kloning</string>
     <string name="picker_no_apps_found">Tidak ada aplikasi lain yang ditemukan.</string>
     <string name="picker_invalid_url">Masukkan nama alias dan alamat URL yang valid.</string>
 
     <!-- Isolated Web Container -->
-    <string name="web_container_profile_tag">PROFIL: %1$s</string>
     <string name="web_container_reload">Muat Ulang</string>
     <string name="web_container_desktop_mode">Mode Desktop</string>
-    <string name="web_container_clear_cookies">Hapus Cookie Ruang</string>
+    <string name="web_container_clear_cookies">Bersihkan Cache &amp; Cookie Slot</string>
     <string name="web_container_back">Kembali</string>
-    <string name="web_container_cookies_cleared">Cookie &amp; sesi web untuk ruang %1$s telah dibersihkan.</string>
-    <string name="web_container_multiprofile_active">Isolasi Multi-Profil WebKit Aktif</string>
+    <string name="web_container_cookies_cleared">Cookie &amp; cache untuk %1$s (v%2$d) dibersihkan.</string>
+    <string name="web_container_multiprofile_active">WebKit Multi-Profil Aktif</string>
     <string name="web_container_multiprofile_fallback">Mode Isolasi Sesi Standar</string>
 
-    <!-- Isolation Center -->
-    <string name="isolation_title">Pusat Isolasi Data &amp; Notifikasi</string>
-    <string name="isolation_subtitle">Setiap ruang memiliki profil sesi web, saluran notifikasi, dan kontrol senyap terpisah.</string>
-    <string name="isolation_notification_permission_title">Izin Notifikasi Ruang</string>
-    <string name="isolation_notification_permission_desc">Izinkan JVirtu membuat saluran notifikasi terpisah dan ringkasan ruang.</string>
-    <string name="isolation_grant_permission">Izinkan</string>
-    <string name="isolation_permission_granted">Saluran Notifikasi Aktif</string>
-    <string name="isolation_mute_space">Senyapkan Notifikasi Ruang</string>
-    <string name="isolation_mute_desc">Tahan notifikasi &amp; ping latar saat ruang tidak dipakai</string>
-    <string name="isolation_clear_web_data">Bersihkan Cache &amp; Cookie Web</string>
-    <string name="isolation_test_ping">Kirim Uji Notifikasi Ruang</string>
-    <string name="isolation_logs_title">Riwayat Isolasi Terbaru</string>
-    <string name="isolation_logs_empty">Belum ada aktivitas isolasi yang tercatat.</string>
-    <string name="isolation_data_cleared_msg">Data sesi web untuk ruang %1$s dibersihkan.</string>
-    <string name="isolation_ping_sent_msg">Notifikasi terisolasi dikirim ke saluran ruang %1$s.</string>
-
-    <!-- Space Manager -->
-    <string name="spaces_title">Manajer Ruang Terpisah</string>
-    <string name="spaces_subtitle">Buat, ubah warna identitas, jeda, atau kelola ruang tanpa kunci layar.</string>
-    <string name="spaces_create_new">Buat Ruang Baru</string>
-    <string name="spaces_dialog_create_title">Ruang Terisolasi Baru</string>
-    <string name="spaces_dialog_name_label">Nama Ruang (mis. Bisnis, Game)</string>
-    <string name="spaces_dialog_color_label">Warna Identitas Ruang</string>
-    <string name="spaces_dialog_create_confirm">Buat Ruang</string>
-    <string name="spaces_dialog_cancel">Batal</string>
-    <string name="spaces_active_chip">Sedang Aktif</string>
-    <string name="spaces_switch_to">Pindah ke Ruang</string>
-    <string name="spaces_hibernate_toggle">Jeda Ruang</string>
-    <string name="spaces_delete_action">Hapus Ruang</string>
-    <string name="spaces_delete_confirm_title">Hapus %1$s?</string>
-    <string name="spaces_delete_confirm_msg">Semua aplikasi terkloning dan profil sesi web di ruang ini akan dihapus secara permanen.</string>
-    <string name="spaces_delete_confirm_btn">Hapus Permanen</string>
-    <string name="spaces_cannot_delete_last">Minimal satu ruang harus tetap tersedia.</string>
+    <!-- Virtual Storage & Isolation Inspector -->
+    <string name="storage_title">Penyimpanan Virtual &amp; Isolasi</string>
+    <string name="storage_subtitle">Inspektur pohon direktori virtual/0, virtual/1, dan kontrol notifikasi per klon.</string>
+    <string name="storage_tree_title">Pohon Direktori Virtual</string>
+    <string name="storage_refresh_tree">Pindai Ulang</string>
+    <string name="storage_total_used">Total Terpakai: %1$s</string>
+    <string name="storage_tree_empty">Belum ada direktori virtual yang dibuat.</string>
+    <string name="storage_obb_section">sdcard/Android/obb</string>
+    <string name="storage_notification_permission_title">Izin Notifikasi Klon</string>
+    <string name="storage_notification_permission_desc">Izinkan JVirtu membuat saluran notifikasi terpisah per slot virtual.</string>
+    <string name="storage_grant_permission">Izinkan</string>
+    <string name="storage_permission_granted">Saluran Notifikasi Aktif</string>
+    <string name="storage_logs_title">Riwayat Aktivitas Virtual</string>
+    <string name="storage_logs_empty">Belum ada aktivitas kloning yang tercatat.</string>
 
     <!-- Accessibility Content Descriptions -->
-    <string name="cd_vault_banner">Ilustrasi ruang virtual Cyber Vault JVirtu</string>
-    <string name="cd_add_to_space">Tambah aplikasi atau akun web ke ruang aktif</string>
-    <string name="cd_close_dialog">Tutup</string>
-    <string name="cd_remove_entry">Hapus dari ruang</string>
-    <string name="cd_space_icon">Ikon ruang %1$s</string>
+    <string name="cd_vault_banner">Ilustrasi ruang virtual tunggal JVirtu</string>
+    <string name="cd_clone_menu">Opsi manajemen klon</string>
+    <string name="cd_clean_slot_cache">Bersihkan cache direktori virtual ini</string>
 </resources>

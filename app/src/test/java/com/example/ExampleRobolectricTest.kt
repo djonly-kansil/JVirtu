@@ -3,14 +3,15 @@ package com.example
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.example.data.ClonedEntryEntity
+import com.example.data.CloneRepository
 import com.example.data.ClonedEntryType
 import com.example.data.JVirtuDatabase
-import com.example.data.SpaceRepository
+import com.example.engine.VirtualFsManager
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -22,16 +23,17 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class ExampleRobolectricTest {
 
+    private lateinit var context: Context
     private lateinit var db: JVirtuDatabase
-    private lateinit var repository: SpaceRepository
+    private lateinit var repository: CloneRepository
 
     @Before
     fun setup() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
+        context = ApplicationProvider.getApplicationContext()
         db = Room.inMemoryDatabaseBuilder(context, JVirtuDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        repository = SpaceRepository(db.spaceDao())
+        repository = CloneRepository(context, db.cloneDao())
     }
 
     @After
@@ -41,38 +43,46 @@ class ExampleRobolectricTest {
 
     @Test
     fun `read app name from context`() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val appName = context.getString(R.string.app_name)
-        assertEquals("JVirtu", appName)
+        assertEquals("JVirtu", context.getString(R.string.app_name))
     }
 
     @Test
-    fun `seed default spaces and isolate entries per space`() = runTest {
-        val primaryId = repository.ensureDefaultSpacesSeeded()
-        assertTrue(primaryId > 0)
-
-        val spaces = repository.allSpaces.first()
-        assertEquals(2, spaces.size)
-
-        val workSpace = spaces.first { it.name == "Ruang Kerja" }
-        repository.addClonedEntry(
-            ClonedEntryEntity(
-                spaceId = workSpace.id,
-                entryType = ClonedEntryType.WEB_CONTAINER.name,
-                displayName = "GitHub Kerja",
-                targetUrl = "https://github.com",
-                badgeLabel = "Kerja"
-            )
+    fun `allocate sequential virtual slots for repeated clones of same package`() = runTest {
+        val clone1 = repository.createClone(
+            entryType = ClonedEntryType.NATIVE_APP,
+            packageKey = "com.facebook.lite",
+            baseLabel = "Facebook Lite"
+        )
+        val clone2 = repository.createClone(
+            entryType = ClonedEntryType.NATIVE_APP,
+            packageKey = "com.facebook.lite",
+            baseLabel = "Facebook Lite"
+        )
+        val otherApp = repository.createClone(
+            entryType = ClonedEntryType.NATIVE_APP,
+            packageKey = "com.rarlab.rar",
+            baseLabel = "RAR"
         )
 
-        val primaryEntries = repository.entriesForSpace(primaryId).first()
-        val workEntries = repository.entriesForSpace(workSpace.id).first()
-        assertEquals(1, primaryEntries.size)
-        assertEquals(3, workEntries.size)
+        assertEquals(0, clone1.virtualSlot)
+        assertEquals(1, clone2.virtualSlot)
+        assertEquals(0, otherApp.virtualSlot)
+        assertEquals("Facebook Lite", clone1.displayName)
+        assertEquals("Facebook Lite #2", clone2.displayName)
 
-        repository.deleteSpace(workSpace.id)
-        val remainingSpaces = repository.allSpaces.first()
-        assertEquals(1, remainingSpaces.size)
-        assertEquals(0, repository.entriesForSpace(workSpace.id).first().size)
+        assertTrue(VirtualFsManager.getPackageSlotDir(context, 0, "com.facebook.lite").exists())
+        assertTrue(VirtualFsManager.getPackageSlotDir(context, 1, "com.facebook.lite").exists())
+
+        repository.deleteClone(clone1)
+        assertFalse(VirtualFsManager.getPackageSlotDir(context, 0, "com.facebook.lite").exists())
+        assertTrue(VirtualFsManager.getPackageSlotDir(context, 1, "com.facebook.lite").exists())
+
+        val cloneReused = repository.createClone(
+            entryType = ClonedEntryType.NATIVE_APP,
+            packageKey = "com.facebook.lite",
+            baseLabel = "Facebook Lite"
+        )
+        assertEquals(0, cloneReused.virtualSlot)
+        assertEquals(3, repository.allClones.first().size)
     }
 }

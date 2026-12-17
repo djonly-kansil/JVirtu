@@ -1,19 +1,21 @@
 package com.example.ui
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.R
-import com.example.data.ClonedEntryEntity
+import com.example.data.CloneRepository
+import com.example.data.ClonedAppEntity
 import com.example.data.ClonedEntryType
 import com.example.data.IsolationLogEntity
 import com.example.data.JVirtuDatabase
-import com.example.data.SpacePreferences
-import com.example.data.SpaceProfileEntity
-import com.example.data.SpaceRepository
+import com.example.engine.CloneShortcutHelper
 import com.example.engine.InstalledAppInfo
 import com.example.engine.InstalledAppsHelper
 import com.example.engine.SpaceNotificationManager
+import com.example.engine.VirtualFsManager
+import com.example.engine.VirtualTreeSnapshot
 import com.example.engine.WebProfileIsolationManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,12 +26,10 @@ import kotlinx.coroutines.launch
 
 data class JVirtuUiState(
     val isLoading: Boolean = true,
-    val spaces: List<SpaceProfileEntity> = emptyList(),
-    val activeSpace: SpaceProfileEntity? = null,
-    val activeSpaceEntries: List<ClonedEntryEntity> = emptyList(),
-    val allEntries: List<ClonedEntryEntity> = emptyList(),
+    val clones: List<ClonedAppEntity> = emptyList(),
     val installedApps: List<InstalledAppInfo> = emptyList(),
     val isLoadingApps: Boolean = true,
+    val virtualTree: VirtualTreeSnapshot? = null,
     val recentLogs: List<IsolationLogEntity> = emptyList(),
     val multiProfileSupported: Boolean = false,
     val snackbarMessage: String? = null
@@ -39,64 +39,47 @@ class JVirtuViewModel(application: Application) : AndroidViewModel(application) 
 
     private val context = application.applicationContext
     private val database = JVirtuDatabase.getInstance(context)
-    private val repository = SpaceRepository(database.spaceDao())
-    private val preferences = SpacePreferences(context)
+    private val repository = CloneRepository(context, database.cloneDao())
 
     private val installedAppsState = MutableStateFlow<List<InstalledAppInfo>>(emptyList())
     private val isLoadingAppsState = MutableStateFlow(true)
+    private val virtualTreeState = MutableStateFlow<VirtualTreeSnapshot?>(null)
     private val snackbarState = MutableStateFlow<String?>(null)
     private val isSeedingDone = MutableStateFlow(false)
+    private val pendingShortcutCloneState = MutableStateFlow<ClonedAppEntity?>(null)
 
-    private data class CoreDataBundle(
-        val spaces: List<SpaceProfileEntity>,
-        val allEntries: List<ClonedEntryEntity>,
-        val logs: List<IsolationLogEntity>,
-        val savedActiveId: Long?
-    )
+    val pendingShortcutClone: StateFlow<ClonedAppEntity?> = pendingShortcutCloneState
 
-    private data class LocalUiBundle(
+    private data class LocalBundle(
         val apps: List<InstalledAppInfo>,
         val loadingApps: Boolean,
+        val tree: VirtualTreeSnapshot?,
         val snackbar: String?,
         val seeded: Boolean
     )
 
-    private val coreDataFlow = combine(
-        repository.allSpaces,
-        repository.allEntries,
-        repository.recentLogs,
-        preferences.activeSpaceIdFlow
-    ) { spaces, allEntries, logs, savedActiveId ->
-        CoreDataBundle(spaces, allEntries, logs, savedActiveId)
-    }
-
-    private val localUiFlow = combine(
+    private val localFlow = combine(
         installedAppsState,
         isLoadingAppsState,
+        virtualTreeState,
         snackbarState,
         isSeedingDone
-    ) { apps, loadingApps, snackbar, seeded ->
-        LocalUiBundle(apps, loadingApps, snackbar, seeded)
+    ) { apps, loadingApps, tree, snackbar, seeded ->
+        LocalBundle(apps, loadingApps, tree, snackbar, seeded)
     }
 
-    val uiState: StateFlow<JVirtuUiState> = combine(coreDataFlow, localUiFlow) { core, local ->
-        val activeSpace = core.spaces.firstOrNull { it.id == core.savedActiveId }
-            ?: core.spaces.firstOrNull()
-        val activeEntries = if (activeSpace != null) {
-            core.allEntries.filter { it.spaceId == activeSpace.id }
-        } else {
-            emptyList()
-        }
-
+    val uiState: StateFlow<JVirtuUiState> = combine(
+        repository.allClones,
+        repository.recentLogs,
+        localFlow
+    ) { clones, logs, local ->
         JVirtuUiState(
-            isLoading = !local.seeded && core.spaces.isEmpty(),
-            spaces = core.spaces,
-            activeSpace = activeSpace,
-            activeSpaceEntries = activeEntries,
-            allEntries = core.allEntries,
+            isLoading = !local.seeded && clones.isEmpty(),
+            clones = clones,
             installedApps = local.apps,
             isLoadingApps = local.loadingApps,
-            recentLogs = core.logs,
+            virtualTree = local.tree,
+            recentLogs = logs,
             multiProfileSupported = WebProfileIsolationManager.isMultiProfileSupported(),
             snackbarMessage = local.snackbar
         )
@@ -108,10 +91,8 @@ class JVirtuViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         viewModelScope.launch {
-            val seededPrimaryId = repository.ensureDefaultSpacesSeeded()
-            if (seededPrimaryId > 0) {
-                preferences.setActiveSpaceId(seededPrimaryId)
-            }
+            repository.ensureSeeded()
+            refreshVirtualTreeInternal()
             isSeedingDone.value = true
         }
         refreshInstalledApps()
@@ -125,183 +106,194 @@ class JVirtuViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun selectSpace(spaceId: Long) {
+    fun refreshVirtualTree() {
         viewModelScope.launch {
-            preferences.setActiveSpaceId(spaceId)
+            refreshVirtualTreeInternal()
         }
     }
 
-    fun createSpace(name: String, accentColorHex: Long, iconKey: String) {
-        val trimmed = name.trim()
-        if (trimmed.isEmpty()) return
-        viewModelScope.launch {
-            val newId = repository.createSpace(trimmed, accentColorHex, iconKey)
-            preferences.setActiveSpaceId(newId)
-        }
+    private suspend fun refreshVirtualTreeInternal() {
+        virtualTreeState.value = VirtualFsManager.scanVirtualTree(context)
     }
 
-    fun toggleSpaceMuted(space: SpaceProfileEntity) {
+    fun cloneInstalledApp(app: InstalledAppInfo) {
         viewModelScope.launch {
-            val updated = space.copy(isNotificationsMuted = !space.isNotificationsMuted)
-            repository.updateSpace(updated)
-            SpaceNotificationManager.ensureSpaceChannel(context, updated)
-            val eventType = if (updated.isNotificationsMuted) "NOTIF_MUTED" else "NOTIF_UNMUTED"
-            val msg = if (updated.isNotificationsMuted) {
-                "Notifikasi ruang ${updated.name} disenyapkan."
-            } else {
-                "Notifikasi ruang ${updated.name} diaktifkan kembali."
-            }
-            repository.logIsolationEvent(updated.id, updated.name, eventType, msg)
-        }
-    }
-
-    fun toggleSpaceHibernated(space: SpaceProfileEntity) {
-        viewModelScope.launch {
-            val updated = space.copy(isHibernated = !space.isHibernated)
-            repository.updateSpace(updated)
-            SpaceNotificationManager.ensureSpaceChannel(context, updated)
-            val eventType = if (updated.isHibernated) "SPACE_HIBERNATED" else "SPACE_RESUMED"
-            val msg = if (updated.isHibernated) {
-                "Ruang ${updated.name} dijeda; notifikasi dan sesi latar ditahan."
-            } else {
-                "Ruang ${updated.name} diaktifkan kembali."
-            }
-            repository.logIsolationEvent(updated.id, updated.name, eventType, msg)
-        }
-    }
-
-    fun deleteSpace(space: SpaceProfileEntity) {
-        val currentSpaces = uiState.value.spaces
-        if (currentSpaces.size <= 1) {
-            snackbarState.value = context.getString(R.string.spaces_cannot_delete_last)
-            return
-        }
-        viewModelScope.launch {
-            WebProfileIsolationManager.deleteProfile(space.webkitProfileName)
-            repository.deleteSpace(space.id)
-            val fallback = currentSpaces.firstOrNull { it.id != space.id }
-            if (fallback != null && uiState.value.activeSpace?.id == space.id) {
-                preferences.setActiveSpaceId(fallback.id)
-            }
-        }
-    }
-
-    fun addInstalledAppToActiveSpace(app: InstalledAppInfo) {
-        val space = uiState.value.activeSpace ?: return
-        viewModelScope.launch {
-            val exists = uiState.value.activeSpaceEntries.any {
-                it.entryType == ClonedEntryType.NATIVE_APP.name && it.packageName == app.packageName
-            }
-            if (exists) return@launch
-            repository.addClonedEntry(
-                ClonedEntryEntity(
-                    spaceId = space.id,
-                    entryType = ClonedEntryType.NATIVE_APP.name,
-                    displayName = app.label,
-                    packageName = app.packageName,
-                    badgeLabel = space.name
-                )
+            repository.createClone(
+                entryType = ClonedEntryType.NATIVE_APP,
+                packageKey = app.packageName,
+                baseLabel = app.label
             )
-            repository.logIsolationEvent(
-                spaceId = space.id,
-                spaceName = space.name,
-                eventType = "APP_CLONED",
-                message = "Menambahkan ${app.label} ke ruang ${space.name}."
-            )
+            refreshVirtualTreeInternal()
         }
     }
 
-    fun addWebAccountToActiveSpace(displayName: String, rawUrl: String) {
-        val space = uiState.value.activeSpace ?: return
-        val cleanName = displayName.trim()
+    fun cloneWebAccount(baseName: String, rawUrl: String) {
+        val cleanName = baseName.trim()
         val normalizedUrl = normalizeUrl(rawUrl)
         if (cleanName.isEmpty() || normalizedUrl == null) {
             snackbarState.value = context.getString(R.string.picker_invalid_url)
             return
         }
+        val hostKey = runCatching {
+            Uri.parse(normalizedUrl).host?.removePrefix("www.")
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "web.app"
+
         viewModelScope.launch {
-            repository.addClonedEntry(
-                ClonedEntryEntity(
-                    spaceId = space.id,
-                    entryType = ClonedEntryType.WEB_CONTAINER.name,
-                    displayName = cleanName,
-                    targetUrl = normalizedUrl,
-                    badgeLabel = space.name
+            repository.createClone(
+                entryType = ClonedEntryType.WEB_CONTAINER,
+                packageKey = hostKey,
+                baseLabel = cleanName,
+                targetUrl = normalizedUrl,
+                customAlias = null
+            )
+            refreshVirtualTreeInternal()
+        }
+    }
+
+    fun renameClone(clone: ClonedAppEntity, newAlias: String) {
+        viewModelScope.launch {
+            repository.renameClone(clone, newAlias)
+        }
+    }
+
+    fun clearVirtualCache(clone: ClonedAppEntity) {
+        viewModelScope.launch {
+            VirtualFsManager.clearSlotCache(context, clone.virtualSlot, clone.packageKey)
+            if (clone.entryType == ClonedEntryType.WEB_CONTAINER.name) {
+                WebProfileIsolationManager.clearProfileData(clone.webkitProfileName)
+            }
+            repository.logEvent(
+                virtualSlot = clone.virtualSlot,
+                packageKey = clone.packageKey,
+                cloneName = clone.displayName,
+                eventType = "CACHE_CLEARED",
+                message = "Cache virtual/${clone.virtualSlot}/${clone.packageKey} dibersihkan."
+            )
+            refreshVirtualTreeInternal()
+            snackbarState.value = context.getString(
+                R.string.action_cache_cleared_msg,
+                clone.virtualSlot,
+                clone.packageKey
+            )
+        }
+    }
+
+    fun clearVirtualCacheByPath(virtualSlot: Int, packageKey: String) {
+        viewModelScope.launch {
+            val matching = uiState.value.clones.firstOrNull {
+                it.virtualSlot == virtualSlot && it.packageKey == packageKey
+            }
+            if (matching != null) {
+                clearVirtualCache(matching)
+            } else {
+                VirtualFsManager.clearSlotCache(context, virtualSlot, packageKey)
+                refreshVirtualTreeInternal()
+                snackbarState.value = context.getString(
+                    R.string.action_cache_cleared_msg,
+                    virtualSlot,
+                    packageKey
                 )
-            )
-            repository.logIsolationEvent(
-                spaceId = space.id,
-                spaceName = space.name,
-                eventType = "WEB_ADDED",
-                message = "Membuat kontainer web '$cleanName' di ruang ${space.name}."
-            )
+            }
         }
     }
 
-    fun removeClonedEntry(entry: ClonedEntryEntity) {
+    fun createHomeShortcut(clone: ClonedAppEntity) {
+        val supported = CloneShortcutHelper.canPinShortcut(context)
+        if (!supported) {
+            snackbarState.value = context.getString(R.string.action_shortcut_unsupported)
+            return
+        }
+        val requested = CloneShortcutHelper.requestPinCloneShortcut(context, clone)
+        if (requested) {
+            viewModelScope.launch {
+                repository.logEvent(
+                    virtualSlot = clone.virtualSlot,
+                    packageKey = clone.packageKey,
+                    cloneName = clone.displayName,
+                    eventType = "SHORTCUT_PINNED",
+                    message = "Pintasan layar utama dibuat untuk ${clone.displayName} (v${clone.virtualSlot})."
+                )
+            }
+            snackbarState.value = context.getString(R.string.action_shortcut_requested, clone.displayName)
+        } else {
+            snackbarState.value = context.getString(R.string.action_shortcut_unsupported)
+        }
+    }
+
+    fun toggleCloneMuted(clone: ClonedAppEntity) {
         viewModelScope.launch {
-            repository.removeClonedEntry(entry.id)
+            val updated = repository.toggleMuted(clone)
+            SpaceNotificationManager.ensureCloneChannel(context, updated)
         }
     }
 
-    fun launchNativeEntry(entry: ClonedEntryEntity) {
-        val pkg = entry.packageName ?: return
-        val space = uiState.value.spaces.firstOrNull { it.id == entry.spaceId }
-        val launched = InstalledAppsHelper.launchInstalledApp(context, pkg)
+    fun sendTestIsolationPing(clone: ClonedAppEntity) {
+        viewModelScope.launch {
+            if (clone.isNotificationsMuted) {
+                snackbarState.value = context.getString(R.string.action_notif_muted_blocked, clone.displayName)
+                return@launch
+            }
+            val sent = SpaceNotificationManager.sendCloneIsolationPing(context, clone)
+            if (sent) {
+                repository.logEvent(
+                    virtualSlot = clone.virtualSlot,
+                    packageKey = clone.packageKey,
+                    cloneName = clone.displayName,
+                    eventType = "NOTIF_PING",
+                    message = "Notifikasi uji terkirim ke saluran v${clone.virtualSlot} (${clone.displayName})."
+                )
+                snackbarState.value = context.getString(
+                    R.string.action_notif_sent,
+                    clone.virtualSlot,
+                    clone.displayName
+                )
+            } else {
+                snackbarState.value = context.getString(R.string.action_notif_perm_needed)
+            }
+        }
+    }
+
+    fun deleteClone(clone: ClonedAppEntity) {
+        viewModelScope.launch {
+            WebProfileIsolationManager.deleteProfile(clone.webkitProfileName)
+            repository.deleteClone(clone)
+            refreshVirtualTreeInternal()
+        }
+    }
+
+    fun launchNativeClone(clone: ClonedAppEntity) {
+        val launched = InstalledAppsHelper.launchInstalledApp(context, clone.packageKey)
         if (launched) {
             viewModelScope.launch {
-                repository.markLaunched(entry, space?.name ?: "Ruang")
+                repository.recordLaunch(clone)
+                refreshVirtualTreeInternal()
             }
         } else {
-            snackbarState.value = context.getString(R.string.launcher_launch_error, entry.displayName)
+            snackbarState.value = context.getString(R.string.launcher_launch_error, clone.displayName)
         }
     }
 
-    fun recordWebLaunch(entry: ClonedEntryEntity) {
-        val space = uiState.value.spaces.firstOrNull { it.id == entry.spaceId }
+    fun recordWebLaunch(clone: ClonedAppEntity) {
         viewModelScope.launch {
-            repository.markLaunched(entry, space?.name ?: "Ruang")
+            repository.recordLaunch(clone)
+            refreshVirtualTreeInternal()
         }
     }
 
-    fun clearWebDataForSpace(space: SpaceProfileEntity) {
+    fun handleShortcutIntent(cloneId: Long) {
+        if (cloneId <= 0L) return
         viewModelScope.launch {
-            WebProfileIsolationManager.clearProfileData(space.webkitProfileName)
-            repository.logIsolationEvent(
-                spaceId = space.id,
-                spaceName = space.name,
-                eventType = "SESSION_CLEARED",
-                message = "Cookie, penyimpanan web, dan cache ruang ${space.name} dibersihkan."
-            )
-            snackbarState.value = context.getString(R.string.isolation_data_cleared_msg, space.name)
-        }
-    }
-
-    fun sendTestIsolationPing(space: SpaceProfileEntity) {
-        viewModelScope.launch {
-            if (space.isNotificationsMuted || space.isHibernated) {
-                repository.logIsolationEvent(
-                    spaceId = space.id,
-                    spaceName = space.name,
-                    eventType = "NOTIF_SUPPRESSED",
-                    message = "Uji notifikasi ditahan karena ruang ${space.name} sedang disenyapkan atau dijeda."
-                )
-                snackbarState.value = "Notifikasi ditahan (Ruang ${space.name} disenyapkan/dijeda)."
+            val clone = repository.getCloneById(cloneId) ?: return@launch
+            if (clone.entryType == ClonedEntryType.WEB_CONTAINER.name) {
+                pendingShortcutCloneState.value = clone
             } else {
-                val sent = SpaceNotificationManager.sendSpaceIsolationPing(context, space)
-                if (sent) {
-                    repository.logIsolationEvent(
-                        spaceId = space.id,
-                        spaceName = space.name,
-                        eventType = "NOTIF_PING",
-                        message = "Notifikasi uji terkirim melalui saluran terisolasi ${space.name}."
-                    )
-                    snackbarState.value = context.getString(R.string.isolation_ping_sent_msg, space.name)
-                } else {
-                    snackbarState.value = "Aktifkan izin notifikasi terlebih dahulu."
-                }
+                launchNativeClone(clone)
             }
         }
+    }
+
+    fun consumePendingShortcutClone() {
+        pendingShortcutCloneState.value = null
     }
 
     fun consumeSnackbar() {

@@ -13,7 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
-import com.example.data.SpaceProfileEntity
+import com.example.data.ClonedAppEntity
 
 object SpaceNotificationManager {
 
@@ -28,43 +28,44 @@ object SpaceNotificationManager {
         }
     }
 
-    fun ensureSpaceChannel(context: Context, space: SpaceProfileEntity) {
+    fun ensureCloneChannel(context: Context, clone: ClonedAppEntity) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = channelIdForSpace(space.id)
-        val importance = if (space.isNotificationsMuted || space.isHibernated) {
+        val channelId = channelIdForClone(clone.id)
+        val importance = if (clone.isNotificationsMuted) {
             NotificationManager.IMPORTANCE_LOW
         } else {
             NotificationManager.IMPORTANCE_DEFAULT
         }
         val channel = NotificationChannel(
             channelId,
-            "JVirtu • ${space.name}",
+            "JVirtu v${clone.virtualSlot} • ${clone.displayName}",
             importance
         ).apply {
-            description = "Saluran notifikasi terisolasi khusus untuk ruang ${space.name}"
-            enableVibration(!space.isNotificationsMuted && !space.isHibernated)
+            description = "Saluran notifikasi terisolasi untuk virtual/${clone.virtualSlot}/${clone.packageKey}"
+            enableVibration(!clone.isNotificationsMuted)
         }
         manager.createNotificationChannel(channel)
     }
 
-    fun sendSpaceIsolationPing(context: Context, space: SpaceProfileEntity): Boolean {
+    fun sendCloneIsolationPing(context: Context, clone: ClonedAppEntity): Boolean {
         if (!hasNotificationPermission(context)) return false
-        if (space.isNotificationsMuted || space.isHibernated) return false
+        if (clone.isNotificationsMuted) return false
 
-        ensureSpaceChannel(context, space)
+        ensureCloneChannel(context, clone)
         val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(CloneShortcutHelper.EXTRA_LAUNCH_CLONE_ID, clone.id)
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
-            space.id.toInt(),
+            clone.id.toInt(),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, channelIdForSpace(space.id))
+        val notification = NotificationCompat.Builder(context, channelIdForClone(clone.id))
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("[${space.name}] Saluran Terisolasi Aktif")
-            .setContentText("Notifikasi ruang ${space.name} terpisah dari ruang lainnya.")
+            .setContentTitle("[v${clone.virtualSlot}] ${clone.displayName}")
+            .setContentText("Saluran notifikasi terisolasi virtual/${clone.virtualSlot}/${clone.packageKey} aktif.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
@@ -72,12 +73,12 @@ object SpaceNotificationManager {
 
         return runCatching {
             NotificationManagerCompat.from(context).notify(
-                (1000 + space.id).toInt(),
+                (2000 + clone.id).toInt(),
                 notification
             )
             true
         }.getOrDefault(false)
     }
 
-    private fun channelIdForSpace(spaceId: Long): String = "jvirtu_space_$spaceId"
+    private fun channelIdForClone(cloneId: Long): String = "jvirtu_clone_$cloneId"
 }

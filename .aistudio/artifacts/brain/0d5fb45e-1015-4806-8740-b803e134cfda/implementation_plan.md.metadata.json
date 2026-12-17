@@ -1,6 +1,6 @@
 {
-  "summary":  "Architectural and UX implementation plan for JVirtu (com.jvirtu.virtual), a lightweight Parallel Space-style dual-space and multi-account launcher in Jetpack Compose + Material 3 with Cyber Vault dark theme, Bahasa Indonesia UI, WebKit multi-profile isolation, Room persistence, and exact Kotlin 2.5.0 / AGP 9.5.3 / Gradle 9.9.4 / JDK 25 / GitHub Actions configuration.",
-  "updatedAt":  "2026-12-17T14:29:10.988636418Z",
-  "requestFeedback":  true,
-  "userFacing":  true
+  "summary": "Updated implementation plan for JVirtu (com.jvirtu.virtual) using a single workspace with multi-instance app cloning across virtual/0, virtual/1, virtual/2 slots, real VirtualFS directory tree, clone management actions (alias, clear virtual cache, home shortcut, delete), and Virtual Storage Tree Inspector.",
+  "updatedAt": "2026-12-17T16:02:29.270722065Z",
+  "requestFeedback": true,
+  "userFacing": true
 }

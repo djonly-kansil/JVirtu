@@ -52,7 +52,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -61,29 +60,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.R
 import com.example.engine.WebProfileIsolationManager
+import com.example.ui.components.slotAccentColor
 import kotlinx.coroutines.launch
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun WebContainerScreen(
-    spaceName: String,
+    virtualSlot: Int,
     displayName: String,
     initialUrl: String,
     webkitProfileName: String,
-    accentColorHex: Long,
     onNavigateBack: () -> Unit,
-    onLogCookiesCleared: () -> Unit,
+    onClearSlotCacheAndCookies: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val accent = Color(accentColorHex)
+    val accent = slotAccentColor(virtualSlot)
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
     var currentUrl by remember { mutableStateOf(initialUrl) }
     var loadProgress by remember { mutableIntStateOf(0) }
     var isLoading by remember { mutableStateOf(true) }
-    var canGoBack by remember { mutableStateOf(false) }
     var isDesktopMode by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var multiProfileApplied by remember { mutableStateOf(false) }
@@ -114,7 +112,6 @@ fun WebContainerScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Cyber Vault Isolated Top Bar
             Surface(
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 4.dp,
@@ -149,7 +146,7 @@ fun WebContainerScreen(
                                     border = BorderStroke(1.dp, accent.copy(alpha = 0.55f))
                                 ) {
                                     Text(
-                                        text = spaceName,
+                                        text = "v$virtualSlot",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = accent,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -258,12 +255,15 @@ fun WebContainerScreen(
                                     text = { Text(stringResource(R.string.web_container_clear_cookies)) },
                                     onClick = {
                                         showMenu = false
-                                        WebProfileIsolationManager.clearProfileData(webkitProfileName)
-                                        onLogCookiesCleared()
+                                        onClearSlotCacheAndCookies()
                                         webViewRef?.reload()
                                         scope.launch {
                                             snackbarHostState.showSnackbar(
-                                                context.getString(R.string.web_container_cookies_cleared, spaceName)
+                                                context.getString(
+                                                    R.string.web_container_cookies_cleared,
+                                                    displayName,
+                                                    virtualSlot
+                                                )
                                             )
                                         }
                                     },
@@ -317,21 +317,17 @@ fun WebContainerScreen(
                             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                 isLoading = true
                                 if (url != null) currentUrl = url
-                                canGoBack = view?.canGoBack() ?: false
                             }
 
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 isLoading = false
                                 if (url != null) currentUrl = url
-                                canGoBack = view?.canGoBack() ?: false
                             }
 
                             override fun shouldOverrideUrlLoading(
                                 view: WebView?,
                                 request: WebResourceRequest?
-                            ): Boolean {
-                                return false
-                            }
+                            ): Boolean = false
                         }
                         webChromeClient = object : WebChromeClient() {
                             override fun onProgressChanged(view: WebView?, newProgress: Int) {

@@ -29,13 +29,13 @@ object InstalledAppsHelper {
 
     val webAppPresets: List<WebAppPreset> = listOf(
         WebAppPreset("wa", "WhatsApp Web", "https://web.whatsapp.com", "Pesan"),
+        WebAppPreset("fb", "Facebook Web", "https://m.facebook.com", "Sosial"),
         WebAppPreset("tg", "Telegram Web", "https://web.telegram.org", "Pesan"),
         WebAppPreset("ig", "Instagram", "https://www.instagram.com", "Sosial"),
         WebAppPreset("x", "X / Twitter", "https://x.com", "Sosial"),
         WebAppPreset("dc", "Discord", "https://discord.com/app", "Komunitas"),
         WebAppPreset("mail", "Gmail Web", "https://mail.google.com", "Kerja"),
-        WebAppPreset("gh", "GitHub", "https://github.com", "Developer"),
-        WebAppPreset("docs", "Google Docs", "https://docs.google.com", "Produktivitas")
+        WebAppPreset("gh", "GitHub", "https://github.com", "Developer")
     )
 
     suspend fun loadLaunchableApps(context: Context): List<InstalledAppInfo> = withContext(Dispatchers.IO) {
