@@ -209,7 +209,8 @@ fun ClonedAppGridTile(
 ) {
     val context = LocalContext.current
     val slotColor = slotAccentColor(clone.virtualSlot)
-    val isApk = clone.entryType == ClonedEntryType.IMPORTED_APK.name
+    val isSplit = clone.entryType == ClonedEntryType.SPLIT_BUNDLE.name
+    val isApk = clone.entryType == ClonedEntryType.IMPORTED_APK.name || isSplit
     val appIcon = remember(clone.packageKey, clone.apkPath) {
         InstalledAppsHelper.loadAppIcon(context, clone.packageKey, clone.apkPath)
     }
@@ -304,7 +305,7 @@ fun ClonedAppGridTile(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "virtual/${clone.virtualSlot}/${clone.packageKey}",
+                    text = ":vproc${clone.assignedProcSlot} • ${clone.packageKey}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -317,21 +318,36 @@ fun ClonedAppGridTile(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = if (isApk) slotColor.copy(alpha = 0.16f) else MaterialTheme.colorScheme.secondaryContainer
-                ) {
-                    Text(
-                        text = if (isApk) {
-                            stringResource(R.string.launcher_badge_apk)
-                        } else {
-                            stringResource(R.string.launcher_badge_app)
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isApk) slotColor else MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (isApk) slotColor.copy(alpha = 0.16f) else MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Text(
+                            text = when {
+                                isSplit -> stringResource(R.string.launcher_badge_split)
+                                isApk -> stringResource(R.string.launcher_badge_apk)
+                                else -> stringResource(R.string.launcher_badge_app)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isApk) slotColor else MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        )
+                    }
+                    if (clone.activeAbi.isNotBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Text(
+                                text = clone.activeAbi.take(10),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
                 }
 
                 if (clone.isNotificationsMuted) {

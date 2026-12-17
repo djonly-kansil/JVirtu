@@ -35,4 +35,16 @@ interface CloneDao {
 
     @Query("DELETE FROM cloned_apps WHERE id = :cloneId")
     suspend fun deleteCloneById(cloneId: Long)
+
+    @Query("SELECT * FROM diagnostic_reports ORDER BY executedAt DESC, id DESC")
+    fun observeAllReports(): Flow<List<DiagnosticReportEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertReport(report: DiagnosticReportEntity): Long
+
+    @Query("DELETE FROM diagnostic_reports WHERE cloneId = :cloneId")
+    suspend fun deleteReportsForClone(cloneId: Long)
+
+    @Query("DELETE FROM diagnostic_reports")
+    suspend fun clearAllReports()
 }

@@ -19,16 +19,8 @@ data class InstalledAppInfo(
     val packageName: String,
     val label: String,
     val versionName: String,
-    val icon: ImageBitmap?
-)
-
-data class ImportedApkMetadata(
-    val packageName: String,
-    val label: String,
-    val versionName: String,
     val icon: ImageBitmap?,
-    val tempFile: File,
-    val sizeBytes: Long
+    val isSelfHostApp: Boolean = false
 )
 
 object InstalledAppsHelper {
@@ -44,7 +36,6 @@ object InstalledAppsHelper {
             .asSequence()
             .mapNotNull { info ->
                 val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
-                if (pkg == selfPkg) return@mapNotNull null
                 val label = info.loadLabel(pm)?.toString()?.takeIf { it.isNotBlank() } ?: pkg
                 val versionName = runCatching {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -54,70 +45,22 @@ object InstalledAppsHelper {
                         pm.getPackageInfo(pkg, 0).versionName
                     }
                 }.getOrNull().orEmpty()
-                val iconBitmap = runCatching { drawableToImageBitmap(info.loadIcon(pm)) }.getOrNull()
+                val iconBitmap = runCatching { drawableToImageBitmapCompat(info.loadIcon(pm)) }.getOrNull()
                 InstalledAppInfo(
                     packageName = pkg,
                     label = label,
                     versionName = versionName,
-                    icon = iconBitmap
+                    icon = iconBitmap,
+                    isSelfHostApp = (pkg == selfPkg)
                 )
             }
             .distinctBy { it.packageName }
-            .sortedBy { it.label.lowercase() }
+            .sortedWith(compareByDescending<InstalledAppInfo> { it.isSelfHostApp }.thenBy { it.label.lowercase() })
             .toList()
     }
 
-    suspend fun parseApkFromUri(context: Context, uri: Uri): ImportedApkMetadata? = withContext(Dispatchers.IO) {
-        val tempDir = File(context.cacheDir, "apk_imports").apply { mkdirs() }
-        val tempFile = File(tempDir, "import_${System.currentTimeMillis()}.apk")
-        val copied = runCatching {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                tempFile.outputStream().use { output ->
-                    input.copyTo(output)
-                }
-                true
-            } ?: false
-        }.getOrDefault(false)
-
-        if (!copied || !tempFile.exists() || tempFile.length() == 0L) {
-            tempFile.delete()
-            return@withContext null
-        }
-
-        val pm = context.packageManager
-        val pkgInfo = runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getPackageArchiveInfo(
-                    tempFile.absolutePath,
-                    PackageManager.PackageInfoFlags.of(0)
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getPackageArchiveInfo(tempFile.absolutePath, 0)
-            }
-        }.getOrNull()
-
-        val appInfo = pkgInfo?.applicationInfo
-        if (pkgInfo == null || appInfo == null) {
-            tempFile.delete()
-            return@withContext null
-        }
-
-        appInfo.sourceDir = tempFile.absolutePath
-        appInfo.publicSourceDir = tempFile.absolutePath
-
-        val label = runCatching { appInfo.loadLabel(pm).toString() }
-            .getOrNull()?.takeIf { it.isNotBlank() } ?: pkgInfo.packageName
-        val icon = runCatching { drawableToImageBitmap(appInfo.loadIcon(pm)) }.getOrNull()
-
-        ImportedApkMetadata(
-            packageName = pkgInfo.packageName,
-            label = label,
-            versionName = pkgInfo.versionName.orEmpty(),
-            icon = icon,
-            tempFile = tempFile,
-            sizeBytes = tempFile.length()
-        )
+    suspend fun inspectSingleApkUri(context: Context, uri: Uri): ApkBundleInspection? {
+        return ApkBundleAnalyzer.inspectFromUris(context, listOf(uri))
     }
 
     fun loadAppIcon(context: Context, packageName: String, stagedApkPath: String? = null): ImageBitmap? {
@@ -137,14 +80,14 @@ object InstalledAppsHelper {
                 if (appInfo != null) {
                     appInfo.sourceDir = file.absolutePath
                     appInfo.publicSourceDir = file.absolutePath
-                    val apkIcon = runCatching { drawableToImageBitmap(appInfo.loadIcon(pm)) }.getOrNull()
+                    val apkIcon = runCatching { drawableToImageBitmapCompat(appInfo.loadIcon(pm)) }.getOrNull()
                     if (apkIcon != null) return apkIcon
                 }
             }
         }
         return runCatching {
             val drawable = context.packageManager.getApplicationIcon(packageName)
-            drawableToImageBitmap(drawable)
+            drawableToImageBitmapCompat(drawable)
         }.getOrNull()
     }
 
@@ -161,7 +104,7 @@ object InstalledAppsHelper {
         }.getOrDefault(false)
     }
 
-    private fun drawableToImageBitmap(drawable: Drawable): ImageBitmap {
+    fun drawableToImageBitmapCompat(drawable: Drawable): ImageBitmap {
         if (drawable is BitmapDrawable && drawable.bitmap != null) {
             return drawable.bitmap.asImageBitmap()
         }

@@ -15,8 +15,9 @@ class ExampleUnitTest {
 
     @Test
     fun clonedEntryTypes_matchExpectedModes() {
-        assertEquals(2, ClonedEntryType.entries.size)
+        assertEquals(3, ClonedEntryType.entries.size)
         assertEquals("INSTALLED_APP", ClonedEntryType.INSTALLED_APP.name)
         assertEquals("IMPORTED_APK", ClonedEntryType.IMPORTED_APK.name)
+        assertEquals("SPLIT_BUNDLE", ClonedEntryType.SPLIT_BUNDLE.name)
     }
 }
