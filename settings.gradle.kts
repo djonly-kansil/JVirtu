@@ -25,4 +25,3 @@ dependencyResolutionManagement {
 rootProject.name = "JVirtu"
 
 include(":app")
-include(":guest-fixture")

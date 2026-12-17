@@ -1,19 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Outer virtual container frame -->
-    <path
-        android:fillColor="#38BDF8"
-        android:pathData="M30,28 L78,28 C80.2,28 82,29.8 82,32 L82,66 C82,68.2 80.2,70 78,70 L30,70 C27.8,70 26,68.2 26,66 L26,32 C26,29.8 27.8,28 30,28 Z M32,34 L32,64 L76,64 L76,34 Z" />
-    <!-- Stacked virtual layer base -->
-    <path
-        android:fillColor="#7DD3FC"
-        android:pathData="M34,74 L74,74 L70,80 L38,80 Z" />
-    <!-- Bold central V emblem representing Virtual Engine -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M40,39 L47.5,39 L54,54.5 L60.5,39 L68,39 L57.5,61 L50.5,61 Z" />
-</vector>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="66dp"
+        android:height="66dp"
+        android:drawable="@drawable/jvirtu_icon_1797517841010"
+        android:gravity="center" />
+</layer-list>

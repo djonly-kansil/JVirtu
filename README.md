@@ -1,26 +1,22 @@
-# JVirtu — Android 13 Application Virtualization Engine
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
+ bj
+# Run and deploy your AI Studio app
 
-**Application Name:** `JVirtu`  
-**Application ID:** `com.jvirtu.virtual`  
-**Target OS:** Android 13 (API 33)  
-**Target Device:** Realme `RMX315` (actual model/ABI verified at runtime via Device Diagnostics)  
-**Distribution:** Personal sideload debug APK (`assembleDebug`)
+This contains everything you need to run your app locally.
 
-## Purpose
-JVirtu is a custom Android 13 application virtualization Host that imports standalone single or split APKs through Android's Storage Access Framework (SAF), manages multiple logically isolated instances per Guest package, and runs Guest `Application`, `Activity`, `Service`, `BroadcastReceiver`, `ContentProvider`, `Resources`, and `WebView` components without installing clones through Android's system `PackageInstaller`.
+View your app in AI Studio: https://ai.studio/apps/758a2b5a-fda7-4387-809a-905f3fcf3a54
 
-## Key Modules & Capabilities
-- **Host Application (`:app`)**: Jetpack Compose + Material 3 dark technical console with 10 functional views (Virtual Apps, Import APK, Guest Detail, Instance Manager, Runtime Monitor, Permission Center, Compatibility Report, Logs & Diagnostics, Backup & Restore, Settings).
-- **Standalone Guest Fixture (`:guest-fixture`)**: Independent APK (`com.jvirtu.fixture.basic`) compiled separately and bundled as an exportable asset (`jvirtu_fixture_basic.apk`) so you can save it via SAF and re-import it on your physical device without ADB.
-- **Logical Multi-Instance Storage**: Separate `files/virtual/instances/<instanceId>/` directories with isolated `InstanceSharedPreferences` XML stores, `filesDir`, `cacheDir`, and SQLite databases.
-- **Hybrid Stub Execution**: `StubActivityHost0` (main process) plus `:guest0` and `:guest1` secondary processes (`StubActivityGuest0`, `StubActivityGuest1`) with per-process `WebView.setDataDirectorySuffix()`.
+## Run Locally
 
-## Build Requirements
-- Gradle `9.3.1`, AGP `9.1.1`, Kotlin `2.4.21`, Temurin JDK `21`, `compileSdk 36.1`, `minSdk 33`, `targetSdk 33`.
-- Build commands:
-  - Fixture APK: `./gradlew :guest-fixture:assembleDebug`
-  - Host APK: `./gradlew :app:assembleDebug`
-  - Local JVM & Robolectric Tests: `./gradlew :app:testDebugUnitTest`
+**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
 
-## Honest Compatibility Limits
-JVirtu runs without root, without `VMRuntime.setHiddenApiExemptions`, and without signature/UID spoofing. All instances run under JVirtu's Linux UID (`com.jvirtu.virtual`). Play Integrity, DRM, banking apps, anti-cheat games, privileged system permissions, and native C/C++ hardcoded `/data/data/<guestPkg>` paths are not supported. See `docs/SECURITY_LIMITATIONS.md` and `docs/COMPATIBILITY_MATRIX.md`.
+
+1. Open Android Studio
+2. Select **Open** and choose the directory containing this project
+3. Allow Android Studio to fix any incompatibilities as it imports the project.
+4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
+5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
+6. Run the app on an emulator or physical device
+7. If you have already published your app in AI Studio, please [request upload key reset](https://support.google.com/googleplay/android-developer/answer/9842756#zippy=%2Crequest-an-upload-key-reset) in Google Play Console.

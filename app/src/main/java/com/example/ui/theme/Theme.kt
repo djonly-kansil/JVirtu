@@ -1,59 +1,59 @@
 package com.example.ui.theme
 
-import android.os.Build
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 
-private val JVirtuDarkColorScheme = darkColorScheme(
-  primary = SkyPrimary,
-  onPrimary = SkyOnPrimary,
-  primaryContainer = SkyContainer,
-  onPrimaryContainer = SkyOnContainer,
-  secondary = SlateSecondary,
-  onSecondary = SlateOnSecondary,
-  secondaryContainer = SlateContainer,
-  onSecondaryContainer = SlateOnContainer,
-  tertiary = IndigoTertiary,
-  onTertiary = IndigoOnTertiary,
-  background = ObsidianBg,
-  onBackground = TextPrimary,
-  surface = ConsoleSurface,
-  onSurface = TextPrimary,
-  surfaceVariant = ConsoleSurfaceHigh,
-  onSurfaceVariant = TextSecondary,
-  surfaceContainerLow = ConsoleSurface,
-  surfaceContainer = ConsoleSurfaceHigh,
-  surfaceContainerHigh = ConsoleSurfaceHighest,
-  outline = ConsoleOutline,
-  outlineVariant = ConsoleOutlineSubtle,
-  error = StatusBlocked,
+private val CyberVaultDarkColorScheme = darkColorScheme(
+    primary = ElectricCyan,
+    onPrimary = OnElectricCyan,
+    primaryContainer = ElectricCyanContainer,
+    onPrimaryContainer = OnElectricCyanContainer,
+    secondary = CobaltPulse,
+    onSecondary = OnCobaltPulse,
+    secondaryContainer = CobaltPulseContainer,
+    onSecondaryContainer = OnCobaltPulseContainer,
+    tertiary = IsolationEmerald,
+    onTertiary = OnIsolationEmerald,
+    tertiaryContainer = IsolationEmeraldContainer,
+    onTertiaryContainer = OnIsolationEmeraldContainer,
+    error = AlertCrimson,
+    onError = OnAlertCrimson,
+    errorContainer = AlertCrimsonContainer,
+    onErrorContainer = OnAlertCrimsonContainer,
+    background = VaultObsidian,
+    onBackground = VaultTextPrimary,
+    surface = VaultSlate,
+    onSurface = VaultTextPrimary,
+    surfaceVariant = VaultSurfaceElevated,
+    onSurfaceVariant = VaultTextSecondary,
+    surfaceContainerLowest = VaultObsidian,
+    surfaceContainerLow = VaultSlate,
+    surfaceContainer = VaultSurfaceElevated,
+    surfaceContainerHigh = VaultSurfaceHighest,
+    outline = VaultOutline,
+    outlineVariant = VaultOutlineBright
+)
+
+val JVirtuShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
 fun JVirtuTheme(
-  dynamicAccent: Boolean = false,
-  content: @Composable () -> Unit,
+    content: @Composable () -> Unit
 ) {
-  val context = LocalContext.current
-  val colorScheme = if (dynamicAccent && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-    val dyn = dynamicDarkColorScheme(context)
-    JVirtuDarkColorScheme.copy(
-      primary = dyn.primary,
-      onPrimary = dyn.onPrimary,
-      primaryContainer = dyn.primaryContainer,
-      onPrimaryContainer = dyn.onPrimaryContainer,
-      tertiary = dyn.tertiary,
+    MaterialTheme(
+        colorScheme = CyberVaultDarkColorScheme,
+        typography = JVirtuTypography,
+        shapes = JVirtuShapes,
+        content = content
     )
-  } else {
-    JVirtuDarkColorScheme
-  }
-
-  MaterialTheme(
-    colorScheme = colorScheme,
-    typography = Typography,
-    content = content,
-  )
 }

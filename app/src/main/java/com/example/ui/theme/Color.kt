@@ -2,37 +2,46 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Dark Technical Console Surface Hierarchy
-val ObsidianBg = Color(0xFF0B0F17)
-val ConsoleSurface = Color(0xFF121824)
-val ConsoleSurfaceHigh = Color(0xFF192233)
-val ConsoleSurfaceHighest = Color(0xFF222E42)
-val ConsoleOutline = Color(0xFF2B3952)
-val ConsoleOutlineSubtle = Color(0xFF1E293B)
+// Cyber Vault Dark Surface Palette
+val VaultObsidian = Color(0xFF070B12)
+val VaultSlate = Color(0xFF0D1420)
+val VaultSurfaceElevated = Color(0xFF141E30)
+val VaultSurfaceHighest = Color(0xFF1B2840)
+val VaultOutline = Color(0xFF22314A)
+val VaultOutlineBright = Color(0xFF2E4366)
 
-// Primary & Secondary Accents
-val SkyPrimary = Color(0xFF38BDF8)
-val SkyOnPrimary = Color(0xFF042538)
-val SkyContainer = Color(0xFF0C3650)
-val SkyOnContainer = Color(0xFFBAE6FD)
+// Electric Cyber Accents
+val ElectricCyan = Color(0xFF00D1FF)
+val OnElectricCyan = Color(0xFF001F29)
+val ElectricCyanContainer = Color(0xFF003B4D)
+val OnElectricCyanContainer = Color(0xFFA6EEFF)
 
-val SlateSecondary = Color(0xFF94A3B8)
-val SlateOnSecondary = Color(0xFF0F172A)
-val SlateContainer = Color(0xFF1E293B)
-val SlateOnContainer = Color(0xFFE2E8F0)
+val CobaltPulse = Color(0xFF4F7BFF)
+val OnCobaltPulse = Color(0xFF061642)
+val CobaltPulseContainer = Color(0xFF1A2D66)
+val OnCobaltPulseContainer = Color(0xFFD6E2FF)
 
-val IndigoTertiary = Color(0xFF818CF8)
-val IndigoOnTertiary = Color(0xFF131542)
+val IsolationEmerald = Color(0xFF10E5B2)
+val OnIsolationEmerald = Color(0xFF00261C)
+val IsolationEmeraldContainer = Color(0xFF063D30)
+val OnIsolationEmeraldContainer = Color(0xFFA4FFE4)
 
-// Text Hierarchy
-val TextPrimary = Color(0xFFF1F5F9)
-val TextSecondary = Color(0xFF94A3B8)
+val AlertCrimson = Color(0xFFFF4D6D)
+val OnAlertCrimson = Color(0xFF3D0011)
+val AlertCrimsonContainer = Color(0xFF5C0C21)
+val OnAlertCrimsonContainer = Color(0xFFFFD9DF)
 
-// Semantic Compatibility & Status Colors
-val StatusWorking = Color(0xFF34D399)
-val StatusPartial = Color(0xFFFBBF24)
-val StatusHostMediated = Color(0xFF60A5FA)
-val StatusExperimental = Color(0xFFC084FC)
-val StatusUnsupported = Color(0xFFF87171)
-val StatusNotTested = Color(0xFF94A3B8)
-val StatusBlocked = Color(0xFFEF4444)
+val WarningAmber = Color(0xFFFFB020)
+
+val VaultTextPrimary = Color(0xFFF0F5FF)
+val VaultTextSecondary = Color(0xFF94A8C7)
+
+// Space Identity Accent Palette
+val SpaceAccentPalette: List<Long> = listOf(
+    0xFF00D1FFL, // Biru Elektrik
+    0xFF4F7BFFL, // Kobalt
+    0xFF10E5B2L, // Zamrud Isolasi
+    0xFFA855F7L, // Violet Siber
+    0xFFFF7A59L, // Koral Hangat
+    0xFFFFC857L  // Emas Amber
+)
