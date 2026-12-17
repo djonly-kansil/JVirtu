@@ -1,9 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <package android:name="com.google.android.gms" />
+    </queries>
 
     <application
-        android:allowBackup="true"
+        android:name=".JVirtuApplication"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -11,6 +24,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.MyApplication">
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -18,10 +32,40 @@
             android:theme="@style/Theme.MyApplication">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- In-process Host stub slot -->
+        <activity
+            android:name=".runtime.StubActivityHost0"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:theme="@style/Theme.JVirtu.GuestStub" />
+
+        <!-- Dedicated secondary guest stub processes for crash & WebView suffix isolation -->
+        <activity
+            android:name=".runtime.StubActivityGuest0"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:launchMode="standard"
+            android:process=":guest0"
+            android:taskAffinity="com.jvirtu.virtual.guest0"
+            android:theme="@style/Theme.JVirtu.GuestStub" />
+
+        <activity
+            android:name=".runtime.StubActivityGuest1"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:launchMode="standard"
+            android:process=":guest1"
+            android:taskAffinity="com.jvirtu.virtual.guest1"
+            android:theme="@style/Theme.JVirtu.GuestStub" />
+
+        <service
+            android:name=".runtime.HostProxyService"
+            android:exported="false" />
+
     </application>
 
 </manifest>

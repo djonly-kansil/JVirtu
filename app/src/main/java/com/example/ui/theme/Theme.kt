@@ -1,52 +1,59 @@
 package com.example.ui.theme
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
-private val DarkColorScheme =
-  darkColorScheme(primary = Purple80, secondary = PurpleGrey80, tertiary = Pink80)
-
-private val LightColorScheme =
-  lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40,
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
-  )
+private val JVirtuDarkColorScheme = darkColorScheme(
+  primary = SkyPrimary,
+  onPrimary = SkyOnPrimary,
+  primaryContainer = SkyContainer,
+  onPrimaryContainer = SkyOnContainer,
+  secondary = SlateSecondary,
+  onSecondary = SlateOnSecondary,
+  secondaryContainer = SlateContainer,
+  onSecondaryContainer = SlateOnContainer,
+  tertiary = IndigoTertiary,
+  onTertiary = IndigoOnTertiary,
+  background = ObsidianBg,
+  onBackground = TextPrimary,
+  surface = ConsoleSurface,
+  onSurface = TextPrimary,
+  surfaceVariant = ConsoleSurfaceHigh,
+  onSurfaceVariant = TextSecondary,
+  surfaceContainerLow = ConsoleSurface,
+  surfaceContainer = ConsoleSurfaceHigh,
+  surfaceContainerHigh = ConsoleSurfaceHighest,
+  outline = ConsoleOutline,
+  outlineVariant = ConsoleOutlineSubtle,
+  error = StatusBlocked,
+)
 
 @Composable
-fun MyApplicationTheme(
-  darkTheme: Boolean = isSystemInDarkTheme(),
-  // Dynamic color is available on Android 12+
-  dynamicColor: Boolean = true,
+fun JVirtuTheme(
+  dynamicAccent: Boolean = false,
   content: @Composable () -> Unit,
 ) {
-  val colorScheme =
-    when {
-      dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-        val context = LocalContext.current
-        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-      }
+  val context = LocalContext.current
+  val colorScheme = if (dynamicAccent && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val dyn = dynamicDarkColorScheme(context)
+    JVirtuDarkColorScheme.copy(
+      primary = dyn.primary,
+      onPrimary = dyn.onPrimary,
+      primaryContainer = dyn.primaryContainer,
+      onPrimaryContainer = dyn.onPrimaryContainer,
+      tertiary = dyn.tertiary,
+    )
+  } else {
+    JVirtuDarkColorScheme
+  }
 
-      darkTheme -> DarkColorScheme
-      else -> LightColorScheme
-    }
-
-  MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
+  MaterialTheme(
+    colorScheme = colorScheme,
+    typography = Typography,
+    content = content,
+  )
 }

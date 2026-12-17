@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fixture_app_name">JVirtu Fixture Guest</string>
+    <string name="fixture_title">JVirtu Guest Fixture</string>
+    <string name="fixture_subtitle">Standalone APK running inside JVirtu runtime</string>
+    <string name="fixture_second_title">Fixture Second Activity</string>
+    <string name="fixture_webview_title">Fixture WebView Probe</string>
+</resources>

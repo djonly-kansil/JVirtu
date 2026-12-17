@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name=".FixtureApplication"
+        android:allowBackup="false"
+        android:icon="@drawable/ic_fixture_badge"
+        android:label="@string/fixture_app_name"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+
+        <activity
+            android:name=".FixtureMainActivity"
+            android:exported="true"
+            android:label="@string/fixture_app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".FixtureSecondActivity"
+            android:exported="false"
+            android:label="@string/fixture_second_title" />
+
+        <activity
+            android:name=".FixtureWebViewActivity"
+            android:exported="false"
+            android:label="@string/fixture_webview_title" />
+
+        <service
+            android:name=".FixtureProbeService"
+            android:exported="false" />
+
+        <receiver
+            android:name=".FixtureStaticReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.jvirtu.fixture.ACTION_PING" />
+            </intent-filter>
+        </receiver>
+
+        <provider
+            android:name=".FixtureContentProvider"
+            android:authorities="com.jvirtu.fixture.basic.provider"
+            android:exported="false" />
+
+    </application>
+
+</manifest>
