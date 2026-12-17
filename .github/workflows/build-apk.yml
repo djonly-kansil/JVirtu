@@ -1,4 +1,4 @@
-name: Build JVirtu Debug APK
+name: Build JVirtu APK
 
 on:
   push:
@@ -26,13 +26,24 @@ jobs:
         with:
           gradle-version: 9.9.4
 
-      - name: Decode debug keystore if absent
+      - name: Ensure debug keystore exists
         run: |
-          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
+          if [ ! -s debug.keystore ] && [ -s debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore || rm -f debug.keystore
+          fi
+          if [ ! -s debug.keystore ]; then
+            keytool -genkeypair -noprompt \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Build standalone Guest Fixture APK
+      - name: Build standalone Guest Fixture Debug APK
         run: |
           gradle :guest-fixture:assembleDebug
           mkdir -p app/src/main/assets/fixtures
@@ -51,4 +62,77 @@ jobs:
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             guest-fixture/build/outputs/apk/debug/guest-fixture-debug.apk
+          if-no-files-found: error
+
+      - name: Prepare release keystore from GitHub Secrets
+        id: release_keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ALIAS }}
+          PASSWORD: ${{ secrets.PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            KEY_PASS="${PASSWORD:-$KEYSTORE_PASSWORD}"
+            echo "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "${RUNNER_TEMP}/user-release.keystore"
+            if [ "$ALIAS" = "upload" ]; then
+              cp "${RUNNER_TEMP}/user-release.keystore" "${RUNNER_TEMP}/my-upload-key.jks"
+            else
+              keytool -importkeystore -noprompt \
+                -srckeystore "${RUNNER_TEMP}/user-release.keystore" \
+                -srcstorepass "$KEYSTORE_PASSWORD" \
+                -srcalias "$ALIAS" \
+                -srckeypass "$KEY_PASS" \
+                -destkeystore "${RUNNER_TEMP}/my-upload-key.jks" \
+                -deststoretype JKS \
+                -deststorepass "$KEYSTORE_PASSWORD" \
+                -destalias upload \
+                -destkeypass "$KEY_PASS"
+            fi
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and sign Guest Fixture Release APK
+        if: steps.release_keystore.outputs.enabled == 'true'
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ALIAS }}
+          PASSWORD: ${{ secrets.PASSWORD }}
+        run: |
+          gradle :guest-fixture:assembleRelease
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER="$(find "$SDK_DIR/build-tools" -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "apksigner not found in $SDK_DIR/build-tools" >&2
+            exit 1
+          fi
+          export KEY_PASS="${PASSWORD:-$KEYSTORE_PASSWORD}"
+          "$APKSIGNER" sign \
+            --ks "${RUNNER_TEMP}/user-release.keystore" \
+            --ks-pass "env:KEYSTORE_PASSWORD" \
+            --ks-key-alias "$ALIAS" \
+            --key-pass "env:KEY_PASS" \
+            --out guest-fixture/build/outputs/apk/release/guest-fixture-release.apk \
+            guest-fixture/build/outputs/apk/release/guest-fixture-release-unsigned.apk
+          mkdir -p app/src/main/assets/fixtures
+          cp guest-fixture/build/outputs/apk/release/guest-fixture-release.apk app/src/main/assets/fixtures/jvirtu_fixture_basic.apk
+
+      - name: Build JVirtu Host Release APK
+        if: steps.release_keystore.outputs.enabled == 'true'
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.PASSWORD }}
+        run: gradle :app:assembleRelease
+
+      - name: Upload Release APK artifacts
+        if: steps.release_keystore.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: jvirtu-release-apks
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            guest-fixture/build/outputs/apk/release/guest-fixture-release.apk
           if-no-files-found: error
