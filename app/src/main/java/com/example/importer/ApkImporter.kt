@@ -2,6 +2,7 @@ package com.example.importer
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -29,11 +30,27 @@ sealed class ImportCommitResult {
   data class Blocked(val reason: String) : ImportCommitResult()
 }
 
+sealed class BatchCloneResult {
+  data class Success(
+    val packageEntity: VirtualPackageEntity,
+    val createdInstances: List<VirtualInstanceEntity>,
+  ) : BatchCloneResult()
+
+  data class Blocked(val reason: String) : BatchCloneResult()
+}
+
 data class InstalledAppCandidate(
   val packageName: String,
   val label: String,
+  val versionName: String,
+  val versionCode: Long,
   val sourceApkPath: String?,
-  val canReadDirectly: Boolean,
+  val splitApkPaths: List<String>,
+  val allReadableApkPaths: List<String>,
+  val totalApkBytes: Long,
+  val isSystemApp: Boolean,
+  val hasLauncherActivity: Boolean,
+  val canCloneDirectly: Boolean,
 )
 
 class ApkImporter(
@@ -59,6 +76,22 @@ class ApkImporter(
         stagedFiles += dest
       }
       analyzer.inspectApkFiles(stagedFiles)
+    } catch (t: Throwable) {
+      stageDir.deleteRecursively()
+      throw t
+    }
+  }
+
+  suspend fun stageLocalFiles(files: List<File>): ApkInspectionResult = withContext(Dispatchers.IO) {
+    require(files.isNotEmpty()) { "No APK files provided." }
+    val stageDir = storage.createStagingSessionDir()
+    try {
+      val copied = files.mapIndexed { idx, f ->
+        val dst = storage.resolveSafeChild(stageDir, "${idx}_${f.name}")
+        f.copyTo(dst, overwrite = true)
+        dst
+      }
+      analyzer.inspectApkFiles(copied)
     } catch (t: Throwable) {
       stageDir.deleteRecursively()
       throw t
@@ -157,29 +190,112 @@ class ApkImporter(
 
     val existingInstances = instanceDao.getInstancesForPackage(virtualPackageId)
     val initialInstance = if (createDefaultInstance && existingInstances.isEmpty()) {
-      val instanceId = "inst_${UUID.randomUUID().toString().take(10)}"
-      val layout = storage.getInstanceLayout(instanceId)
-      val inst = VirtualInstanceEntity(
-        instanceId = instanceId,
+      createBatchClonesForPackage(
         virtualPackageId = virtualPackageId,
-        displayName = "${inspection.appLabel} #1",
-        customIconColorHex = null,
-        createdAtMillis = now,
-        lastLaunchedAtMillis = null,
-        runtimeState = InstanceRuntimeState.STOPPED.name,
-        preferredProcessSlot = RuntimeProcessSlot.GUEST_0.slotId,
-        dataDirPath = layout.instanceRoot.absolutePath,
-        storageBytes = storage.calculateInstanceSizeBytes(instanceId),
-        lastBackupAtMillis = null,
-        lastCrashMessage = null,
-      )
-      instanceDao.upsert(inst)
-      inst
+        count = 1,
+        customLabelPrefix = null,
+        accentColorHex = null,
+        preferredSlot = RuntimeProcessSlot.GUEST_0,
+        copyFromInstanceId = null,
+      ).firstOrNull()
     } else {
       null
     }
 
     ImportCommitResult.Success(entity, initialInstance, isUpdate = existing != null)
+  }
+
+  suspend fun createBatchClonesForPackage(
+    virtualPackageId: String,
+    count: Int,
+    customLabelPrefix: String?,
+    accentColorHex: String?,
+    preferredSlot: RuntimeProcessSlot?,
+    copyFromInstanceId: String?,
+  ): List<VirtualInstanceEntity> = withContext(Dispatchers.IO) {
+    val pkg = packageDao.getById(virtualPackageId) ?: return@withContext emptyList()
+    val clampedCount = count.coerceIn(1, 10)
+    val existingInstances = instanceDao.getInstancesForPackage(virtualPackageId)
+    val existingCount = existingInstances.size
+    val existingNames = existingInstances.map { it.displayName }.toHashSet()
+    val cleanPrefix = customLabelPrefix?.trim()?.takeIf { it.isNotEmpty() } ?: pkg.label
+    val created = mutableListOf<VirtualInstanceEntity>()
+
+    repeat(clampedCount) { index ->
+      val instanceId = "inst_${UUID.randomUUID().toString().take(10)}"
+      if (!copyFromInstanceId.isNullOrBlank()) {
+        storage.copyInstanceData(copyFromInstanceId, instanceId)
+      }
+      val layout = storage.getInstanceLayout(instanceId)
+      val slot = preferredSlot ?: if ((existingCount + index) % 2 == 0) {
+        RuntimeProcessSlot.GUEST_0
+      } else {
+        RuntimeProcessSlot.GUEST_1
+      }
+      val candidateName = if (clampedCount == 1 &&
+        !customLabelPrefix.isNullOrBlank() &&
+        cleanPrefix !in existingNames
+      ) {
+        cleanPrefix
+      } else {
+        "$cleanPrefix #${existingCount + index + 1}"
+      }
+      existingNames += candidateName
+      val now = System.currentTimeMillis()
+      val entity = VirtualInstanceEntity(
+        instanceId = instanceId,
+        virtualPackageId = virtualPackageId,
+        displayName = candidateName,
+        customIconColorHex = accentColorHex,
+        createdAtMillis = now,
+        lastLaunchedAtMillis = null,
+        runtimeState = InstanceRuntimeState.STOPPED.name,
+        preferredProcessSlot = slot.slotId,
+        dataDirPath = layout.instanceRoot.absolutePath,
+        storageBytes = storage.calculateInstanceSizeBytes(instanceId),
+        lastBackupAtMillis = null,
+        lastCrashMessage = null,
+      )
+      instanceDao.upsert(entity)
+      created += entity
+    }
+    created
+  }
+
+  suspend fun cloneInstalledAppBatch(
+    candidate: InstalledAppCandidate,
+    count: Int,
+    customLabelPrefix: String?,
+    accentColorHex: String?,
+    preferredSlot: RuntimeProcessSlot?,
+    copyFromInstanceId: String?,
+  ): BatchCloneResult = withContext(Dispatchers.IO) {
+    val existingPkg = packageDao.getByPackageName(candidate.packageName)
+    val targetPkg = if (existingPkg != null) {
+      existingPkg
+    } else {
+      if (!candidate.canCloneDirectly || candidate.allReadableApkPaths.isEmpty()) {
+        return@withContext BatchCloneResult.Blocked(
+          "${candidate.label} has OEM-protected or unreadable split APKs. Use 'Import APK (SAF)' to select its APK bundle manually.",
+        )
+      }
+      val apkFiles = candidate.allReadableApkPaths.map(::File)
+      val inspection = stageLocalFiles(apkFiles)
+      when (val commit = commitStagedImport(inspection, createDefaultInstance = false)) {
+        is ImportCommitResult.Success -> commit.packageEntity
+        is ImportCommitResult.Blocked -> return@withContext BatchCloneResult.Blocked(commit.reason)
+      }
+    }
+
+    val clones = createBatchClonesForPackage(
+      virtualPackageId = targetPkg.virtualPackageId,
+      count = count,
+      customLabelPrefix = customLabelPrefix,
+      accentColorHex = accentColorHex,
+      preferredSlot = preferredSlot,
+      copyFromInstanceId = copyFromInstanceId,
+    )
+    BatchCloneResult.Success(targetPkg, clones)
   }
 
   suspend fun exportFixtureApkToSaf(destinationUri: Uri): Long = withContext(Dispatchers.IO) {
@@ -192,25 +308,59 @@ class ApkImporter(
     copiedBytes
   }
 
-  fun queryLaunchableInstalledApps(): List<InstalledAppCandidate> {
+  fun queryInstalledAppsForCloning(): List<InstalledAppCandidate> {
     val pm = context.packageManager
     val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-    val resolved = pm.queryIntentActivities(
+    val launchablePackages = pm.queryIntentActivities(
       launcherIntent,
       PackageManager.ResolveInfoFlags.of(0L),
-    )
-    return resolved.mapNotNull { info ->
-      val appInfo = info.activityInfo?.applicationInfo ?: return@mapNotNull null
+    ).mapNotNull { it.activityInfo?.packageName }.toHashSet()
+
+    val installedApps = pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
+    return installedApps.mapNotNull { appInfo ->
       if (appInfo.packageName == context.packageName) return@mapNotNull null
-      val srcFile = appInfo.publicSourceDir?.let { File(it) }
+      val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0 &&
+        (appInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
+      val hasLauncher = appInfo.packageName in launchablePackages
+      // Skip headless background system overlays/resource packs without launcher icons
+      if (isSystem && !hasLauncher) return@mapNotNull null
+
+      val baseFile = appInfo.publicSourceDir?.let(::File)
+      val splitFiles = appInfo.splitPublicSourceDirs?.map(::File).orEmpty()
+      val allFiles = listOfNotNull(baseFile) + splitFiles
+      val readable = baseFile != null &&
+        baseFile.exists() &&
+        baseFile.canRead() &&
+        splitFiles.all { it.exists() && it.canRead() }
+      val totalBytes = if (readable) allFiles.sumOf { it.length() } else 0L
+
+      val pkgInfo = runCatching {
+        pm.getPackageInfo(appInfo.packageName, PackageManager.PackageInfoFlags.of(0L))
+      }.getOrNull()
+      val label = runCatching { pm.getApplicationLabel(appInfo).toString() }
+        .getOrNull()?.takeIf { it.isNotBlank() } ?: appInfo.packageName
+
       InstalledAppCandidate(
         packageName = appInfo.packageName,
-        label = info.loadLabel(pm).toString(),
+        label = label,
+        versionName = pkgInfo?.versionName ?: "1.0",
+        versionCode = pkgInfo?.longVersionCode ?: 0L,
         sourceApkPath = appInfo.publicSourceDir,
-        canReadDirectly = srcFile != null && srcFile.exists() && srcFile.canRead(),
-      )
-    }.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
+        splitApkPaths = splitFiles.map { it.absolutePath },
+        allReadableApkPaths = if (readable) allFiles.map { it.absolutePath } else emptyList(),
+        totalApkBytes = totalBytes,
+        isSystemApp = isSystem,
+        hasLauncherActivity = hasLauncher,
+        canCloneDirectly = readable,
+        )
+    }.distinctBy { it.packageName }.sortedWith(
+      compareBy<InstalledAppCandidate> { it.isSystemApp }
+        .thenBy { !it.canCloneDirectly }
+        .thenBy { it.label.lowercase() },
+    )
   }
+
+  fun queryLaunchableInstalledApps(): List<InstalledAppCandidate> = queryInstalledAppsForCloning()
 
   private fun resolveDisplayName(uri: Uri): String? =
     context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)

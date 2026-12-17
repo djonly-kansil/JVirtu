@@ -23,6 +23,7 @@ import com.example.diagnostics.DeviceDiagnosticsProvider
 import com.example.diagnostics.DiagnosticsExporter
 import com.example.importer.ApkAnalyzer
 import com.example.importer.ApkImporter
+import com.example.importer.BatchCloneResult
 import com.example.importer.ImportCommitResult
 import com.example.importer.InstalledAppCandidate
 import com.example.runtime.PermissionBroker
@@ -130,6 +131,7 @@ class JVirtuViewModel(application: Application) : AndroidViewModel(application) 
   init {
     refreshProcessSnapshots()
     refreshPermissionEntries(null)
+    scanInstalledLaunchableApps()
   }
 
   fun clearStatusBanner() {
@@ -190,15 +192,7 @@ class JVirtuViewModel(application: Application) : AndroidViewModel(application) 
     viewModelScope.launch {
       _isBusy.value = true
       runCatching {
-        withContext(Dispatchers.IO) {
-          val stageDir = storage.createStagingSessionDir()
-          val copied = files.mapIndexed { idx, f ->
-            val dst = storage.resolveSafeChild(stageDir, "${idx}_${f.name}")
-            f.copyTo(dst, overwrite = true)
-            dst
-          }
-          analyzer.inspectApkFiles(copied)
-        }
+        importer.stageLocalFiles(files)
       }.onSuccess { result ->
         _stagedInspection.value = result
         _statusBanner.value = "Inspected ${result.appLabel}"
@@ -207,6 +201,15 @@ class JVirtuViewModel(application: Application) : AndroidViewModel(application) 
       }
       _isBusy.value = false
     }
+  }
+
+  fun stageInstalledCandidate(candidate: InstalledAppCandidate) {
+    val files = candidate.allReadableApkPaths.map(::File)
+    if (files.isEmpty()) {
+      _statusBanner.value = "${candidate.label} requires SAF APK selection."
+      return
+    }
+    stageLocalApkFiles(files)
   }
 
   fun clearStagedInspection() {
@@ -256,35 +259,104 @@ class JVirtuViewModel(application: Application) : AndroidViewModel(application) 
 
   fun scanInstalledLaunchableApps() {
     viewModelScope.launch(Dispatchers.IO) {
-      _installedApps.value = importer.queryLaunchableInstalledApps()
+      _installedApps.value = importer.queryInstalledAppsForCloning()
+    }
+  }
+
+  fun cloneInstalledAppBatch(
+    candidate: InstalledAppCandidate,
+    count: Int,
+    customLabelPrefix: String?,
+    accentColorHex: String?,
+    preferredSlot: RuntimeProcessSlot?,
+    copyFromInstanceId: String? = null,
+    onDone: () -> Unit = {},
+  ) {
+    viewModelScope.launch {
+      _isBusy.value = true
+      runCatching {
+        importer.cloneInstalledAppBatch(
+          candidate = candidate,
+          count = count,
+          customLabelPrefix = customLabelPrefix,
+          accentColorHex = accentColorHex,
+          preferredSlot = preferredSlot,
+          copyFromInstanceId = copyFromInstanceId,
+        )
+      }.onSuccess { outcome ->
+        when (outcome) {
+          is BatchCloneResult.Success -> {
+            _selectedPackageId.value = outcome.packageEntity.virtualPackageId
+            outcome.createdInstances.firstOrNull()?.let {
+              _selectedInstanceId.value = it.instanceId
+              refreshPermissionEntries(it.instanceId)
+            }
+            _statusBanner.value = if (outcome.createdInstances.size == 1) {
+              "Created virtual clone: ${outcome.createdInstances.first().displayName}"
+            } else {
+              "Created ${outcome.createdInstances.size} virtual clones of ${outcome.packageEntity.label}"
+            }
+            onDone()
+          }
+          is BatchCloneResult.Blocked -> {
+            _statusBanner.value = outcome.reason
+          }
+        }
+      }.onFailure { err ->
+        _statusBanner.value = "Cloning failed: ${err.message}"
+      }
+      _isBusy.value = false
+    }
+  }
+
+  fun batchCreateClonesForPackage(
+    virtualPackageId: String,
+    count: Int,
+    customLabelPrefix: String?,
+    accentColorHex: String?,
+    preferredSlot: RuntimeProcessSlot?,
+    copyFromInstanceId: String? = null,
+    onDone: () -> Unit = {},
+  ) {
+    viewModelScope.launch {
+      _isBusy.value = true
+      runCatching {
+        importer.createBatchClonesForPackage(
+          virtualPackageId = virtualPackageId,
+          count = count,
+          customLabelPrefix = customLabelPrefix,
+          accentColorHex = accentColorHex,
+          preferredSlot = preferredSlot,
+          copyFromInstanceId = copyFromInstanceId,
+        )
+      }.onSuccess { created ->
+        if (created.isNotEmpty()) {
+          _selectedPackageId.value = virtualPackageId
+          _selectedInstanceId.value = created.first().instanceId
+          refreshPermissionEntries(created.first().instanceId)
+          _statusBanner.value = if (created.size == 1) {
+            "Created clone: ${created.first().displayName}"
+          } else {
+            "Created ${created.size} new virtual clones."
+          }
+          onDone()
+        }
+      }.onFailure { err ->
+        _statusBanner.value = "Clone creation failed: ${err.message}"
+      }
+      _isBusy.value = false
     }
   }
 
   fun createEmptyInstance(virtualPackageId: String, customName: String? = null) {
-    viewModelScope.launch(Dispatchers.IO) {
-      val pkg = db.virtualPackageDao().getById(virtualPackageId) ?: return@launch
-      val count = db.virtualInstanceDao().countForPackage(virtualPackageId) + 1
-      val instanceId = "inst_${UUID.randomUUID().toString().take(10)}"
-      val layout = storage.getInstanceLayout(instanceId)
-      val slot = if (count % 2 == 1) RuntimeProcessSlot.GUEST_0 else RuntimeProcessSlot.GUEST_1
-      val entity = VirtualInstanceEntity(
-        instanceId = instanceId,
-        virtualPackageId = virtualPackageId,
-        displayName = customName?.takeIf { it.isNotBlank() } ?: "${pkg.label} #$count",
-        customIconColorHex = null,
-        createdAtMillis = System.currentTimeMillis(),
-        lastLaunchedAtMillis = null,
-        runtimeState = InstanceRuntimeState.STOPPED.name,
-        preferredProcessSlot = slot.slotId,
-        dataDirPath = layout.instanceRoot.absolutePath,
-        storageBytes = storage.calculateInstanceSizeBytes(instanceId),
-        lastBackupAtMillis = null,
-        lastCrashMessage = null,
-      )
-      db.virtualInstanceDao().upsert(entity)
-      _selectedInstanceId.value = instanceId
-      _statusBanner.value = "Created empty instance: ${entity.displayName}"
-    }
+    batchCreateClonesForPackage(
+      virtualPackageId = virtualPackageId,
+      count = 1,
+      customLabelPrefix = customName,
+      accentColorHex = null,
+      preferredSlot = null,
+      copyFromInstanceId = null,
+    )
   }
 
   fun duplicateInstanceWithData(sourceInstanceId: String) {
@@ -423,6 +495,9 @@ class JVirtuViewModel(application: Application) : AndroidViewModel(application) 
       _statusBanner.value = "Removed virtual package and its instances."
     }
   }
+
+  fun pendingRuntimePermissions(): List<String> =
+    permissionBroker.pendingRuntimePermissions()
 
   fun refreshPermissionEntries(instanceId: String?) {
     viewModelScope.launch(Dispatchers.IO) {

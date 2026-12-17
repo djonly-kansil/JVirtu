@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +24,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -32,6 +38,7 @@ import com.example.core.model.PerformanceMode
 import com.example.data.db.VirtualInstanceEntity
 import com.example.runtime.HostPermissionStatus
 import com.example.runtime.PermissionBrokerEntry
+import com.example.runtime.PermissionCategory
 import com.example.runtime.RuntimeSessionSnapshot
 import com.example.ui.components.ConsoleCard
 import com.example.ui.components.MetricTile
@@ -208,15 +215,29 @@ fun PermissionCenterScreen(
   instances: List<VirtualInstanceEntity>,
   selectedInstanceId: String?,
   entries: List<PermissionBrokerEntry>,
+  pendingRuntimePermissions: List<String>,
   onSelectInstance: (String) -> Unit,
   onTogglePolicy: (String, String, Boolean) -> Unit,
   onPermissionsUpdated: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val notificationPermissionLauncher = rememberLauncherForActivityResult(
+  var selectedCategory by remember { mutableStateOf(PermissionCategory.ALL) }
+
+  val singlePermissionLauncher = rememberLauncherForActivityResult(
     ActivityResultContracts.RequestPermission(),
   ) {
     onPermissionsUpdated()
+  }
+
+  val multiPermissionLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.RequestMultiplePermissions(),
+  ) {
+    onPermissionsUpdated()
+  }
+
+  val filteredEntries = remember(entries, selectedCategory) {
+    if (selectedCategory == PermissionCategory.ALL) entries
+    else entries.filter { it.category == selectedCategory }
   }
 
   LazyColumn(
@@ -227,7 +248,7 @@ fun PermissionCenterScreen(
     item {
       SectionHeader(
         title = "Permission Center",
-        subtitle = "Host Android 13 OS permissions vs. per-instance logical policy. Clones share Host UID and do not hold independent OS permissions.",
+        subtitle = "Host Android 13 OS permissions vs. per-clone logical policy. Clones share Host UID and inherit Host grants unless blocked per clone.",
       )
     }
 
@@ -237,32 +258,71 @@ fun PermissionCenterScreen(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        if (pendingRuntimePermissions.isNotEmpty()) {
           Button(
-            onClick = { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+            onClick = { multiPermissionLauncher.launch(pendingRuntimePermissions.toTypedArray()) },
+            modifier = Modifier
+              .weight(1f)
+              .testTag("request_all_runtime_perms_button"),
+          ) {
+            Text("Grant All Runtime (${pendingRuntimePermissions.size})")
+          }
+        } else {
+          StatusPill(label = "All Host Runtime Permissions Granted", tint = StatusWorking)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          OutlinedButton(
+            onClick = { singlePermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
             modifier = Modifier.testTag("request_notifications_perm_button"),
           ) {
-            Text("Grant POST_NOTIFICATIONS")
+            Text("Notifications")
           }
+        }
+      }
+    }
+
+    item {
+      Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        PermissionCategory.entries.forEach { cat ->
+          FilterChip(
+            selected = selectedCategory == cat,
+            onClick = { selectedCategory = cat },
+            label = { Text(cat.label) },
+            modifier = Modifier.testTag("perm_cat_${cat.name}"),
+          )
         }
       }
     }
 
     if (instances.isNotEmpty()) {
       item {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-          instances.take(4).forEach { inst ->
-            FilterChip(
-              selected = inst.instanceId == selectedInstanceId,
-              onClick = { onSelectInstance(inst.instanceId) },
-              label = { Text(inst.displayName) },
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Text(
+            "Target Clone Policy",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            instances.forEach { inst ->
+              FilterChip(
+                selected = inst.instanceId == selectedInstanceId,
+                onClick = { onSelectInstance(inst.instanceId) },
+                label = { Text(inst.displayName) },
+                modifier = Modifier.testTag("perm_inst_chip_${inst.instanceId}"),
+              )
+            }
           }
         }
       }
     }
 
-    items(entries, key = { it.permissionName }) { entry ->
+    items(filteredEntries, key = { it.permissionName }) { entry ->
       ConsoleCard {
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -289,14 +349,22 @@ fun PermissionCenterScreen(
             label = entry.hostStatus.label,
             tint = when (entry.hostStatus) {
               HostPermissionStatus.GRANTED_BY_HOST -> StatusWorking
+              HostPermissionStatus.NEEDS_OS_CONSENT -> StatusPartial
               HostPermissionStatus.DENIED_BY_HOST -> StatusPartial
               HostPermissionStatus.REQUIRES_SYSTEM_PRIVILEGE -> StatusBlocked
               HostPermissionStatus.NOT_APPLICABLE -> StatusHostMediated
             },
           )
-          if (selectedInstanceId != null && entry.hostStatus == HostPermissionStatus.GRANTED_BY_HOST) {
+          if (entry.hostStatus == HostPermissionStatus.NEEDS_OS_CONSENT) {
+            OutlinedButton(
+              onClick = { singlePermissionLauncher.launch(entry.permissionName) },
+              modifier = Modifier.testTag("grant_os_${entry.permissionName}"),
+            ) {
+              Text("Grant OS")
+            }
+          } else if (selectedInstanceId != null && entry.hostStatus == HostPermissionStatus.GRANTED_BY_HOST) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-              Text("Instance Policy", style = MaterialTheme.typography.bodyMedium)
+              Text("Clone Policy", style = MaterialTheme.typography.bodyMedium)
               Spacer(Modifier.width(8.dp))
               Switch(
                 checked = entry.instancePolicyAllowed,

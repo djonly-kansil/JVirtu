@@ -53,6 +53,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.data.db.VirtualInstanceEntity
 import com.example.data.db.VirtualPackageEntity
+import com.example.ui.components.CloneConfigDialog
+import com.example.ui.components.CloneTarget
 import com.example.ui.components.ConfirmationDialog
 import com.example.ui.screens.BackupRestoreScreen
 import com.example.ui.screens.CompatibilityReportScreen
@@ -114,6 +116,7 @@ fun JVirtuAppShell(
   var pendingLaunchConfirm by remember {
     mutableStateOf<Pair<VirtualInstanceEntity, VirtualPackageEntity?>?>(null)
   }
+  var activeCloneTarget by remember { mutableStateOf<CloneTarget?>(null) }
   var pendingBackupSpec by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
   var pendingDiagIncludeSummary by remember { mutableStateOf(false) }
 
@@ -165,8 +168,8 @@ fun JVirtuAppShell(
 
   val primaryItems = remember {
     listOf(
-      PrimaryNavItem(JVirtuRoutes.HOME, "Apps", Icons.Default.Apps),
-      PrimaryNavItem(JVirtuRoutes.INSTANCES, "Instances", Icons.Default.Layers),
+      PrimaryNavItem(JVirtuRoutes.HOME, "Clones", Icons.Default.Apps),
+      PrimaryNavItem(JVirtuRoutes.INSTANCES, "Manage", Icons.Default.Layers),
       PrimaryNavItem(JVirtuRoutes.MONITOR, "Monitor", Icons.Default.Memory),
       PrimaryNavItem(JVirtuRoutes.COMPATIBILITY, "Matrix", Icons.Default.FactCheck),
       PrimaryNavItem(JVirtuRoutes.LOGS, "Logs", Icons.Default.BugReport),
@@ -273,22 +276,39 @@ fun JVirtuAppShell(
           modifier = Modifier.weight(1f),
         ) {
           composable(JVirtuRoutes.HOME) {
+            val pendingPermCount = remember(permissionEntries) {
+              viewModel.pendingRuntimePermissions().size
+            }
             VirtualAppsScreen(
               packages = packages,
               instances = instances,
+              installedApps = installedApps,
               device = deviceDiagnostics,
               activeSessionCount = activeSessions.size,
+              pendingRuntimePermCount = pendingPermCount,
               onPickApkClick = {
                 openApkSafLauncher.launch(arrayOf("application/vnd.android.package-archive", "*/*"))
               },
               onExportFixtureClick = {
                 exportFixtureLauncher.launch("jvirtu_fixture_basic.apk")
               },
+              onRescanInstalled = { viewModel.scanInstalledLaunchableApps() },
+              onOpenPermissionsClick = { navigateSingleTop(JVirtuRoutes.PERMISSIONS) },
               onOpenPackageDetail = { pkgId ->
                 viewModel.selectPackage(pkgId)
                 navController.navigate(JVirtuRoutes.GUEST_DETAIL)
               },
+              onBatchClonePackage = { pkg ->
+                activeCloneTarget = CloneTarget.VirtualPackage(pkg)
+              },
+              onCloneInstalledApp = { candidate ->
+                activeCloneTarget = CloneTarget.InstalledApp(candidate)
+              },
               onQuickLaunchInstance = requestSafeLaunch,
+              onOpenInstanceManager = { instId ->
+                viewModel.selectInstance(instId)
+                navigateSingleTop(JVirtuRoutes.INSTANCES)
+              },
             )
           }
 
@@ -304,7 +324,12 @@ fun JVirtuAppShell(
                 exportFixtureLauncher.launch("jvirtu_fixture_basic.apk")
               },
               onScanInstalledApps = { viewModel.scanInstalledLaunchableApps() },
-              onStageInstalledApk = { file -> viewModel.stageLocalApkFiles(listOf(file)) },
+              onStageInstalledCandidate = { candidate ->
+                viewModel.stageInstalledCandidate(candidate)
+              },
+              onQuickCloneInstalled = { candidate ->
+                activeCloneTarget = CloneTarget.InstalledApp(candidate)
+              },
               onCommitImport = {
                 viewModel.commitStagedImport { pkgId ->
                   viewModel.selectPackage(pkgId)
@@ -325,7 +350,9 @@ fun JVirtuAppShell(
               pkg = selectedPkg,
               instances = pkgInstances,
               onBack = { navController.popBackStack() },
-              onCreateEmptyInstance = { pkgId -> viewModel.createEmptyInstance(pkgId) },
+              onBatchClonePackage = { pkg ->
+                activeCloneTarget = CloneTarget.VirtualPackage(pkg)
+              },
               onOpenInstanceManager = { instId ->
                 viewModel.selectInstance(instId)
                 navigateSingleTop(JVirtuRoutes.INSTANCES)
@@ -372,10 +399,14 @@ fun JVirtuAppShell(
           }
 
           composable(JVirtuRoutes.PERMISSIONS) {
+            val pendingRuntime = remember(permissionEntries) {
+              viewModel.pendingRuntimePermissions()
+            }
             PermissionCenterScreen(
               instances = instances,
               selectedInstanceId = selectedInstanceId ?: instances.firstOrNull()?.instanceId,
               entries = permissionEntries,
+              pendingRuntimePermissions = pendingRuntime,
               onSelectInstance = { viewModel.selectInstance(it) },
               onTogglePolicy = { instId, perm, allowed ->
                 viewModel.setInstancePermissionPolicy(instId, perm, allowed)
@@ -444,6 +475,43 @@ fun JVirtuAppShell(
         viewModel.launchInstance(inst.instanceId)
       },
       onDismiss = { pendingLaunchConfirm = null },
+    )
+  }
+
+  activeCloneTarget?.let { target ->
+    val existingPkg = packages.firstOrNull { it.packageName == target.packageName }
+    val existingForTarget = existingPkg?.let { p ->
+      instances.filter { it.virtualPackageId == p.virtualPackageId }
+    }.orEmpty()
+    CloneConfigDialog(
+      target = target,
+      existingInstances = existingForTarget,
+      onConfirmClone = { count, labelPrefix, accentHex, slot, copyFromId ->
+        activeCloneTarget = null
+        when (target) {
+          is CloneTarget.InstalledApp -> {
+            viewModel.cloneInstalledAppBatch(
+              candidate = target.candidate,
+              count = count,
+              customLabelPrefix = labelPrefix,
+              accentColorHex = accentHex,
+              preferredSlot = slot,
+              copyFromInstanceId = copyFromId,
+            )
+          }
+          is CloneTarget.VirtualPackage -> {
+            viewModel.batchCreateClonesForPackage(
+              virtualPackageId = target.pkg.virtualPackageId,
+              count = count,
+              customLabelPrefix = labelPrefix,
+              accentColorHex = accentHex,
+              preferredSlot = slot,
+              copyFromInstanceId = copyFromId,
+            )
+          }
+        }
+      },
+      onDismiss = { activeCloneTarget = null },
     )
   }
 }

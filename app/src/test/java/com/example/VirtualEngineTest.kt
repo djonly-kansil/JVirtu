@@ -15,8 +15,13 @@ import com.example.data.db.JVirtuDatabase
 import com.example.data.db.VirtualInstanceEntity
 import com.example.importer.ApkAnalyzer
 import com.example.importer.ApkImporter
+import com.example.importer.BatchCloneResult
 import com.example.importer.ImportCommitResult
+import com.example.importer.InstalledAppCandidate
 import com.example.runtime.AbiNativeResolver
+import com.example.runtime.HostPermissionStatus
+import com.example.runtime.PermissionBroker
+import com.example.runtime.PermissionCategory
 import com.example.runtime.ResolvedVirtualIntent
 import com.example.runtime.VirtualIntentRouter
 import com.example.runtime.VirtualRuntimeManager
@@ -228,5 +233,92 @@ class VirtualEngineTest {
     assertTrue(report.apkAvailableAbis.isEmpty())
     assertTrue(report.extractedLibraries.isEmpty())
     assertTrue(report.warnings.isEmpty())
+  }
+
+  @Test
+  fun `batch cloning installed candidate creates multiple isolated clones with balanced slots`() = runBlocking {
+    val apk = extractBundledFixtureApk()
+    val candidate = InstalledAppCandidate(
+      packageName = "com.jvirtu.fixture.basic",
+      label = "JVirtu Fixture",
+      versionName = "1.0.0-fixture",
+      versionCode = 1L,
+      sourceApkPath = apk.absolutePath,
+      splitApkPaths = emptyList(),
+      allReadableApkPaths = listOf(apk.absolutePath),
+      totalApkBytes = apk.length(),
+      isSystemApp = false,
+      hasLauncherActivity = true,
+      canCloneDirectly = true,
+    )
+
+    val outcome = importer.cloneInstalledAppBatch(
+      candidate = candidate,
+      count = 3,
+      customLabelPrefix = "WorkSlot",
+      accentColorHex = "#34D399",
+      preferredSlot = null,
+      copyFromInstanceId = null,
+    )
+
+    assertTrue(outcome is BatchCloneResult.Success)
+    val success = outcome as BatchCloneResult.Success
+    assertEquals(3, success.createdInstances.size)
+    assertEquals(
+      listOf("WorkSlot #1", "WorkSlot #2", "WorkSlot #3"),
+      success.createdInstances.map { it.displayName },
+    )
+    assertEquals(
+      listOf(RuntimeProcessSlot.GUEST_0.slotId, RuntimeProcessSlot.GUEST_1.slotId, RuntimeProcessSlot.GUEST_0.slotId),
+      success.createdInstances.map { it.preferredProcessSlot },
+    )
+    assertTrue(success.createdInstances.all { it.customIconColorHex == "#34D399" })
+    // Verify each clone has its own distinct directory on disk
+    assertEquals(3, success.createdInstances.map { it.dataDirPath }.toSet().size)
+  }
+
+  @Test
+  fun `expanded permission broker classifies categories and enforces per-clone overrides`() = runBlocking {
+    org.robolectric.Shadows.shadowOf(context).grantPermissions(
+      android.Manifest.permission.INTERNET,
+      android.Manifest.permission.CAMERA,
+    )
+    val apk = extractBundledFixtureApk()
+    val inspection = analyzer.inspectApkFiles(listOf(apk))
+    val committed = importer.commitStagedImport(inspection, createDefaultInstance = true)
+      as ImportCommitResult.Success
+    val instanceId = committed.initialInstance!!.instanceId
+
+    val broker = PermissionBroker(context, db.permissionPolicyDao())
+    val report = broker.buildReport(
+      instanceId = instanceId,
+      guestRequestedPermissions = listOf(
+        android.Manifest.permission.CAMERA,
+        android.Manifest.permission.ACCESS_FINE_LOCATION,
+        android.Manifest.permission.READ_MEDIA_IMAGES,
+        android.Manifest.permission.READ_CONTACTS,
+        "android.permission.INSTALL_PACKAGES",
+      ),
+    )
+
+    val cameraEntry = report.first { it.permissionName == android.Manifest.permission.CAMERA }
+    assertEquals(PermissionCategory.HARDWARE, cameraEntry.category)
+    assertEquals(HostPermissionStatus.GRANTED_BY_HOST, cameraEntry.hostStatus)
+
+    val locEntry = report.first { it.permissionName == android.Manifest.permission.ACCESS_FINE_LOCATION }
+    assertEquals(PermissionCategory.LOCATION, locEntry.category)
+    assertEquals(HostPermissionStatus.NEEDS_OS_CONSENT, locEntry.hostStatus)
+
+    assertTrue(report.any { it.category == PermissionCategory.MEDIA && it.permissionName == android.Manifest.permission.READ_MEDIA_IMAGES })
+    assertTrue(report.any { it.category == PermissionCategory.SOCIAL && it.permissionName == android.Manifest.permission.READ_CONTACTS })
+    val privEntry = report.first { it.permissionName == "android.permission.INSTALL_PACKAGES" }
+    assertEquals(HostPermissionStatus.REQUIRES_SYSTEM_PRIVILEGE, privEntry.hostStatus)
+    assertFalse(broker.isPermissionEffectivelyGranted(instanceId, "android.permission.INSTALL_PACKAGES"))
+
+    // Verify per-clone policy override persists and blocks CAMERA logically for that clone only
+    assertTrue(broker.isPermissionEffectivelyGranted(instanceId, android.Manifest.permission.CAMERA))
+    broker.setInstancePolicy(instanceId, android.Manifest.permission.CAMERA, false)
+    assertFalse(broker.isPermissionEffectivelyGranted(instanceId, android.Manifest.permission.CAMERA))
+    assertTrue(broker.isPermissionEffectivelyGranted("inst_other_clone", android.Manifest.permission.CAMERA))
   }
 }

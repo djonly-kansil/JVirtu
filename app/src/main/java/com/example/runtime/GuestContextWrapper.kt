@@ -247,4 +247,7 @@ class GuestContextWrapper(
 
   override fun checkPermission(permission: String, pid: Int, uid: Int): Int =
     virtualPackageManager.checkPermission(permission, guestPackage.packageName)
+
+  override fun checkCallingOrSelfPermission(permission: String): Int =
+    virtualPackageManager.checkPermission(permission, guestPackage.packageName)
 }

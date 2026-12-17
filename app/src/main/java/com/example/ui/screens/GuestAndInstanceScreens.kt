@@ -63,7 +63,7 @@ fun GuestDetailScreen(
   pkg: VirtualPackageEntity?,
   instances: List<VirtualInstanceEntity>,
   onBack: () -> Unit,
-  onCreateEmptyInstance: (String) -> Unit,
+  onBatchClonePackage: (VirtualPackageEntity) -> Unit,
   onOpenInstanceManager: (String) -> Unit,
   onDeletePackage: (String) -> Unit,
   modifier: Modifier = Modifier,
@@ -74,7 +74,7 @@ fun GuestDetailScreen(
     Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
       OutlinedButton(onClick = onBack) { Text("Back") }
       Spacer(Modifier.height(12.dp))
-      Text("Select a virtual package from Virtual Apps to view details.")
+      Text("Select a virtual package from Clone Hub to view details.")
     }
     return
   }
@@ -122,14 +122,14 @@ fun GuestDetailScreen(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         Button(
-          onClick = { onCreateEmptyInstance(pkg.virtualPackageId) },
+          onClick = { onBatchClonePackage(pkg) },
           modifier = Modifier
             .weight(1f)
             .testTag("create_empty_instance_button"),
         ) {
           Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(Modifier.width(6.dp))
-          Text("Create Empty Instance")
+          Text("Add Clones (+)")
         }
         OutlinedButton(
           onClick = { confirmDeletePkg = true },
