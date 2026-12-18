@@ -1,12 +1,13 @@
 package com.example.runtime
 
 import android.app.Activity
+import android.app.AppComponentFactory
 import android.app.Application
-import android.app.Instrumentation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.res.Resources
+import android.os.Build
 import com.example.diagnostics.LogLevel
 import com.example.diagnostics.RuntimeLogStore
 import com.example.registry.InstanceStatus
@@ -15,7 +16,9 @@ import com.example.registry.VirtualPackageRecord
 import com.example.registry.VirtualRegistryRepository
 import com.example.storage.InstanceStoragePaths
 import com.example.storage.VirtualStorageManager
-import dalvik.system.DexClassLoader
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import java.lang.ref.WeakReference
 import java.util.Collections
@@ -39,12 +42,41 @@ class GuestRuntimeSession(
   val guestResources: Resources,
   val guestApplicationInfo: ApplicationInfo,
   val resourceStrategy: String,
+  val startedAtMillis: Long = System.currentTimeMillis(),
 ) {
   val instanceId: String
     get() = instanceRecord.instanceId
 
-  var guestApplication: Application? = null
-  val activeActivities: MutableList<WeakReference<Activity>> = mutableListOf()
+  @Volatile var state: RuntimeSessionState = RuntimeSessionState.INITIALIZING
+  @Volatile var guestApplication: Application? = null
+  @Volatile var guestComponentFactory: AppComponentFactory? = null
+  @Volatile var lastCrash: CrashRecord? = null
+
+  val activeActivities: MutableList<WeakReference<Activity>> =
+    Collections.synchronizedList(mutableListOf())
+  private val probes = ConcurrentHashMap<String, AdapterProbeResult>()
+
+  fun recordProbe(probe: AdapterProbeResult) {
+    probes[probe.component] = probe
+  }
+
+  fun snapshot(): SessionSnapshot {
+    val liveActivities =
+      synchronized(activeActivities) {
+        activeActivities.count { it.get()?.let { act -> !act.isDestroyed } == true }
+      }
+    return SessionSnapshot(
+      sessionId = sessionId,
+      instanceId = instanceId,
+      packageId = packageRecord.virtualPackageId,
+      state = state,
+      startedAtMillis = startedAtMillis,
+      resourceStrategy = resourceStrategy,
+      activeActivityCount = liveActivities,
+      adapterProbes = probes.values.sortedBy { it.component },
+      lastCrash = lastCrash,
+    )
+  }
 }
 
 object VirtualRuntimeManager {
@@ -61,6 +93,9 @@ object VirtualRuntimeManager {
   private val boundActivities: MutableMap<Activity, PendingLaunchRecord> =
     Collections.synchronizedMap(IdentityHashMap())
 
+  private val _sessionSnapshots = MutableStateFlow<List<SessionSnapshot>>(emptyList())
+  val sessionSnapshots: StateFlow<List<SessionSnapshot>> = _sessionSnapshots.asStateFlow()
+
   fun initialize(
     context: Context,
     storage: VirtualStorageManager,
@@ -69,73 +104,113 @@ object VirtualRuntimeManager {
     appContext = context.applicationContext
     storageManager = storage
     registryRepository = registry
+    CrashBoundary.installUncaughtObserver(
+      storageManager = storage,
+      registryRepository = registry,
+      activeSessionProvider = { activeSessions.values.toList() },
+    )
+    publishSnapshots()
   }
 
   fun isInitialized(): Boolean = ::appContext.isInitialized
 
   fun activeSession(instanceId: String): GuestRuntimeSession? = activeSessions[instanceId]
 
+  fun readPersistedCrash(instanceId: String): CrashRecord? =
+    CrashBoundary.readCrashRecord(storageManager, instanceId)
+
   fun launchInstance(
     launcherContext: Context,
     pkg: VirtualPackageRecord,
     instance: VirtualInstanceRecord,
-  ): Result<GuestRuntimeSession> = runCatching {
-    val targetActivity =
-      pkg.launchActivityClassName
-        ?: pkg.declaredActivities.firstOrNull()
-        ?: error("No launchable Activity found in ${pkg.packageName}")
+  ): Result<GuestRuntimeSession> {
+    val sessionIdHint = activeSessions[instance.instanceId]?.sessionId ?: "prelaunch"
+    return runCatching {
+      val targetActivity =
+        pkg.launchActivityClassName
+          ?: pkg.declaredActivities.firstOrNull()
+          ?: error("No launchable Activity found in ${pkg.packageName}")
 
-    val session = activeSessions[instance.instanceId] ?: createSession(pkg, instance)
-    val token = UUID.randomUUID().toString()
-    val guestIntent = Intent().setClassName(pkg.packageName, targetActivity)
-    pendingLaunches[token] =
-      PendingLaunchRecord(
-        launchToken = token,
-        session = session,
-        targetActivityClassName = targetActivity,
-        guestIntent = guestIntent,
-      )
+      CrashBoundary.clearCrashRecord(storageManager, instance.instanceId)
+      val session = activeSessions[instance.instanceId] ?: createSession(pkg, instance)
+      val token = UUID.randomUUID().toString()
+      val guestIntent = Intent().setClassName(pkg.packageName, targetActivity)
+      pendingLaunches[token] =
+        PendingLaunchRecord(
+          launchToken = token,
+          session = session,
+          targetActivityClassName = targetActivity,
+          guestIntent = guestIntent,
+        )
 
-    val stubIntent =
-      Intent(launcherContext, StubActivityStandard::class.java).apply {
-        putExtra(EXTRA_LAUNCH_TOKEN, token)
-        if (launcherContext !is Activity) {
-          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      val stubIntent =
+        Intent(launcherContext, StubActivityStandard::class.java).apply {
+          putExtra(EXTRA_LAUNCH_TOKEN, token)
+          if (launcherContext !is Activity) {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
         }
-      }
 
-    registryRepository.updateInstanceState(
-      instanceId = instance.instanceId,
-      status = InstanceStatus.RUNNING,
-      lastLaunchedAtMillis = System.currentTimeMillis(),
-      lastError = null,
-    )
+      registryRepository.updateInstanceState(
+        instanceId = instance.instanceId,
+        status = InstanceStatus.RUNNING,
+        lastLaunchedAtMillis = System.currentTimeMillis(),
+        lastError = null,
+      )
+      RuntimeLogStore.log(
+        level = LogLevel.INFO,
+        packageId = pkg.virtualPackageId,
+        instanceId = instance.instanceId,
+        sessionId = session.sessionId,
+        component = targetActivity,
+        event = "LAUNCH_STUB_ACTIVITY",
+        detail = "token=$token resourceStrategy=${session.resourceStrategy}",
+      )
+      launcherContext.startActivity(stubIntent)
+      publishSnapshots()
+      session
+    }.onFailure { err ->
+      val crash = CrashBoundary.buildCrashRecord(sessionIdHint, "VirtualRuntimeManager.launch", err)
+      CrashBoundary.saveCrashRecord(storageManager, instance.instanceId, crash)
+      activeSessions[instance.instanceId]?.let {
+        it.state = RuntimeSessionState.CRASHED
+        it.lastCrash = crash
+      }
+      RuntimeLogStore.log(
+        level = LogLevel.ERROR,
+        packageId = pkg.virtualPackageId,
+        instanceId = instance.instanceId,
+        sessionId = sessionIdHint,
+        component = "VirtualRuntimeManager",
+        event = "LAUNCH_FAILED",
+        detail = err.message ?: "Unknown launch error",
+        throwable = err,
+      )
+      registryRepository.updateInstanceState(
+        instanceId = instance.instanceId,
+        status = InstanceStatus.CRASHED,
+        lastError = err.message ?: err.javaClass.simpleName,
+      )
+      publishSnapshots()
+    }
+  }
+
+  fun restartInstance(
+    launcherContext: Context,
+    pkg: VirtualPackageRecord,
+    instance: VirtualInstanceRecord,
+  ): Result<GuestRuntimeSession> {
     RuntimeLogStore.log(
       level = LogLevel.INFO,
       packageId = pkg.virtualPackageId,
       instanceId = instance.instanceId,
-      sessionId = session.sessionId,
-      component = targetActivity,
-      event = "LAUNCH_STUB_ACTIVITY",
-      detail = "token=$token resourceStrategy=${session.resourceStrategy}",
-    )
-    launcherContext.startActivity(stubIntent)
-    session
-  }.onFailure { err ->
-    RuntimeLogStore.log(
-      level = LogLevel.ERROR,
-      packageId = pkg.virtualPackageId,
-      instanceId = instance.instanceId,
       component = "VirtualRuntimeManager",
-      event = "LAUNCH_FAILED",
-      detail = err.message ?: "Unknown launch error",
-      throwable = err,
+      event = "INSTANCE_RESTART_REQUESTED",
+      detail = "Preserving persistent files/prefs/databases",
     )
-    registryRepository.updateInstanceState(
-      instanceId = instance.instanceId,
-      status = InstanceStatus.CRASHED,
-      lastError = err.message ?: err.javaClass.simpleName,
-    )
+    stopInstance(instance.instanceId)
+    val refreshed = registryRepository.findInstance(instance.instanceId) ?: instance
+    return launchInstance(launcherContext, pkg, refreshed)
   }
 
   private fun createSession(
@@ -148,13 +223,13 @@ object VirtualRuntimeManager {
     val apkFile = File(pkg.baseApkPath)
     require(apkFile.exists()) { "Guest base.apk missing at ${pkg.baseApkPath}" }
 
-    val bootParent = appContext.classLoader.parent ?: ClassLoader.getSystemClassLoader()
-    val guestClassLoader =
-      DexClassLoader(
-        apkFile.absolutePath,
-        storagePaths.codeCacheDir.absolutePath,
-        nativeLibDir.absolutePath,
-        bootParent,
+    val (guestClassLoader, classLoaderProbe) =
+      GuestClassLoaderFactory.create(
+        hostContext = appContext,
+        baseApkPath = apkFile.absolutePath,
+        splitApkPaths = emptyList(),
+        optimizedCodeCacheDir = storagePaths.codeCacheDir,
+        nativeLibraryDir = nativeLibDir,
       )
 
     RuntimeLogStore.log(
@@ -162,9 +237,9 @@ object VirtualRuntimeManager {
       packageId = pkg.virtualPackageId,
       instanceId = instance.instanceId,
       sessionId = sessionId,
-      component = "DexClassLoader",
+      component = "GuestClassLoaderFactory",
       event = "CLASSLOADER_CREATED",
-      detail = "dex=${apkFile.name} parent=${bootParent.javaClass.simpleName}",
+      detail = classLoaderProbe.detail,
     )
 
     val loadedRes =
@@ -173,6 +248,14 @@ object VirtualRuntimeManager {
         pkg = pkg,
         instanceDataDir = storagePaths.dataDir.absolutePath,
         sessionId = sessionId,
+      )
+    val resourceProbe =
+      AdapterProbeResult(
+        component = "GuestResources",
+        status =
+          if (loadedRes.strategy == "PUBLIC_SDK_GET_RESOURCES_FOR_APP") CompatibilityStatus.WORKING
+          else CompatibilityStatus.EXPERIMENTAL,
+        detail = loadedRes.strategy,
       )
 
     val session =
@@ -186,33 +269,34 @@ object VirtualRuntimeManager {
         guestApplicationInfo = loadedRes.applicationInfo,
         resourceStrategy = loadedRes.strategy,
       )
-
-    val guestAppContext = VirtualGuestContext(appContext, session, storageManager)
-    val appClassName = pkg.applicationClassName ?: Application::class.java.name
-    val appClass =
-      if (appClassName == Application::class.java.name) {
-        Application::class.java
-      } else {
-        guestClassLoader.loadClass(appClassName)
-      }
-
-    // Public SDK Instrumentation.newApplication attaches guestAppContext via framework Application.attach
-    val instrumentation = Instrumentation()
-    val guestApp = Instrumentation.newApplication(appClass, guestAppContext)
-    session.guestApplication = guestApp
-    instrumentation.callApplicationOnCreate(guestApp)
-
-    RuntimeLogStore.log(
-      level = LogLevel.INFO,
-      packageId = pkg.virtualPackageId,
-      instanceId = instance.instanceId,
-      sessionId = sessionId,
-      component = appClassName,
-      event = "GUEST_APPLICATION_ON_CREATE",
-      detail = "Application instantiated via Instrumentation.newApplication",
+    session.recordProbe(classLoaderProbe)
+    session.recordProbe(resourceProbe)
+    session.recordProbe(
+      AdapterProbeResult(
+        component = "VirtualStorage",
+        status = CompatibilityStatus.WORKING,
+        detail = "files=${storagePaths.filesDir.name}, prefs=XML, db=SQLite",
+      )
     )
 
+    val guestAppContext = VirtualGuestContext(appContext, session, storageManager)
+    val createdApp =
+      GuestApplicationFactory.createAndInitialize(
+        guestClassLoader = guestClassLoader,
+        guestAppContext = guestAppContext,
+        applicationClassName = pkg.applicationClassName,
+        appComponentFactoryClassName = pkg.appComponentFactoryClassName,
+        packageId = pkg.virtualPackageId,
+        instanceId = instance.instanceId,
+        sessionId = sessionId,
+      )
+    session.guestApplication = createdApp.application
+    session.guestComponentFactory = createdApp.guestComponentFactory
+    session.recordProbe(createdApp.probeResult)
+    session.state = RuntimeSessionState.APPLICATION_READY
+
     activeSessions[instance.instanceId] = session
+    publishSnapshots()
     return session
   }
 
@@ -232,7 +316,8 @@ object VirtualRuntimeManager {
     }
 
     val token = UUID.randomUUID().toString()
-    val guestIntentCopy = Intent(intent).apply { setClassName(session.packageRecord.packageName, targetClass) }
+    val guestIntentCopy =
+      Intent(intent).apply { setClassName(session.packageRecord.packageName, targetClass) }
     pendingLaunches[token] =
       PendingLaunchRecord(
         launchToken = token,
@@ -267,25 +352,46 @@ object VirtualRuntimeManager {
   fun bindActivityInstance(activity: Activity, record: PendingLaunchRecord) {
     boundActivities[activity] = record
     record.session.activeActivities.add(WeakReference(activity))
+    record.session.recordProbe(
+      AdapterProbeResult(
+        component = "HostAppComponentFactory",
+        status =
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) CompatibilityStatus.WORKING
+          else CompatibilityStatus.UNSUPPORTED,
+        detail = "Instantiated ${activity.javaClass.simpleName}",
+      )
+    )
+    publishSnapshots()
   }
 
   fun lookupBoundActivity(activity: Activity): PendingLaunchRecord? = boundActivities[activity]
 
+  fun markActivityCreated(activity: Activity) {
+    val record = boundActivities[activity] ?: return
+    record.session.state = RuntimeSessionState.ACTIVE
+    publishSnapshots()
+  }
+
   fun onActivityDestroyed(activity: Activity) {
     val record = boundActivities.remove(activity) ?: return
-    record.session.activeActivities.removeAll { it.get() == null || it.get() === activity }
+    synchronized(record.session.activeActivities) {
+      record.session.activeActivities.removeAll { it.get() == null || it.get() === activity }
+    }
+    publishSnapshots()
   }
 
   fun stopInstance(instanceId: String) {
     val session = activeSessions.remove(instanceId)
     if (session != null) {
-      val toFinish = session.activeActivities.mapNotNull { it.get() }
+      session.state = RuntimeSessionState.STOPPING
+      val toFinish = synchronized(session.activeActivities) { session.activeActivities.mapNotNull { it.get() } }
       toFinish.forEach { act ->
         runCatching {
           if (!act.isFinishing) act.finish()
         }
       }
       pendingLaunches.entries.removeIf { it.value.session.instanceId == instanceId }
+      session.state = RuntimeSessionState.STOPPED
       RuntimeLogStore.log(
         level = LogLevel.INFO,
         packageId = session.packageRecord.virtualPackageId,
@@ -297,5 +403,10 @@ object VirtualRuntimeManager {
       )
     }
     registryRepository.updateInstanceState(instanceId = instanceId, status = InstanceStatus.STOPPED)
+    publishSnapshots()
+  }
+
+  private fun publishSnapshots() {
+    _sessionSnapshots.value = activeSessions.values.map { it.snapshot() }.sortedByDescending { it.startedAtMillis }
   }
 }

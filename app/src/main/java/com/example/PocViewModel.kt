@@ -13,6 +13,8 @@ import com.example.diagnostics.RuntimeLogStore
 import com.example.registry.ApkInspector
 import com.example.registry.VirtualInstanceRecord
 import com.example.registry.VirtualPackageRecord
+import com.example.runtime.CrashRecord
+import com.example.runtime.SessionSnapshot
 import com.example.runtime.VirtualRuntimeManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +38,8 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
     registryRepository.instances.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
   val logs: StateFlow<List<RuntimeLogEntry>> = RuntimeLogStore.entries
+
+  val sessionSnapshots: StateFlow<List<SessionSnapshot>> = VirtualRuntimeManager.sessionSnapshots
 
   private val _deviceProfile = MutableStateFlow(DeviceProfileReader.read(application))
   val deviceProfile: StateFlow<DeviceProfile> = _deviceProfile.asStateFlow()
@@ -147,6 +151,23 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
     VirtualRuntimeManager.stopInstance(instanceId)
     _statusBanner.value = "Stopped instance $instanceId"
   }
+
+  fun restartInstance(
+    launcherContext: Context,
+    pkg: VirtualPackageRecord,
+    instance: VirtualInstanceRecord,
+  ) {
+    VirtualRuntimeManager.restartInstance(launcherContext, pkg, instance)
+      .onSuccess { session ->
+        _statusBanner.value = "Restarted ${instance.displayName} (${session.sessionId})"
+      }
+      .onFailure { err ->
+        _statusBanner.value = "Restart failed: ${err.message}"
+      }
+  }
+
+  fun readLastCrash(instanceId: String): CrashRecord? =
+    VirtualRuntimeManager.readPersistedCrash(instanceId)
 
   fun clearInstanceData(instanceId: String) {
     VirtualRuntimeManager.stopInstance(instanceId)

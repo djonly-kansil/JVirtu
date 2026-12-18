@@ -10,6 +10,7 @@ import android.content.res.Resources
 import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import android.os.Bundle
+import android.view.LayoutInflater
 import com.example.storage.VirtualStorageManager
 import java.io.File
 import java.io.FileInputStream
@@ -17,13 +18,15 @@ import java.io.FileOutputStream
 
 /**
  * ContextWrapper isolating Guest package identity (at Context level), Resources, ClassLoader,
- * filesDir, cacheDir, SharedPreferences, and SQLite databases into the instance directory.
+ * filesDir, cacheDir, SharedPreferences, LayoutInflater, and SQLite databases into the instance directory.
  */
 class VirtualGuestContext(
   base: Context,
   private val session: GuestRuntimeSession,
   private val storageManager: VirtualStorageManager,
 ) : ContextWrapper(base) {
+
+  private var layoutInflater: LayoutInflater? = null
 
   override fun getPackageName(): String = session.packageRecord.packageName
 
@@ -38,6 +41,24 @@ class VirtualGuestContext(
   override fun getAssets(): AssetManager = session.guestResources.assets
 
   override fun getClassLoader(): ClassLoader = session.guestClassLoader
+
+  override fun createPackageContext(packageName: String?, flags: Int): Context {
+    if (packageName == session.packageRecord.packageName) {
+      return this
+    }
+    return super.createPackageContext(packageName, flags)
+  }
+
+  override fun getSystemService(name: String): Any? {
+    if (LAYOUT_INFLATER_SERVICE == name) {
+      if (layoutInflater == null) {
+        val baseInflater = super.getSystemService(name) as? LayoutInflater
+        layoutInflater = baseInflater?.cloneInContext(this)
+      }
+      return layoutInflater
+    }
+    return super.getSystemService(name)
+  }
 
   override fun getDataDir(): File = session.storagePaths.dataDir
 

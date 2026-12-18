@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">JVirtu</string>
-    <string name="poc_subtitle">Stage 1 Runtime Proof-of-Concept</string>
+    <string name="poc_subtitle">Stage 2 Runtime Foundation</string>
     <string name="import_apk_saf">Import APK (SAF)</string>
     <string name="export_fixture_saf">Save Fixture APK (SAF)</string>
     <string name="export_logs_saf">Export Diagnostics</string>

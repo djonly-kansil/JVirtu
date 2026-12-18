@@ -1,12 +1,9 @@
 package com.example.runtime
 
 import android.app.Activity
-import android.app.Application
 import android.app.Instrumentation
-import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import android.content.res.Resources
 import android.view.ContextThemeWrapper
 import com.example.diagnostics.LogLevel
 import com.example.diagnostics.RuntimeLogStore
@@ -15,7 +12,7 @@ import com.example.storage.VirtualStorageManager
 /**
  * Isolated framework adapter attaching virtual Guest context, resources, application, and
  * instrumentation to a Guest Activity instantiated via HostAppComponentFactory.
- * Every reflection step is guarded and explicitly logged for Android 13 diagnostics.
+ * Every reflection step is guarded and recorded as an AdapterProbeResult.
  */
 object VirtualActivityAdapter {
 
@@ -23,90 +20,117 @@ object VirtualActivityAdapter {
     activity: Activity,
     launchRecord: PendingLaunchRecord,
     storageManager: VirtualStorageManager,
-  ) {
+  ): List<AdapterProbeResult> {
     val session = launchRecord.session
     val originalBase = activity.baseContext
     val virtualContext = VirtualGuestContext(originalBase, session, storageManager)
 
-    val results = mutableListOf<String>()
+    val probes = mutableListOf<AdapterProbeResult>()
 
-    // 1. Replace ContextWrapper.mBase so Activity.getFilesDir/SharedPrefs/Databases route to instance
-    results +=
-      injectField(
+    probes +=
+      injectFieldProbe(
+        componentName = "ContextWrapper.mBase",
         target = activity,
         ownerClass = ContextWrapper::class.java,
         fieldName = "mBase",
         value = virtualContext,
+        successStatus = CompatibilityStatus.EXPERIMENTAL,
       )
 
-    // 2. Replace ContextThemeWrapper.mResources & reset mTheme so Guest XML/strings/drawables resolve
-    results +=
-      injectField(
+    probes +=
+      injectFieldProbe(
+        componentName = "ContextThemeWrapper.mResources",
         target = activity,
         ownerClass = ContextThemeWrapper::class.java,
         fieldName = "mResources",
         value = session.guestResources,
+        successStatus = CompatibilityStatus.EXPERIMENTAL,
       )
-    results +=
-      injectField(
+
+    probes +=
+      injectFieldProbe(
+        componentName = "ContextThemeWrapper.mTheme",
         target = activity,
         ownerClass = ContextThemeWrapper::class.java,
         fieldName = "mTheme",
         value = null,
+        successStatus = CompatibilityStatus.EXPERIMENTAL,
       )
 
-    // 3. Replace Activity.mApplication with Guest Application instance
     session.guestApplication?.let { guestApp ->
-      results +=
-        injectField(
+      probes +=
+        injectFieldProbe(
+          componentName = "Activity.mApplication",
           target = activity,
           ownerClass = Activity::class.java,
           fieldName = "mApplication",
           value = guestApp,
+          successStatus = CompatibilityStatus.EXPERIMENTAL,
         )
     }
 
-    // 4. Wrap Activity.mInstrumentation so Guest Activity.startActivity routes through Host Stubs
-    val originalInstrumentation = readField<Instrumentation>(activity, Activity::class.java, "mInstrumentation")
-    results +=
-      injectField(
+    val originalInstrumentation =
+      readField<Instrumentation>(activity, Activity::class.java, "mInstrumentation")
+    probes +=
+      injectFieldProbe(
+        componentName = "Activity.mInstrumentation",
         target = activity,
         ownerClass = Activity::class.java,
         fieldName = "mInstrumentation",
         value = VirtualInstrumentation(originalInstrumentation, session),
+        successStatus = CompatibilityStatus.EXPERIMENTAL,
       )
 
-    // 5. Restore original Guest Intent extras/component on the Activity
     launchRecord.guestIntent?.let { guestIntent ->
-      val mergedIntent = Intent(guestIntent)
-      activity.intent = mergedIntent
-      results += "mIntent=OK"
+      activity.intent = Intent(guestIntent)
+      probes +=
+        AdapterProbeResult(
+          component = "Activity.setIntent",
+          status = CompatibilityStatus.WORKING,
+          detail = "Restored Guest Intent extras",
+        )
     }
 
+    probes.forEach { session.recordProbe(it) }
+
+    val summary = probes.joinToString(", ") { "${it.component}=${it.status.label}" }
     RuntimeLogStore.log(
-      level = LogLevel.INFO,
+      level =
+        if (probes.any { it.status == CompatibilityStatus.BLOCKED }) LogLevel.WARN
+        else LogLevel.INFO,
       packageId = session.packageRecord.virtualPackageId,
       instanceId = session.instanceId,
       sessionId = session.sessionId,
       component = activity.javaClass.name,
       event = "ACTIVITY_VIRTUAL_ENV_ATTACHED",
-      detail = results.joinToString(", "),
+      detail = summary,
     )
+    return probes
   }
 
-  private fun injectField(
+  private fun injectFieldProbe(
+    componentName: String,
     target: Any,
     ownerClass: Class<*>,
     fieldName: String,
     value: Any?,
-  ): String {
+    successStatus: CompatibilityStatus,
+  ): AdapterProbeResult {
     return runCatching {
       val field = ownerClass.getDeclaredField(fieldName)
       field.isAccessible = true
       field.set(target, value)
-      "$fieldName=OK"
+      AdapterProbeResult(
+        component = componentName,
+        status = successStatus,
+        detail = "Injected successfully",
+      )
     }.getOrElse { err ->
-      "$fieldName=FAIL(${err.javaClass.simpleName}:${err.message})"
+      AdapterProbeResult(
+        component = componentName,
+        status = CompatibilityStatus.BLOCKED,
+        detail = "${err.javaClass.simpleName}: ${err.message}",
+      )
     }
   }
 

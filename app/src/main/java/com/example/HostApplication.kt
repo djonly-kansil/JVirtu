@@ -33,6 +33,7 @@ class HostApplication : Application() {
         }
 
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+          VirtualRuntimeManager.markActivityCreated(activity)
           logGuestLifecycle(activity, "onCreate")
         }
 

@@ -9,6 +9,7 @@ data class VirtualPackageRecord(
   val minSdk: Int,
   val targetSdk: Int,
   val applicationClassName: String?,
+  val appComponentFactoryClassName: String? = null,
   val launchActivityClassName: String?,
   val declaredActivities: List<String>,
   val signerDigests: List<String>,

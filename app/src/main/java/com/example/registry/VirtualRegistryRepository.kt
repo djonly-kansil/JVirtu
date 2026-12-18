@@ -122,6 +122,8 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
               minSdk = o.getInt("minSdk"),
               targetSdk = o.getInt("targetSdk"),
               applicationClassName = o.optString("applicationClassName").takeIf { it.isNotBlank() },
+              appComponentFactoryClassName =
+                o.optString("appComponentFactoryClassName").takeIf { it.isNotBlank() },
               launchActivityClassName =
                 o.optString("launchActivityClassName").takeIf { it.isNotBlank() },
               declaredActivities = o.optJSONArray("declaredActivities").toStringList(),
@@ -151,6 +153,7 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
           put("minSdk", p.minSdk)
           put("targetSdk", p.targetSdk)
           put("applicationClassName", p.applicationClassName.orEmpty())
+          put("appComponentFactoryClassName", p.appComponentFactoryClassName.orEmpty())
           put("launchActivityClassName", p.launchActivityClassName.orEmpty())
           put("declaredActivities", JSONArray(p.declaredActivities))
           put("signerDigests", JSONArray(p.signerDigests))

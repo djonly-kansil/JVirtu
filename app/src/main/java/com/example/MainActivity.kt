@@ -63,6 +63,9 @@ import com.example.diagnostics.LogLevel
 import com.example.registry.InstanceStatus
 import com.example.registry.VirtualInstanceRecord
 import com.example.registry.VirtualPackageRecord
+import com.example.runtime.CompatibilityStatus
+import com.example.runtime.CrashRecord
+import com.example.runtime.SessionSnapshot
 import com.example.ui.theme.MyApplicationTheme
 
 class MainActivity : ComponentActivity() {
@@ -91,6 +94,7 @@ fun Stage1PocScreen(vm: PocViewModel = viewModel()) {
   val packages by vm.packages.collectAsStateWithLifecycle()
   val instances by vm.instances.collectAsStateWithLifecycle()
   val logs by vm.logs.collectAsStateWithLifecycle()
+  val sessionSnapshots by vm.sessionSnapshots.collectAsStateWithLifecycle()
   val osInstalledMap by vm.osInstalledByPackage.collectAsStateWithLifecycle()
   val statusBanner by vm.statusBanner.collectAsStateWithLifecycle()
   val isBusy by vm.isBusy.collectAsStateWithLifecycle()
@@ -247,10 +251,13 @@ fun Stage1PocScreen(vm: PocViewModel = viewModel()) {
             GuestPackageCard(
               pkg = pkg,
               instances = pkgInstances,
+              sessionsByInstance = sessionSnapshots.associateBy { it.instanceId },
               osInstalled = osInstalled,
               storageKbProvider = { vm.instanceStorageKb(it) },
+              crashProvider = { vm.readLastCrash(it) },
               onCreateEmptyInstance = { vm.createEmptyInstance(pkg.virtualPackageId) },
               onLaunchInstance = { inst -> vm.launchInstance(context, pkg, inst) },
+              onRestartInstance = { inst -> vm.restartInstance(context, pkg, inst) },
               onStopInstance = { inst -> vm.stopInstance(inst.instanceId) },
               onClearInstance = { inst -> confirmAction = PendingConfirmAction.ClearData(inst) },
               onDeleteInstance = { inst -> confirmAction = PendingConfirmAction.DeleteInstance(inst) },
@@ -350,10 +357,13 @@ fun Stage1PocScreen(vm: PocViewModel = viewModel()) {
 private fun GuestPackageCard(
   pkg: VirtualPackageRecord,
   instances: List<VirtualInstanceRecord>,
+  sessionsByInstance: Map<String, SessionSnapshot>,
   osInstalled: Boolean,
   storageKbProvider: (String) -> Long,
+  crashProvider: (String) -> CrashRecord?,
   onCreateEmptyInstance: () -> Unit,
   onLaunchInstance: (VirtualInstanceRecord) -> Unit,
+  onRestartInstance: (VirtualInstanceRecord) -> Unit,
   onStopInstance: (VirtualInstanceRecord) -> Unit,
   onClearInstance: (VirtualInstanceRecord) -> Unit,
   onDeleteInstance: (VirtualInstanceRecord) -> Unit,
@@ -388,6 +398,7 @@ private fun GuestPackageCard(
           "Ver: ${pkg.versionName} (${pkg.versionCode}) | min/target SDK: ${pkg.minSdk}/${pkg.targetSdk}\n" +
             "ABIs: ${pkg.supportedAbisInApk.joinToString()} | Size: ${pkg.apkSizeBytes / 1024} KB\n" +
             "App: ${pkg.applicationClassName ?: "(default)"}\n" +
+            "Factory: ${pkg.appComponentFactoryClassName ?: "(default)"}\n" +
             "Launch Activity: ${pkg.launchActivityClassName ?: "(none)"}\n" +
             "Signer SHA-256: ${pkg.signerDigests.firstOrNull()?.take(24)}...",
         style = MaterialTheme.typography.bodySmall,
@@ -404,6 +415,8 @@ private fun GuestPackageCard(
       }
 
       instances.forEach { inst ->
+        val activeSession = sessionsByInstance[inst.instanceId]
+        val crashRecord = activeSession?.lastCrash ?: crashProvider(inst.instanceId)
         HorizontalDivider()
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
           Row(
@@ -414,7 +427,9 @@ private fun GuestPackageCard(
             Column(modifier = Modifier.weight(1f)) {
               Text(inst.displayName, fontWeight = FontWeight.SemiBold)
               Text(
-                "${inst.instanceId} • ${inst.status.name} • ${storageKbProvider(inst.instanceId)} KB",
+                "${inst.instanceId} • ${inst.status.name} • ${storageKbProvider(inst.instanceId)} KB" +
+                  if (activeSession != null) " • ${activeSession.sessionId} (${activeSession.state.name}, acts=${activeSession.activeActivityCount})"
+                  else "",
                 style = MaterialTheme.typography.labelSmall,
               )
             }
@@ -426,16 +441,30 @@ private fun GuestPackageCard(
               )
             }
           }
-          if (!inst.lastError.isNullOrBlank()) {
+          if (activeSession != null && activeSession.adapterProbes.isNotEmpty()) {
             Text(
-              text = "Last error: ${inst.lastError}",
+              text =
+                "Runtime Probes: " +
+                  activeSession.adapterProbes.joinToString(" | ") { "${it.component}=${it.status.label}" },
+              style = MaterialTheme.typography.labelSmall,
+              fontFamily = FontFamily.Monospace,
+              color =
+                if (activeSession.adapterProbes.any { it.status == CompatibilityStatus.BLOCKED })
+                  MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+          if (!inst.lastError.isNullOrBlank() || crashRecord != null) {
+            Text(
+              text =
+                "Crash: ${crashRecord?.exceptionClass ?: ""} ${crashRecord?.message ?: inst.lastError.orEmpty()}",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.error,
             )
           }
           Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
             FilledTonalButton(
@@ -446,6 +475,13 @@ private fun GuestPackageCard(
               Text("Launch")
             }
             OutlinedButton(
+              onClick = { onRestartInstance(inst) },
+              modifier = Modifier.weight(1f).testTag("restart_${inst.instanceId}"),
+            ) {
+              Icon(Icons.Default.Refresh, contentDescription = null)
+              Text("Restart")
+            }
+            OutlinedButton(
               onClick = { onStopInstance(inst) },
               enabled = inst.status == InstanceStatus.RUNNING,
               modifier = Modifier.weight(1f).testTag("stop_${inst.instanceId}"),
@@ -453,7 +489,13 @@ private fun GuestPackageCard(
               Icon(Icons.Default.Stop, contentDescription = null)
               Text("Stop")
             }
-            TextButton(onClick = { onClearInstance(inst) }) { Text("Clear") }
+          }
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            TextButton(onClick = { onClearInstance(inst) }) { Text("Clear Data") }
             IconButton(onClick = { onDeleteInstance(inst) }) {
               Icon(Icons.Default.Delete, contentDescription = "Delete instance")
             }

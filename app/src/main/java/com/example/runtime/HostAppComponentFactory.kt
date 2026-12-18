@@ -18,24 +18,44 @@ class HostAppComponentFactory : AppComponentFactory() {
       val launchRecord = VirtualRuntimeManager.findPendingLaunch(token)
       if (launchRecord != null) {
         runCatching {
-          val guestClass =
-            launchRecord.session.guestClassLoader.loadClass(launchRecord.targetActivityClassName)
-          val instance = guestClass.getDeclaredConstructor().newInstance()
-          require(instance is Activity) {
-            "${launchRecord.targetActivityClassName} does not extend android.app.Activity"
-          }
+          val session = launchRecord.session
+          val guestFactory = session.guestComponentFactory
+          val instance =
+            if (guestFactory != null) {
+              guestFactory.instantiateActivity(
+                session.guestClassLoader,
+                launchRecord.targetActivityClassName,
+                launchRecord.guestIntent ?: intent,
+              )
+            } else {
+              val guestClass = session.guestClassLoader.loadClass(launchRecord.targetActivityClassName)
+              guestClass.getDeclaredConstructor().newInstance() as Activity
+            }
           VirtualRuntimeManager.bindActivityInstance(instance, launchRecord)
           RuntimeLogStore.log(
             level = LogLevel.INFO,
-            packageId = launchRecord.session.packageRecord.virtualPackageId,
-            instanceId = launchRecord.session.instanceId,
-            sessionId = launchRecord.session.sessionId,
+            packageId = session.packageRecord.virtualPackageId,
+            instanceId = session.instanceId,
+            sessionId = session.sessionId,
             component = launchRecord.targetActivityClassName,
             event = "APP_COMPONENT_FACTORY_INSTANTIATED",
             detail = "stub=$className token=$token",
           )
           return instance
         }.onFailure { err ->
+          val crash =
+            CrashBoundary.buildCrashRecord(
+              sessionId = launchRecord.session.sessionId,
+              component = launchRecord.targetActivityClassName,
+              throwable = err,
+            )
+          CrashBoundary.saveCrashRecord(
+            VirtualRuntimeManager.storageManager,
+            launchRecord.session.instanceId,
+            crash,
+          )
+          launchRecord.session.lastCrash = crash
+          launchRecord.session.state = RuntimeSessionState.CRASHED
           RuntimeLogStore.log(
             level = LogLevel.ERROR,
             packageId = launchRecord.session.packageRecord.virtualPackageId,

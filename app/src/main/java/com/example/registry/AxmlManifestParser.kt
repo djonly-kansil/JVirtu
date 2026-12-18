@@ -6,6 +6,7 @@ import java.nio.ByteOrder
 data class ParsedAxmlManifest(
   val packageName: String?,
   val applicationClassName: String?,
+  val appComponentFactoryClassName: String?,
   val launchActivityClassName: String?,
   val minSdkVersion: Int?,
   val targetSdkVersion: Int?,
@@ -27,19 +28,20 @@ object AxmlManifestParser {
   fun parse(axmlBytes: ByteArray): ParsedAxmlManifest {
     val buf = ByteBuffer.wrap(axmlBytes).order(ByteOrder.LITTLE_ENDIAN)
     if (buf.remaining() < 8) {
-      return ParsedAxmlManifest(null, null, null, null, null, null)
+      return ParsedAxmlManifest(null, null, null, null, null, null, null)
     }
     val fileType = buf.short.toInt() and 0xFFFF
     val fileHeaderSize = buf.short.toInt() and 0xFFFF
     buf.int // totalSize
     if (fileType != 0x0003) {
-      return ParsedAxmlManifest(null, null, null, null, null, null)
+      return ParsedAxmlManifest(null, null, null, null, null, null, null)
     }
     buf.position(fileHeaderSize)
 
     var strings: List<String> = emptyList()
     var packageName: String? = null
     var applicationClassName: String? = null
+    var appComponentFactoryClassName: String? = null
     var splitName: String? = null
     var minSdk: Int? = null
     var targetSdk: Int? = null
@@ -110,6 +112,8 @@ object AxmlManifestParser {
               }
               "application" -> {
                 applicationClassName = resolveClassName(packageName, attrs["name"])
+                appComponentFactoryClassName =
+                  resolveClassName(packageName, attrs["appComponentFactory"])
               }
               "activity", "activity-alias" -> {
                 currentActivity = resolveClassName(packageName, attrs["name"])
@@ -159,6 +163,7 @@ object AxmlManifestParser {
     return ParsedAxmlManifest(
       packageName = packageName,
       applicationClassName = applicationClassName,
+      appComponentFactoryClassName = appComponentFactoryClassName,
       launchActivityClassName = launchActivity,
       minSdkVersion = minSdk,
       targetSdkVersion = targetSdk,
