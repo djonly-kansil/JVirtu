@@ -1,129 +1,193 @@
-# JVirtu — Non-Root Android 13 Application Virtualization Engine
+# VirtualApp
 
-**Application ID:** `com.jvirtu.virtual`  
-**Code Namespace:** `com.example`  
-**Target OS:** Android 13 (API 33) — Personal Sideload Engine (`minSdk = 24`, `compileSdk = 36.1`)  
-**Tech Stack:** Kotlin, Jetpack Compose (Material Design 3), Gradle Kotlin DSL, `apksig`
+An Android virtualization engine that runs cloned apps in an isolated sandbox with Xposed module support. Fork with **full Android 14 (API 34) compatibility**.
 
----
-
-## Ringkasan / Overview
-
-**JVirtu** adalah aplikasi Host dan runtime virtualisasi Android *in-process* (non-root) untuk mengimpor file APK standalone maupun split-APK melalui **Storage Access Framework (SAF)**, mengelola penyimpanan multi-instance yang terpisah secara logis, serta menjalankan komponen aplikasi Guest (`Application`, `Activity`, `Service`, `BroadcastReceiver`, `ContentProvider`) tanpa memasang masing-masing clone ke Android Package Manager sistem.
+> **⚠️ Warning:** This project is highly unstable and under active development. Expect crashes, breaking changes, and incomplete features. Use at your own risk — not recommended for production use.
 
 ---
 
-## Fitur Utama
+## Features
 
-### 1. SAF APK & Split-APK Importer (`com.example.registry`)
-- Parsing binary `AndroidManifest.xml` (`AxmlManifestParser`) untuk mengekstrak metadata paket, `application`, `appComponentFactory`, `launchMode`, komponen (`<activity>`, `<service>`, `<receiver>`, `<provider>`), dan `MAIN/LAUNCHER`.
-- Verifikasi sertifikat penandatangan (`SHA-256` via `ApkSignatureVerifier` & `apksig`), kompatibilitas SDK, pencocokan ABI, validasi split APK (`requiredSplitTypes`, `usesSplits`), serta deteksi konflik update/downgrade/signer.
-- Pemindaian best-effort aplikasi terpasang (`InstalledAppScanner`) dan ekspor APK uji bawaan (`guest_fixture_poc.apk` dari modul `:guestfixture`).
+- **App Cloning** — Run multiple instances of any app simultaneously
+- **Android 5.0–14 Support** — Tested and working on Android 14 (API 34)
+- **Xposed Modules** — Load Xposed modules without root (auto-disabled on Android 14 due to ART changes)
+- **32-bit & 64-bit** — Builds for `arm64-v8a` and `armeabi-v7a`
+- **No Root Required** — Everything runs within a single host APK
+- **IO Redirection** — Transparent file path remapping for cloned apps
+- **UID Virtualization** — Each cloned app gets its own virtual identity
+- **Search** — Find apps quickly when cloning with built-in search
+- **Modern UI** — Clean Material Design home screen
 
-### 2. Multi-Instance Logical Storage & Backup (`com.example.storage`)
-- Pemisahan direktori logis per slot clone (`0`, `1`, `2`, ...) ala DualSpace baik di sandbox internal (`files/virtual/<slotIndex>/<packageName>/`) maupun di penyimpanan eksternal (`/Android/data/com.jvirtu.virtual/virtual/<slotIndex>/<packageName>/{files, cache, media}` serta `sdcard/Android/obb/<packageName>/`) dengan proteksi path-traversal.
-- Operasi manajemen instance: **Create Empty Instance**, **Duplicate With Data**, **Rename**, **Badge Color**, **Clear Cache**, **Clear Data**, dan perhitungan ukuran penyimpanan.
-- **Backup & Restore ZIP v1** (`BackupRestoreManager`) dengan `backup_manifest.json`, verifikasi checksum `SHA-256`, validasi signer, ZIP-slip guard, dan pemulihan atomik.
+## Android 14 Highlights
 
-### 3. In-Process Runtime & Multi-Stub Virtualization (`com.example.runtime`)
-- **Multi-Stub Activity Pool:** `HostAppComponentFactory` (Public SDK API 28+) menukar `StubActivityStandard/2`, `StubActivitySingleTop/2`, `StubActivitySingleTask1..4`, dan `StubActivityTranslucent` secara deterministik per `slotIndex` sebelum `Activity.attach()`.
-- **Lifecycle & Context Adapter:** `VirtualActivityAdapter` (`onActivityPreCreated`), `VirtualInstrumentation`, `VirtualGuestContext` (mengalihkan penyimpanan internal, eksternal, OBB, serta `PackageManager`), `GuestApplicationFactory`, `GuestClassLoaderFactory`, `GuestResourceLoader`, dan `TaskStackManager`.
-- **Native ABI Extractor:** `NativeLibraryManager` mengekstrak `.so` yang sesuai arsitektur proses aktif (`arm64-v8a` / `armeabi-v7a`).
-- **Component Routers:** `VirtualServiceRouter` (`HostStubService`), `VirtualBroadcastRouter`, dan `VirtualProviderRouter` (`HostStubContentProvider`).
-- **Performance & Crash Boundary:** `PerformanceManager` (`PERFORMANCE`, `BALANCED`, `BATTERY_SAVING`) dan `CrashBoundary` untuk pencatatan crash per instance.
+This fork includes 15+ patches making VirtualApp work on Android 14:
 
-### 4. Host Dashboard, Permissions & Diagnostics (`com.example.ui`, `compat`, `diagnostics`)
-Antarmuka Jetpack Compose dengan 4 tab utama (adaptif `NavigationBar` / `NavigationRail`):
-- **Apps:** Impor APK/Splits (SAF), simpan fixture APK, daftar paket & instance, launch/restart/stop, duplikasi, dan status `NOT IN OS PM`.
-- **Runtime:** Telemetri perangkat & proses Host, sesi aktif, mode performa, probe jaringan/hardware/GMS, serta *Compatibility Matrix*.
-- **Permissions:** Audit izin Host nyata, kebijakan izin logis per-instance (`PermissionBroker`), izin `POST_NOTIFICATIONS` (Android 13), dan notifikasi Host-mediated per instance.
-- **Backup & Logs:** Backup/restore ZIP per instance, log runtime terstruktur (`RuntimeLogStore`), dan ekspor paket diagnostik ZIP (`device_profile.txt` + `runtime_logs.txt`).
+| Category | Fix |
+|----------|-----|
+| Native | ARM64 BTI landing pad for inline hooks (fixes SIGILL) |
+| Native | `@CriticalNative` safe `getCallingUid` hook (fixes SIGSEGV) |
+| Native | 32-bit ARM `__NR_fstatat64` syscall fix for `armeabi-v7a` |
+| Java | Android 14 `ClientTransactionHandler` method overloads (fixes AbstractMethodError) |
+| Java | `ArraySet` handling for `IntentFilter.mActions` and `protectedBroadcasts` |
+| Java | `getVolumeList` userId fix for API 33+ |
+| Parsing | Pure-reflection `PackageParser` fallback for broken mirrors |
+| Parsing | APK re-parse on cache corruption (fixes disappearing apps) |
+| Xposed | Auto-disable on API 34+ with Settings toggle |
+| UI | Redesigned home screen, splash screen, clone app search |
 
----
-
-## Struktur Proyek
-
-```text
-.
-├── .github/workflows/
-│   └── build-apk.yml              # CI build, offline unit tests, & release APK signing
-├── app/
-│   ├── build.gradle.kts           # Konfigurasi app Host (:guestfixture otomatis dibundel ke assets)
-│   └── src/
-│       ├── main/
-│       │   ├── AndroidManifest.xml
-│       │   └── java/com/example/
-│       │       ├── MainActivity.kt
-│       │       ├── HostApplication.kt
-│       │       ├── PocViewModel.kt
-│       │       ├── registry/      # AXML parser, APK inspector, validator, repository
-│       │       ├── storage/       # VirtualStorageManager, VirtualSharedPreferences, BackupRestoreManager
-│       │       ├── runtime/       # AppComponentFactory, ClassLoader, Stubs, Routers, CrashBoundary
-│       │       ├── compat/        # VirtualPackageManagerFacade, PermissionBroker, PlatformProbes
-│       │       ├── diagnostics/   # DeviceProfileReader, RuntimeLogStore
-│       │       └── ui/            # Screens, dialogs, dan Material 3 theme
-│       └── test/java/com/example/ # Unit tests (ExampleUnitTest, Stage1..Stage4To13UnitTest, dll.)
-├── guestfixture/                  # Modul APK Guest PoC terpisah (com.jvirtu.fixture.poc)
-├── docs/                          # Dokumentasi teknis lengkap
-│   ├── ARCHITECTURE.md
-│   ├── BUILD_REPORT.md
-│   ├── COMPATIBILITY_MATRIX.md
-│   ├── DEVICE_TEST_GUIDE.md
-│   ├── FEASIBILITY_REPORT.md
-│   └── SECURITY_LIMITATIONS.md
-├── gradle/
-│   └── libs.versions.toml
-├── build.gradle.kts
-├── settings.gradle.kts
-└── .env.example
-```
+See [docs/FIXES.md](docs/FIXES.md) for complete technical details.
 
 ---
 
-## Build, Pengujian, & Signing
+## Quick Start
 
-### Build Lokal
-1. Jika menggunakan variabel lingkungan / API key, siapkan `.env` dari `.env.example` (atau panel Secrets).
-2. Task `:app` secara otomatis mem-build `:guestfixture:assembleDebug` dan menyalin hasilnya ke `assets/fixtures/guest_fixture_poc.apk`.
+### Prerequisites
+
+| Tool | Version |
+|------|---------|
+| JDK | 17 |
+| Android SDK | API 34 |
+| Android NDK | 21.4.7075529 |
+| Gradle | 7.5 (wrapper included) |
+
+### Build
 
 ```bash
-# Build Debug APK
-./gradlew :app:assembleDebug
+# Clone the repo
+git clone <repo-url> VirtualApp
+cd VirtualApp
 
-# Jalankan seluruh offline JVM unit test
-./gradlew :app:testDebugUnitTest \
-  --tests "com.example.ExampleUnitTest" \
-  --tests "com.example.Stage1CoreUnitTest" \
-  --tests "com.example.Stage2RuntimeUnitTest" \
-  --tests "com.example.Stage3ImporterUnitTest" \
-  --tests "com.example.Stage4To13UnitTest"
+# Build debug APK (produces per-ABI splits + universal)
+./gradlew assembleDebug
 ```
 
-> **Catatan Robolectric:** `ExampleRobolectricTest` memerlukan unduhan artefak `android-all` dari Maven Central sehingga tidak dijalankan pada lingkungan build offline.
+Output in `app/build/outputs/apk/debug/`:
+```
+VirtualApp-1.0.0-arm64-v8a.apk
+VirtualApp-1.0.0-armeabi-v7a.apk
+VirtualApp-1.0.0-universal.apk
+```
 
-### CI Release Build (GitHub Actions)
-Workflow `.github/workflows/build-apk.yml` menjalankan pengujian unit offline lalu mem-build `:app:assembleRelease` menggunakan Temurin JDK 25 dan Gradle `9.9.4`. Signing Release membutuhkan 4 **GitHub Repository Secrets**:
-- `KEYSTORE_BASE64`
-- `KEYSTORE_PASSWORD`
-- `ALIAS`
-- `PASSWORD`
+### Install & Run
+
+```bash
+# Install arm64 split (recommended for modern devices)
+adb install -r app/build/outputs/apk/debug/VirtualApp-1.0.0-arm64-v8a.apk
+
+# Install armeabi-v7a for 32-bit devices
+adb install -r app/build/outputs/apk/debug/VirtualApp-1.0.0-armeabi-v7a.apk
+
+# Or universal (works on all architectures)
+adb install -r app/build/outputs/apk/debug/VirtualApp-1.0.0-universal.apk
+
+adb shell monkey -p io.va.exposed64 -c android.intent.category.LAUNCHER 1
+```
+
+See [docs/BUILD.md](docs/BUILD.md) for detailed build instructions.
 
 ---
 
-## Batasan Keamanan & Kompatibilitas
+## Project Structure
 
-JVirtu berjalan **in-process tanpa akses root atau system privileges**:
-- **Shared Host UID:** Seluruh kode Guest dieksekusi di bawah UID Linux milik Host (`Process.myUid()`). Pemisahan direktori bersifat logis pada lapisan `Context`, **bukan** sandbox multi-user OS/SELinux.
-- **Kepercayaan APK:** Jangan mengimpor atau menjalankan APK yang tidak tepercaya karena kode DEX berjalan di VM yang sama dengan Host.
-- **Layanan Sistem & Integritas:** Tidak ada bypass hidden API (`VMRuntime.setHiddenApiExemptions`), signature spoofing, atau bypass Play Integrity/DRM. Aplikasi perbankan, DRM, anti-cheat, atau izin signature/privileged tidak didukung.
+```
+VirtualApp/
+├── app/           # Host application (UI, Activities, XApp)
+├── lib/           # Core virtualization engine
+│   ├── src/main/java/   # Java engine (hooks, services, proxies)
+│   └── src/main/jni/    # Native code (libva++.so)
+│       ├── A64Inlinehook/  # ARM64 inline hooking (BTI-fixed)
+│       ├── Foundation/     # VMPatch, IOUniformer
+│       └── Jni/            # JNI bridge
+├── launcher/      # Modified AOSP Launcher3
+├── app-plugin/    # Plugin infrastructure
+├── docs/          # Documentation
+│   ├── FIXES.md        # Detailed fix documentation
+│   ├── ARCHITECTURE.md # System architecture
+│   ├── BUILD.md        # Build instructions
+│   ├── CHANGELOG.md    # Version history
+│   └── KNOWN-ISSUES.md # Known issues & limitations
+└── proguard/      # ProGuard configuration
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for system design details.
 
 ---
 
-## Dokumentasi Lanjutan
+## Documentation
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Batas arsitektur per layer dan alur peluncuran Guest.
-- [`docs/COMPATIBILITY_MATRIX.md`](docs/COMPATIBILITY_MATRIX.md) — Status dukungan komponen Android 13 secara jujur.
-- [`docs/SECURITY_LIMITATIONS.md`](docs/SECURITY_LIMITATIONS.md) — Model ancaman dan batasan isolasi non-root.
-- [`docs/DEVICE_TEST_GUIDE.md`](docs/DEVICE_TEST_GUIDE.md) — Panduan verifikasi langsung di perangkat fisik Android 13.
-- [`docs/BUILD_REPORT.md`](docs/BUILD_REPORT.md) — Detail toolchain, signing, dan workflow CI.
-- [`docs/FEASIBILITY_REPORT.md`](docs/FEASIBILITY_REPORT.md) — Laporan kelayakan teknis Android 13 non-root.
+| Document | Description |
+|----------|-------------|
+| [docs/FIXES.md](docs/FIXES.md) | Every Android 14 fix with root cause analysis, code changes, and verification |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System architecture, module structure, data flow diagrams |
+| [docs/BUILD.md](docs/BUILD.md) | Build prerequisites, steps, variants, deployment, troubleshooting |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | Version history and change log |
+| [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) | Known issues, limitations, workarounds |
+
+---
+
+## Tested Configuration
+
+| Property | Value |
+|----------|-------|
+| Device | Xiaomi Redmi (sunstone) |
+| SoC | Snapdragon 695 |
+| Android | 14 (API 34) |
+| ROM | MIUI OS 2.0.6.0 (UMQINXM) |
+| Architecture | ARM64 (arm64-v8a) |
+
+### Tested Apps
+
+| App | Status |
+|-----|--------|
+| MT Manager (ma.dexter) | Working |
+| CPU-Z (com.cpuid.cpu_z) | Working |
+| Twitter (com.twitter.android) | Installed |
+| SnapTube (com.snaptube.premium) | Installed |
+
+---
+
+## Known Issues
+
+- **Xposed modules** do not work on Android 14 (Epic/SandHook incompatible with ART changes)
+- **Fake signatures** used when certificate parsing fails (some apps may detect tampering)
+- **SELinux denials** for certain vendor properties (non-fatal)
+- **External storage** creation may fail under scoped storage restrictions
+
+See [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) for the full list.
+
+---
+
+## Tech Stack
+
+| Component | Technology |
+|-----------|-----------|
+| Language | Java 8, C++14 |
+| Build System | Gradle 7.5, ndkBuild |
+| Native Hooking | And64InlineHook (ARM64), Cydia Substrate (ARM32) |
+| JNI | Facebook JNI (fbjni) |
+| Xposed Runtime | Epic 0.11.1, exposed-core 0.8.1 |
+| Hidden API Bypass | free_reflection 3.0.1, hiddenapibypass 6.1 |
+
+---
+
+## Contributing
+
+1. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) to understand the codebase
+2. Read [docs/BUILD.md](docs/BUILD.md) to set up your environment
+3. Check [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) for things that need fixing
+4. When modifying native code, always delete `lib/build` before rebuilding
+5. Test on a real Android 14 device — emulators may not reproduce all issues
+
+---
+
+## Credits
+
+- Based on [VirtualApp](https://github.com/asLody/VirtualApp) by asLody
+- Xposed integration from [VirtualXposed](https://github.com/nicehash/VirtualXposed) by weishu
+- [And64InlineHook](https://github.com/nicehash/And64InlineHook) for ARM64 inline hooking
+- [fbjni](https://github.com/nicehash/fbjni) — Facebook JNI helpers
+- [Epic](https://github.com/nicehash/epic) — ART method hooking for Xposed
+
+## License
+
+[Apache License 2.0](LICENSE)
