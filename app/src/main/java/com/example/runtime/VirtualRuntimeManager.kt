@@ -179,7 +179,7 @@ object VirtualRuntimeManager {
       CrashBoundary.clearCrashRecord(storageManager, instance.instanceId)
       val session = activeSessions[instance.instanceId] ?: createSession(pkg, instance)
       val launchMode = pkg.activityLaunchModes[targetActivity] ?: StubSlotSelector.LAUNCH_MODE_STANDARD
-      val stubClass = StubSlotSelector.selectStubClass(launchMode, instance.instanceId)
+      val stubClass = StubSlotSelector.selectStubClass(launchMode, instance.slotIndex)
       val token = UUID.randomUUID().toString()
       val guestIntent = Intent().setClassName(pkg.packageName, targetActivity)
       pendingLaunches[token] =
@@ -329,18 +329,17 @@ object VirtualRuntimeManager {
       AdapterProbeResult(
         component = "VirtualStorage",
         status = CompatibilityStatus.WORKING,
-        detail = "files=${storagePaths.filesDir.name}, prefs=XML, db=SQLite",
+        detail = "slot=${instance.slotIndex}, files=${storagePaths.rootDir.name}, ext=${storagePaths.externalRootDir.name}",
       )
     )
 
     val guestAppContext = VirtualGuestContext(appContext, session, storageManager)
 
-    // Stage 7.3 Initialize declared ContentProviders before Application.onCreate()
-    val providerProbe = VirtualProviderRouter.initializeProviders(session, guestAppContext)
-    session.recordProbe(providerProbe)
-
+    // 1. Instantiate & attach Guest Application FIRST so session.guestApplication is valid
+    //    when ContentProviders (e.g. androidx.startup.InitializationProvider) and Application.onCreate()
+    //    call context.getApplicationContext().
     val createdApp =
-      GuestApplicationFactory.createAndInitialize(
+      GuestApplicationFactory.instantiateAndAttach(
         guestClassLoader = guestClassLoader,
         guestAppContext = guestAppContext,
         applicationClassName = pkg.applicationClassName,
@@ -352,6 +351,19 @@ object VirtualRuntimeManager {
     session.guestApplication = createdApp.application
     session.guestComponentFactory = createdApp.guestComponentFactory
     session.recordProbe(createdApp.probeResult)
+
+    // 2. Initialize declared ContentProviders with guestApplication already attached
+    val providerProbe = VirtualProviderRouter.initializeProviders(session, guestAppContext)
+    session.recordProbe(providerProbe)
+
+    // 3. Invoke Guest Application.onCreate() after ContentProviders are attached
+    GuestApplicationFactory.callOnCreate(
+      created = createdApp,
+      packageId = pkg.virtualPackageId,
+      instanceId = instance.instanceId,
+      sessionId = sessionId,
+    )
+
     session.state = RuntimeSessionState.APPLICATION_READY
 
     activeSessions[instance.instanceId] = session
@@ -377,7 +389,7 @@ object VirtualRuntimeManager {
 
     val launchMode =
       session.packageRecord.activityLaunchModes[targetClass] ?: StubSlotSelector.LAUNCH_MODE_STANDARD
-    val stubClass = StubSlotSelector.selectStubClass(launchMode, session.instanceId)
+    val stubClass = StubSlotSelector.selectStubClass(launchMode, session.instanceRecord.slotIndex)
     val token = UUID.randomUUID().toString()
     val guestIntentCopy =
       Intent(intent).apply { setClassName(session.packageRecord.packageName, targetClass) }

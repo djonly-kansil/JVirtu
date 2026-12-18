@@ -80,6 +80,19 @@ class BackupRestoreManager(private val storageManager: VirtualStorageManager) {
           manifestEntries += BackupFileManifestEntry(archivePath, file.length(), sha)
         }
       }
+      listOf("ext_files" to paths.externalFilesDir, "ext_media" to paths.externalMediaDir).forEach { (prefix, dir) ->
+        if (dir.exists()) {
+          dir.walkTopDown().filter { it.isFile }.forEach { file ->
+            val rel = file.relativeTo(dir).invariantSeparatorsPath
+            val archivePath = "instance/$prefix/$rel"
+            val sha = sha256File(file)
+            zip.putNextEntry(ZipEntry(archivePath))
+            file.inputStream().use { it.copyTo(zip) }
+            zip.closeEntry()
+            manifestEntries += BackupFileManifestEntry(archivePath, file.length(), sha)
+          }
+        }
+      }
 
       if (includesApk) {
         val baseApk = File(pkg.baseApkPath)
@@ -216,14 +229,32 @@ class BackupRestoreManager(private val storageManager: VirtualStorageManager) {
           .forEach { item ->
             val rel = item.archivePath.removePrefix("instance/")
             val topSub = rel.substringBefore('/')
-            if (topSub !in ALLOWED_DATA_SUBDIRS) {
-              throw SecurityException("Unexpected restore subdir: $topSub")
+            when {
+              topSub in ALLOWED_DATA_SUBDIRS -> {
+                val src = extractedFiles.getValue(item.archivePath)
+                val stagedDest = storageManager.resolveChildSafe(atomicTempRoot, rel)
+                stagedDest.parentFile?.mkdirs()
+                src.copyTo(stagedDest, overwrite = true)
+                restoredCount++
+              }
+              topSub == "ext_files" -> {
+                val innerRel = rel.removePrefix("ext_files/")
+                val src = extractedFiles.getValue(item.archivePath)
+                val dest = storageManager.resolveChildSafe(targetPaths.externalFilesDir, innerRel)
+                dest.parentFile?.mkdirs()
+                src.copyTo(dest, overwrite = true)
+                restoredCount++
+              }
+              topSub == "ext_media" -> {
+                val innerRel = rel.removePrefix("ext_media/")
+                val src = extractedFiles.getValue(item.archivePath)
+                val dest = storageManager.resolveChildSafe(targetPaths.externalMediaDir, innerRel)
+                dest.parentFile?.mkdirs()
+                src.copyTo(dest, overwrite = true)
+                restoredCount++
+              }
+              else -> throw SecurityException("Unexpected restore subdir: $topSub")
             }
-            val src = extractedFiles.getValue(item.archivePath)
-            val stagedDest = storageManager.resolveChildSafe(atomicTempRoot, rel)
-            stagedDest.parentFile?.mkdirs()
-            src.copyTo(stagedDest, overwrite = true)
-            restoredCount++
           }
 
         for (sub in ALLOWED_DATA_SUBDIRS) {

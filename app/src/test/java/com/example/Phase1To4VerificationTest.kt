@@ -617,6 +617,128 @@ class Phase1To4VerificationTest {
     assertTrue((flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
   }
 
+  @Test
+  fun dualSpaceSlotDirectories_isolateExternalAndInternalStorage_andGuestApplicationContextIsApplication() {
+    val internalRoot = tempFolder.newFolder("host_internal")
+    val externalAppRoot = tempFolder.newFolder("Android_data_com.jvirtu.virtual")
+    val slottedStorage = VirtualStorageManager(internalRoot, externalAppRoot)
+    val slottedRepo = VirtualRegistryRepository(slottedStorage)
+
+    val signer = TestApkFixtureBuilder.generateSigner("SlotTester", 950L)
+    val pkg = "com.facebook.lite"
+    val apk = signFixture(pkg, 10L, signer)
+    val slottedInspector = ApkInspector(context, slottedStorage)
+    val preview =
+      slottedInspector.stageAndInspectLocalApks(
+        sourceFiles = listOf(apk),
+        existingByPackageName = { null },
+        deviceProfileOverride = arm64Profile,
+        deviceSdkInt = 33,
+      ).getOrThrow()
+    val record = slottedInspector.commitImport(preview) { slottedRepo.upsertPackage(it) }.getOrThrow()
+
+    val clone1 = slottedRepo.createEmptyInstance(record.virtualPackageId, "Clone 1")
+    val clone2 = slottedRepo.createEmptyInstance(record.virtualPackageId, "Clone 2")
+
+    assertEquals(0, clone1.slotIndex)
+    assertEquals(1, clone2.slotIndex)
+    assertEquals(pkg, clone1.packageName)
+    assertEquals(pkg, clone2.packageName)
+
+    val paths1 = slottedStorage.instancePaths(clone1.instanceId)
+    val paths2 = slottedStorage.instancePaths(clone2.instanceId)
+
+    assertTrue(File(internalRoot, "virtual/0/$pkg/files").exists())
+    assertTrue(File(internalRoot, "virtual/1/$pkg/files").exists())
+    assertTrue(File(externalAppRoot, "virtual/0/$pkg/files").exists())
+    assertTrue(File(externalAppRoot, "virtual/0/$pkg/cache").exists())
+    assertTrue(File(externalAppRoot, "virtual/1/$pkg/files").exists())
+    assertTrue(File(externalAppRoot, "virtual/1/$pkg/cache").exists())
+    assertTrue(File(externalAppRoot, "sdcard/Android/obb/$pkg").exists())
+
+    val session1 =
+      GuestRuntimeSession(
+        sessionId = "sess_slot0",
+        packageRecord = record,
+        instanceRecord = clone1,
+        storagePaths = paths1,
+        guestClassLoader = GuestClassLoaderFactory.resolveBootParent(context),
+        guestResources = context.resources,
+        guestApplicationInfo = context.applicationInfo,
+        resourceStrategy = "TEST",
+        selectedNativeAbi = "noarch",
+        extractedNativeCount = 0,
+      )
+    val session2 =
+      GuestRuntimeSession(
+        sessionId = "sess_slot1",
+        packageRecord = record,
+        instanceRecord = clone2,
+        storagePaths = paths2,
+        guestClassLoader = GuestClassLoaderFactory.resolveBootParent(context),
+        guestResources = context.resources,
+        guestApplicationInfo = context.applicationInfo,
+        resourceStrategy = "TEST",
+        selectedNativeAbi = "noarch",
+        extractedNativeCount = 0,
+      )
+
+    val guestCtx1 = VirtualGuestContext(context, session1, slottedStorage)
+    val guestCtx2 = VirtualGuestContext(context, session2, slottedStorage)
+
+    // External files/cache must go to virtual/0/<pkg> vs virtual/1/<pkg>, never overwriting each other
+    File(guestCtx1.getExternalFilesDir(null), "session.txt").writeText("user-zero")
+    File(guestCtx2.getExternalFilesDir(null), "session.txt").writeText("user-one")
+    assertEquals("user-zero", File(externalAppRoot, "virtual/0/$pkg/files/session.txt").readText())
+    assertEquals("user-one", File(externalAppRoot, "virtual/1/$pkg/files/session.txt").readText())
+    assertEquals(File(externalAppRoot, "sdcard/Android/obb/$pkg").canonicalFile, guestCtx1.obbDir.canonicalFile)
+
+    // Guest Application instantiated & attached BEFORE ContentProviders / Application.onCreate
+    val created1 =
+      com.example.runtime.GuestApplicationFactory.instantiateAndAttach(
+        guestClassLoader = session1.guestClassLoader,
+        guestAppContext = guestCtx1,
+        applicationClassName = null,
+        appComponentFactoryClassName = null,
+        packageId = record.virtualPackageId,
+        instanceId = clone1.instanceId,
+        sessionId = session1.sessionId,
+      )
+    session1.guestApplication = created1.application
+    assertTrue(guestCtx1.applicationContext is android.app.Application)
+    assertEquals(created1.application, guestCtx1.applicationContext)
+
+    // Stub slots differ deterministically between slot 0 and slot 1
+    assertEquals(
+      com.example.runtime.StubActivitySingleTask1::class.java,
+      com.example.runtime.StubSlotSelector.selectStubClass(
+        com.example.runtime.StubSlotSelector.LAUNCH_MODE_SINGLE_TASK,
+        clone1.slotIndex,
+      ),
+    )
+    assertEquals(
+      com.example.runtime.StubActivitySingleTask2::class.java,
+      com.example.runtime.StubSlotSelector.selectStubClass(
+        com.example.runtime.StubSlotSelector.LAUNCH_MODE_SINGLE_TASK,
+        clone2.slotIndex,
+      ),
+    )
+    assertEquals(
+      com.example.runtime.StubActivityStandard::class.java,
+      com.example.runtime.StubSlotSelector.selectStubClass(
+        com.example.runtime.StubSlotSelector.LAUNCH_MODE_STANDARD,
+        clone1.slotIndex,
+      ),
+    )
+    assertEquals(
+      com.example.runtime.StubActivityStandard2::class.java,
+      com.example.runtime.StubSlotSelector.selectStubClass(
+        com.example.runtime.StubSlotSelector.LAUNCH_MODE_STANDARD,
+        clone2.slotIndex,
+      ),
+    )
+  }
+
   private fun signFixture(
     pkg: String,
     ver: Long,

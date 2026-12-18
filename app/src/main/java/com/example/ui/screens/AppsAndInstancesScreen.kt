@@ -253,7 +253,7 @@ fun AppsAndInstancesScreen(
                     Column {
                       Text(inst.displayName, fontWeight = FontWeight.SemiBold)
                       Text(
-                        "${inst.instanceId} • ${inst.status.name} • ${breakdown.totalBytes / 1024} KB" +
+                        "virtual/${inst.slotIndex}/${inst.packageName.ifBlank { pkg.packageName }} • ${inst.status.name} • ${breakdown.totalBytes / 1024} KB" +
                           if (session != null) " • ${session.sessionId} (${session.state.name}, acts=${session.activeActivityCount})" else "",
                         style = MaterialTheme.typography.labelSmall,
                       )

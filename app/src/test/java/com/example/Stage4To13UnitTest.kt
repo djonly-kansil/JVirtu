@@ -41,7 +41,7 @@ class Stage4To13UnitTest {
     object : android.content.ContextWrapper(null) {
       override fun getFilesDir(): File = filesDir
 
-      override fun getPackageName(): String = "com.jvirtu.vitual"
+      override fun getPackageName(): String = "com.jvirtu.virtual"
     }
 
   private fun samplePackage(baseApk: File): VirtualPackageRecord =

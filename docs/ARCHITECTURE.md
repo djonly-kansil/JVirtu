@@ -1,4 +1,4 @@
-# JVirtu Architecture (`com.jvirtu.vitual`)
+# JVirtu Architecture (`com.jvirtu.virtual`)
 
 ## Layered Package Boundaries
 

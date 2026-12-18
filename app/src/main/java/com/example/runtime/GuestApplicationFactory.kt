@@ -16,7 +16,11 @@ data class CreatedGuestApplication(
 
 object GuestApplicationFactory {
 
-  fun createAndInitialize(
+  /**
+   * Instantiates and attaches Guest Application BEFORE ContentProviders and Application.onCreate()
+   * so session.guestApplication is non-null for any ContentProvider/Initializer calling getApplicationContext().
+   */
+  fun instantiateAndAttach(
     guestClassLoader: ClassLoader,
     guestAppContext: Context,
     applicationClassName: String?,
@@ -53,7 +57,6 @@ object GuestApplicationFactory {
         guestClassLoader.loadClass(resolvedAppClass)
       }
 
-    val instrumentation = Instrumentation()
     val guestApp =
       if (guestFactory != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         val instantiated = guestFactory.instantiateApplication(guestClassLoader, resolvedAppClass)
@@ -65,8 +68,6 @@ object GuestApplicationFactory {
         Instrumentation.newApplication(appClass, guestAppContext)
       }
 
-    instrumentation.callApplicationOnCreate(guestApp)
-
     val probe =
       AdapterProbeResult(
         component = "GuestApplication",
@@ -75,20 +76,52 @@ object GuestApplicationFactory {
           "class=$resolvedAppClass, factory=${guestFactory?.javaClass?.simpleName ?: "default"}",
       )
 
-    RuntimeLogStore.log(
-      level = LogLevel.INFO,
-      packageId = packageId,
-      instanceId = instanceId,
-      sessionId = sessionId,
-      component = resolvedAppClass,
-      event = "GUEST_APPLICATION_ON_CREATE",
-      detail = probe.detail,
-    )
-
     return CreatedGuestApplication(
       application = guestApp,
       guestComponentFactory = guestFactory,
       probeResult = probe,
     )
+  }
+
+  fun callOnCreate(
+    created: CreatedGuestApplication,
+    packageId: String,
+    instanceId: String,
+    sessionId: String,
+  ) {
+    val instrumentation = Instrumentation()
+    instrumentation.callApplicationOnCreate(created.application)
+    RuntimeLogStore.log(
+      level = LogLevel.INFO,
+      packageId = packageId,
+      instanceId = instanceId,
+      sessionId = sessionId,
+      component = created.application.javaClass.name,
+      event = "GUEST_APPLICATION_ON_CREATE",
+      detail = created.probeResult.detail,
+    )
+  }
+
+  fun createAndInitialize(
+    guestClassLoader: ClassLoader,
+    guestAppContext: Context,
+    applicationClassName: String?,
+    appComponentFactoryClassName: String?,
+    packageId: String,
+    instanceId: String,
+    sessionId: String,
+  ): CreatedGuestApplication {
+    val created =
+      instantiateAndAttach(
+        guestClassLoader = guestClassLoader,
+        guestAppContext = guestAppContext,
+        applicationClassName = applicationClassName,
+        appComponentFactoryClassName = appComponentFactoryClassName,
+        packageId = packageId,
+        instanceId = instanceId,
+        sessionId = sessionId,
+      )
+    callOnCreate(created, packageId, instanceId, sessionId)
+    return created
   }
 }

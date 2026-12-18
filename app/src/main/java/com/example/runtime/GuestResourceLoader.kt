@@ -49,6 +49,9 @@ object GuestResourceLoader {
           splitPublicSourceDirs = pkg.splitApkPaths.toTypedArray()
         }
         dataDir = instanceDataDir
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+          deviceProtectedDataDir = instanceDataDir
+        }
         className = pkg.applicationClassName
       }
 

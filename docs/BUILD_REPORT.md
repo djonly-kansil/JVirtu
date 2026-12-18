@@ -2,7 +2,7 @@
 
 ## Application Identity
 - **App Name:** `JVirtu` (`app/src/main/res/values/strings.xml`, `settings.gradle.kts`, `metadata.json`)
-- **Application ID:** `com.jvirtu.vitual` (`app/build.gradle.kts`)
+- **Application ID:** `com.jvirtu.virtual` (`app/build.gradle.kts`)
 - **Code Namespace:** `com.example` (kept per project directory structure)
 
 ## GitHub Actions Workflow (`.github/workflows/build-apk.yml`)

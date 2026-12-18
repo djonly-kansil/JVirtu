@@ -4,7 +4,7 @@ JVirtu is an **in-process non-root Android application virtualization container*
 
 1. **Shared Linux UID & Process Identity**
    - All running Guest instances share JVirtu's single Android UID (`Process.myUid()`) and Linux process.
-   - `Binder.getCallingUid()`, SELinux context, kernel file ownership, and system services see JVirtu (`com.jvirtu.vitual`), never an independent Guest UID.
+   - `Binder.getCallingUid()`, SELinux context, kernel file ownership, and system services see JVirtu (`com.jvirtu.virtual`), never an independent Guest UID.
 
 2. **Logical Storage Separation Only (Not an OS Sandbox)**
    - Instance data (`files/`, `shared_prefs/`, `databases/`) is separated logically via `VirtualGuestContext` and `VirtualStorageManager`.

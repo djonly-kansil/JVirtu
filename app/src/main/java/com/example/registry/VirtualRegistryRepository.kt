@@ -62,16 +62,21 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
 
   fun createEmptyInstance(virtualPackageId: String, displayName: String? = null): VirtualInstanceRecord {
     return synchronized(lock) {
+      val pkgName = resolvePackageNameLocked(virtualPackageId)
+      val slotIndex = nextAvailableSlotLocked(virtualPackageId, pkgName)
       val existingCount = _instances.value.count { it.virtualPackageId == virtualPackageId }
       val id = "inst_${UUID.randomUUID().toString().take(8)}"
-      val label = displayName?.takeIf { it.isNotBlank() } ?: "Instance ${existingCount + 1}"
+      val label = displayName?.takeIf { it.isNotBlank() } ?: "Instance ${slotIndex + 1}"
+      storageManager.registerInstanceSlot(id, slotIndex, pkgName)
       storageManager.instancePaths(id)
       val instance =
         VirtualInstanceRecord(
           instanceId = id,
           virtualPackageId = virtualPackageId,
           displayName = label,
-          badgeColorIndex = existingCount % 6,
+          badgeColorIndex = (existingCount + slotIndex) % 6,
+          slotIndex = slotIndex,
+          packageName = pkgName,
           createdAtMillis = System.currentTimeMillis(),
           lastLaunchedAtMillis = null,
           status = InstanceStatus.STOPPED,
@@ -91,10 +96,14 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
       _instances.value.firstOrNull { it.instanceId == sourceInstanceId }
         ?: return@synchronized Result.failure(IllegalArgumentException("Source instance not found"))
 
+    val pkgName =
+      source.packageName.takeIf { it.isNotBlank() } ?: resolvePackageNameLocked(source.virtualPackageId)
+    val slotIndex = nextAvailableSlotLocked(source.virtualPackageId, pkgName)
     val newId = "inst_${UUID.randomUUID().toString().take(8)}"
     val label =
       newDisplayName?.takeIf { it.isNotBlank() } ?: "${source.displayName} (Copy)"
     val result = runCatching {
+      storageManager.registerInstanceSlot(newId, slotIndex, pkgName)
       storageManager.duplicateInstanceData(source.instanceId, newId)
       val copy =
         VirtualInstanceRecord(
@@ -102,6 +111,8 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
           virtualPackageId = source.virtualPackageId,
           displayName = label,
           badgeColorIndex = (source.badgeColorIndex + 1) % 6,
+          slotIndex = slotIndex,
+          packageName = pkgName,
           createdAtMillis = System.currentTimeMillis(),
           lastLaunchedAtMillis = null,
           status = InstanceStatus.STOPPED,
@@ -181,14 +192,62 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
   fun findInstance(instanceId: String): VirtualInstanceRecord? =
     _instances.value.firstOrNull { it.instanceId == instanceId }
 
+  private fun resolvePackageNameLocked(virtualPackageId: String): String {
+    val pkg = _packages.value.firstOrNull { it.virtualPackageId == virtualPackageId }
+    if (pkg != null && pkg.packageName.isNotBlank()) return pkg.packageName
+    // Fallback: strip trailing _<8hex> hash if package record not found
+    val candidate = virtualPackageId.replace(Regex("_[0-9a-fA-F]{8}$"), "")
+    return candidate.ifBlank { virtualPackageId }
+  }
+
+  private fun nextAvailableSlotLocked(virtualPackageId: String, packageName: String): Int {
+    val usedSlots =
+      _instances.value
+        .filter {
+          it.virtualPackageId == virtualPackageId ||
+            (packageName.isNotBlank() && it.packageName == packageName)
+        }
+        .map { it.slotIndex }
+        .toSet()
+    var slot = 0
+    while (slot in usedSlots) {
+      slot++
+    }
+    return slot
+  }
+
   private fun loadAll() {
     synchronized(lock) {
       _packages.value = readPackagesLocked()
-      _instances.value =
-        readInstancesLocked().map { inst ->
-          if (inst.status == InstanceStatus.RUNNING) inst.copy(status = InstanceStatus.STOPPED) else inst
+      val rawInstances = readInstancesLocked()
+      val assignedByPkg = mutableMapOf<String, MutableSet<Int>>()
+
+      val normalized =
+        rawInstances.map { raw ->
+          val resolvedPkg =
+            raw.packageName.takeIf { it.isNotBlank() } ?: resolvePackageNameLocked(raw.virtualPackageId)
+          val used = assignedByPkg.getOrPut(resolvedPkg) { mutableSetOf() }
+          val resolvedSlot =
+            if (raw.packageName.isNotBlank() && raw.slotIndex !in used) {
+              raw.slotIndex
+            } else {
+              var s = 0
+              while (s in used) s++
+              s
+            }
+          used.add(resolvedSlot)
+          storageManager.registerInstanceSlot(raw.instanceId, resolvedSlot, resolvedPkg)
+          storageManager.instancePaths(raw.instanceId)
+          val stopped = if (raw.status == InstanceStatus.RUNNING) InstanceStatus.STOPPED else raw.status
+          raw.copy(
+            slotIndex = resolvedSlot,
+            packageName = resolvedPkg,
+            status = stopped,
+          )
         }
-      saveInstancesLocked(_instances.value)
+
+      _instances.value = normalized
+      saveInstancesLocked(normalized)
     }
   }
 

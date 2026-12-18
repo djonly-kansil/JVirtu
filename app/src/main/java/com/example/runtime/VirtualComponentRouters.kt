@@ -390,6 +390,23 @@ object VirtualProviderRouter {
       )
     }
 
+    val archiveProvidersByName =
+      runCatching {
+        val archiveFlags =
+          android.content.pm.PackageManager.GET_PROVIDERS or android.content.pm.PackageManager.GET_META_DATA
+        val pkgInfo =
+          if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            guestContext.packageManager.getPackageArchiveInfo(
+              session.packageRecord.baseApkPath,
+              android.content.pm.PackageManager.PackageInfoFlags.of(archiveFlags.toLong()),
+            )
+          } else {
+            @Suppress("DEPRECATION")
+            guestContext.packageManager.getPackageArchiveInfo(session.packageRecord.baseApkPath, archiveFlags)
+          }
+        pkgInfo?.providers?.associateBy { it.name }.orEmpty()
+      }.getOrDefault(emptyMap())
+
     var initializedCount = 0
     var failedCount = 0
     declared.forEach { entry: VirtualProviderEntry ->
@@ -397,12 +414,22 @@ object VirtualProviderRouter {
         val cls = session.guestClassLoader.loadClass(entry.className)
         val provider = cls.getDeclaredConstructor().newInstance() as ContentProvider
         val primaryAuthority = entry.authorities.firstOrNull() ?: "${session.packageRecord.packageName}.provider"
+        val archiveProvider = archiveProvidersByName[entry.className]
+        val shouldGrantUri =
+          entry.grantUriPermissions ||
+            archiveProvider?.grantUriPermissions == true ||
+            entry.className.contains("FileProvider", ignoreCase = true) ||
+            entry.className.contains("CameraUIProvider", ignoreCase = true)
         val info =
           ProviderInfo().apply {
             packageName = session.packageRecord.packageName
             name = entry.className
             authority = entry.authorities.joinToString(";")
             exported = entry.exported
+            grantUriPermissions = shouldGrantUri
+            metaData = archiveProvider?.metaData
+            uriPermissionPatterns = archiveProvider?.uriPermissionPatterns
+            pathPermissions = archiveProvider?.pathPermissions
             applicationInfo = session.guestApplicationInfo
           }
         provider.attachInfo(guestContext, info)

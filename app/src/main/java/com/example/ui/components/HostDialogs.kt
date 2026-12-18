@@ -525,13 +525,21 @@ fun HostActionDialogHost(
     }
     is PendingHostAction.StorageDetails -> {
       val b = pendingAction.breakdown
+      val slotPkg =
+        pendingAction.instance.packageName.ifBlank {
+          pendingAction.instance.virtualPackageId.replace(Regex("_[0-9a-fA-F]{8}$"), "")
+        }
+      val slotSubpath = "virtual/${pendingAction.instance.slotIndex}/$slotPkg"
       AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Storage: ${pendingAction.instance.displayName}") },
         text = {
           Text(
             text =
-              "Files: ${b.filesBytes / 1024} KB (${b.filesBytes} B)\n" +
+              "Slot Folder: $slotSubpath\n" +
+                "External: Android/data/com.jvirtu.virtual/$slotSubpath\n" +
+                "OBB: Android/data/com.jvirtu.virtual/sdcard/Android/obb/$slotPkg\n\n" +
+                "Files: ${b.filesBytes / 1024} KB (${b.filesBytes} B)\n" +
                 "SharedPreferences: ${b.sharedPrefsBytes / 1024} KB (${b.sharedPrefsBytes} B)\n" +
                 "Databases (SQLite): ${b.databasesBytes / 1024} KB (${b.databasesBytes} B)\n" +
                 "Cache & Code Cache: ${b.cacheBytes / 1024} KB (${b.cacheBytes} B)\n" +

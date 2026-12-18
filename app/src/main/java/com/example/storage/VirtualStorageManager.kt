@@ -16,20 +16,104 @@ data class InstanceStoragePaths(
   val sharedPrefsDir: File,
   val databasesDir: File,
   val configDir: File,
+  val slotIndex: Int = 0,
+  val guestPackageName: String = "",
+  val externalRootDir: File = File(rootDir, "external"),
+  val externalFilesDir: File = File(externalRootDir, "files"),
+  val externalCacheDir: File = File(externalRootDir, "cache"),
+  val externalMediaDir: File = File(externalRootDir, "media"),
+  val obbDir: File = File(externalRootDir, "obb"),
 )
 
-class VirtualStorageManager(rootFilesDir: File) {
-  constructor(context: Context) : this(context.filesDir)
+/**
+ * DualSpace-style isolated storage manager.
+ *
+ * Internal app sandbox layout (`context.filesDir/virtual/`):
+ * - `guests/<pkgId>/` (base + split APKs and extracted `.so`)
+ * - `registry/{packages.json, instances.json}`
+ * - `<slotIndex>/<guestPackageName>/{data, files, cache, code_cache, no_backup, shared_prefs, databases, config}`
+ *
+ * External app data layout (`/Android/data/com.jvirtu.virtual/`):
+ * - `cache/`
+ * - `files/`
+ * - `sdcard/Android/obb/<guestPackageName>/`
+ * - `virtual/<slotIndex>/<guestPackageName>/{cache, files, media}`
+ */
+class VirtualStorageManager(
+  rootFilesDir: File,
+  externalAppRootDir: File? = null,
+) {
+  constructor(context: Context) : this(context.filesDir, resolveExternalAppRoot(context))
+
+  companion object {
+    fun resolveExternalAppRoot(context: Context): File? {
+      val extFiles = runCatching { context.getExternalFilesDir(null) }.getOrNull()
+      runCatching { context.externalCacheDir?.mkdirs() }
+      extFiles?.mkdirs()
+      return extFiles?.parentFile
+    }
+  }
 
   private val virtualRoot = File(rootFilesDir, "virtual").apply { mkdirs() }
   private val guestsRoot = File(virtualRoot, "guests").apply { mkdirs() }
-  private val instancesRoot = File(virtualRoot, "instances").apply { mkdirs() }
+  private val legacyInstancesRoot = File(virtualRoot, "instances")
   private val registryRoot = File(virtualRoot, "registry").apply { mkdirs() }
+
+  private val externalAppRoot: File =
+    (externalAppRootDir ?: File(virtualRoot, "external_app_root")).apply {
+      mkdirs()
+      File(this, "cache").mkdirs()
+      File(this, "files").mkdirs()
+      File(this, "sdcard/Android/obb").mkdirs()
+      File(this, "virtual").mkdirs()
+    }
+  private val externalVirtualRoot = File(externalAppRoot, "virtual").apply { mkdirs() }
+  private val externalObbRoot = File(externalAppRoot, "sdcard/Android/obb").apply { mkdirs() }
+
   private val prefsCache = ConcurrentHashMap<String, VirtualSharedPreferences>()
+  private val slotRegistry = ConcurrentHashMap<String, Pair<Int, String>>()
+
+  fun externalAppRootDir(): File = externalAppRoot
+
+  fun externalVirtualDir(): File = externalVirtualRoot
+
+  fun externalObbDir(packageName: String): File =
+    resolveChildSafe(externalObbRoot, sanitizeSegment(packageName)).apply { mkdirs() }
 
   fun registryDir(): File = registryRoot
 
   fun guestsDir(): File = guestsRoot
+
+  fun registerInstanceSlot(instanceId: String, slotIndex: Int, packageName: String) {
+    require(slotIndex >= 0) { "slotIndex must be >= 0" }
+    val cleanPkg = sanitizeSegment(packageName)
+    slotRegistry[instanceId] = slotIndex to cleanPkg
+
+    // Migrate legacy instance folder if it exists from older builds
+    val legacyDir = File(legacyInstancesRoot, sanitizeSegment(instanceId))
+    val slottedDir = slottedInternalRoot(slotIndex, cleanPkg)
+    if (legacyDir.exists() && legacyDir.isDirectory && !slottedDir.exists()) {
+      slottedDir.parentFile?.mkdirs()
+      if (!legacyDir.renameTo(slottedDir)) {
+        legacyDir.copyRecursively(slottedDir, overwrite = true)
+        legacyDir.deleteRecursively()
+      }
+    }
+  }
+
+  fun unregisterInstanceSlot(instanceId: String) {
+    slotRegistry.remove(instanceId)
+  }
+
+  private fun slottedInternalRoot(slotIndex: Int, safePkg: String): File {
+    val slotDir = resolveChildSafe(virtualRoot, slotIndex.toString()).apply { mkdirs() }
+    return resolveChildSafe(slotDir, safePkg)
+  }
+
+  private fun slottedExternalRoot(slotIndex: Int, safePkg: String): File {
+    val slotDir = resolveChildSafe(externalVirtualRoot, slotIndex.toString()).apply { mkdirs() }
+    return resolveChildSafe(slotDir, safePkg)
+  }
 
   fun guestPackageRoot(virtualPackageId: String): File =
     resolveChildSafe(guestsRoot, sanitizeSegment(virtualPackageId)).apply { mkdirs() }
@@ -73,7 +157,25 @@ class VirtualStorageManager(rootFilesDir: File) {
 
   fun instancePaths(instanceId: String): InstanceStoragePaths {
     val safeId = sanitizeSegment(instanceId)
-    val root = resolveChildSafe(instancesRoot, safeId).apply { mkdirs() }
+    val mapping = slotRegistry[instanceId]
+    val slotIndex = mapping?.first ?: 0
+    val guestPkg = mapping?.second ?: ""
+
+    val root =
+      if (mapping != null && guestPkg.isNotBlank()) {
+        slottedInternalRoot(slotIndex, guestPkg).apply { mkdirs() }
+      } else {
+        legacyInstancesRoot.mkdirs()
+        resolveChildSafe(legacyInstancesRoot, safeId).apply { mkdirs() }
+      }
+
+    val extRoot =
+      if (mapping != null && guestPkg.isNotBlank()) {
+        slottedExternalRoot(slotIndex, guestPkg).apply { mkdirs() }
+      } else {
+        resolveChildSafe(externalVirtualRoot, safeId).apply { mkdirs() }
+      }
+
     val data = resolveChildSafe(root, "data").apply { mkdirs() }
     val files = resolveChildSafe(root, "files").apply { mkdirs() }
     val cache = resolveChildSafe(root, "cache").apply { mkdirs() }
@@ -82,6 +184,14 @@ class VirtualStorageManager(rootFilesDir: File) {
     val sharedPrefs = resolveChildSafe(root, "shared_prefs").apply { mkdirs() }
     val databases = resolveChildSafe(root, "databases").apply { mkdirs() }
     val config = resolveChildSafe(root, "config").apply { mkdirs() }
+
+    val extFiles = resolveChildSafe(extRoot, "files").apply { mkdirs() }
+    val extCache = resolveChildSafe(extRoot, "cache").apply { mkdirs() }
+    val extMedia = resolveChildSafe(extRoot, "media").apply { mkdirs() }
+    val obb =
+      if (guestPkg.isNotBlank()) externalObbDir(guestPkg)
+      else resolveChildSafe(externalObbRoot, safeId).apply { mkdirs() }
+
     return InstanceStoragePaths(
       rootDir = root,
       dataDir = data,
@@ -92,6 +202,13 @@ class VirtualStorageManager(rootFilesDir: File) {
       sharedPrefsDir = sharedPrefs,
       databasesDir = databases,
       configDir = config,
+      slotIndex = slotIndex,
+      guestPackageName = guestPkg,
+      externalRootDir = extRoot,
+      externalFilesDir = extFiles,
+      externalCacheDir = extCache,
+      externalMediaDir = extMedia,
+      obbDir = obb,
     )
   }
 
@@ -109,7 +226,7 @@ class VirtualStorageManager(rootFilesDir: File) {
 
   fun clearInstanceCache(instanceId: String) {
     val paths = instancePaths(instanceId)
-    listOf(paths.cacheDir, paths.codeCacheDir).forEach { dir ->
+    listOf(paths.cacheDir, paths.codeCacheDir, paths.externalCacheDir).forEach { dir ->
       dir.deleteRecursively()
       dir.mkdirs()
     }
@@ -127,6 +244,9 @@ class VirtualStorageManager(rootFilesDir: File) {
       paths.noBackupDir,
       paths.sharedPrefsDir,
       paths.databasesDir,
+      paths.externalFilesDir,
+      paths.externalCacheDir,
+      paths.externalMediaDir,
     ).forEach { dir ->
       dir.deleteRecursively()
       dir.mkdirs()
@@ -137,7 +257,7 @@ class VirtualStorageManager(rootFilesDir: File) {
     val src = instancePaths(sourceInstanceId)
     val dst = instancePaths(targetInstanceId)
     val subDirs = listOf("data", "files", "shared_prefs", "databases", "no_backup", "config")
-    val stagedTmp = File(dst.rootDir.parentFile, "${dst.rootDir.name}_dup_tmp").apply {
+    val stagedTmp = File(virtualRoot, "dup_tmp_${sanitizeSegment(targetInstanceId)}").apply {
       deleteRecursively()
       mkdirs()
     }
@@ -146,20 +266,9 @@ class VirtualStorageManager(rootFilesDir: File) {
         val srcDir = resolveChildSafe(src.rootDir, sub)
         val tmpSub = resolveChildSafe(stagedTmp, sub).apply { mkdirs() }
         if (srcDir.exists()) {
-          srcDir.walkTopDown().forEach { entry ->
-            val rel = entry.relativeTo(srcDir).path
-            if (rel.isEmpty() || rel == "last_crash.json") return@forEach
-            val destFile = resolveChildSafe(tmpSub, rel)
-            if (entry.isDirectory) {
-              destFile.mkdirs()
-            } else {
-              destFile.parentFile?.mkdirs()
-              entry.copyTo(destFile, overwrite = true)
-            }
-          }
+          copyDirExcludingCrash(srcDir, tmpSub)
         }
       }
-      // Move staged subdirs cleanly into destination instance
       for (sub in subDirs) {
         val targetSub = resolveChildSafe(dst.rootDir, sub)
         val tmpSub = resolveChildSafe(stagedTmp, sub)
@@ -168,11 +277,36 @@ class VirtualStorageManager(rootFilesDir: File) {
           tmpSub.copyRecursively(targetSub, overwrite = true)
         }
       }
-      // Ensure cache dirs exist fresh
+      // Duplicate external files/media as well while keeping fresh caches
+      if (src.externalFilesDir.exists()) {
+        dst.externalFilesDir.deleteRecursively()
+        dst.externalFilesDir.mkdirs()
+        copyDirExcludingCrash(src.externalFilesDir, dst.externalFilesDir)
+      }
+      if (src.externalMediaDir.exists()) {
+        dst.externalMediaDir.deleteRecursively()
+        dst.externalMediaDir.mkdirs()
+        copyDirExcludingCrash(src.externalMediaDir, dst.externalMediaDir)
+      }
       dst.cacheDir.mkdirs()
       dst.codeCacheDir.mkdirs()
+      dst.externalCacheDir.mkdirs()
     } finally {
       stagedTmp.deleteRecursively()
+    }
+  }
+
+  private fun copyDirExcludingCrash(srcDir: File, destDir: File) {
+    srcDir.walkTopDown().forEach { entry ->
+      val rel = entry.relativeTo(srcDir).path
+      if (rel.isEmpty() || rel == "last_crash.json") return@forEach
+      val destFile = resolveChildSafe(destDir, rel)
+      if (entry.isDirectory) {
+        destFile.mkdirs()
+      } else {
+        destFile.parentFile?.mkdirs()
+        entry.copyTo(destFile, overwrite = true)
+      }
     }
   }
 
@@ -181,15 +315,21 @@ class VirtualStorageManager(rootFilesDir: File) {
     val prefix = paths.sharedPrefsDir.canonicalPath
     prefsCache.keys.filter { it.startsWith(prefix) }.forEach { prefsCache.remove(it) }
     paths.rootDir.deleteRecursively()
+    paths.externalRootDir.deleteRecursively()
+    unregisterInstanceSlot(instanceId)
   }
 
   fun calculateStorageBreakdown(instanceId: String): InstanceStorageBreakdown {
     val paths = instancePaths(instanceId)
-    val filesBytes = dirBytes(paths.filesDir)
+    val filesBytes = dirBytes(paths.filesDir) + dirBytes(paths.externalFilesDir)
     val prefsBytes = dirBytes(paths.sharedPrefsDir)
     val dbBytes = dirBytes(paths.databasesDir)
-    val cacheBytes = dirBytes(paths.cacheDir) + dirBytes(paths.codeCacheDir)
-    val otherBytes = dirBytes(paths.dataDir) + dirBytes(paths.noBackupDir) + dirBytes(paths.configDir)
+    val cacheBytes = dirBytes(paths.cacheDir) + dirBytes(paths.codeCacheDir) + dirBytes(paths.externalCacheDir)
+    val otherBytes =
+      dirBytes(paths.dataDir) +
+        dirBytes(paths.noBackupDir) +
+        dirBytes(paths.configDir) +
+        dirBytes(paths.externalMediaDir)
     return InstanceStorageBreakdown(
       filesBytes = filesBytes,
       sharedPrefsBytes = prefsBytes,
@@ -228,7 +368,7 @@ class VirtualStorageManager(rootFilesDir: File) {
     return candidateCanon
   }
 
-  private fun sanitizeSegment(raw: String): String {
+  fun sanitizeSegment(raw: String): String {
     val cleaned = raw.replace(Regex("[^a-zA-Z0-9._-]"), "_")
     require(cleaned.isNotBlank() && cleaned != "." && cleaned != "..") {
       "Invalid storage segment: $raw"

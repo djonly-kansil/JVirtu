@@ -9,6 +9,7 @@ import android.content.IntentFilter
 import android.content.ServiceConnection
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.content.res.AssetManager
 import android.content.res.Resources
 import android.database.DatabaseErrorHandler
@@ -17,7 +18,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.view.LayoutInflater
-import android.content.pm.PackageManager
 import com.example.compat.VirtualGuestPackageManager
 import com.example.compat.VirtualPackageManagerFacade
 import com.example.storage.VirtualStorageManager
@@ -27,7 +27,9 @@ import java.io.FileOutputStream
 
 /**
  * ContextWrapper isolating Guest package identity (at Context level), PackageManager, Resources,
- * ClassLoader, filesDir, cacheDir, SharedPreferences, SQLite databases, Services, Receivers, and Providers.
+ * ClassLoader, internal storage (filesDir, cacheDir, shared_prefs, databases), AND external/OBB
+ * storage (/Android/data/com.jvirtu.virtual/virtual/<slotIndex>/<packageName>/...), plus
+ * Services, Receivers, and Providers.
  */
 class VirtualGuestContext(
   base: Context,
@@ -91,6 +93,31 @@ class VirtualGuestContext(
   override fun getCodeCacheDir(): File = session.storagePaths.codeCacheDir
 
   override fun getNoBackupFilesDir(): File = session.storagePaths.noBackupDir
+
+  override fun getExternalFilesDir(type: String?): File {
+    val baseExt = session.storagePaths.externalFilesDir.apply { mkdirs() }
+    if (type.isNullOrBlank()) return baseExt
+    return storageManager.resolveChildSafe(baseExt, storageManager.sanitizeSegment(type)).apply { mkdirs() }
+  }
+
+  override fun getExternalFilesDirs(type: String?): Array<File> =
+    arrayOf(getExternalFilesDir(type))
+
+  override fun getExternalCacheDir(): File =
+    session.storagePaths.externalCacheDir.apply { mkdirs() }
+
+  override fun getExternalCacheDirs(): Array<File> =
+    arrayOf(getExternalCacheDir())
+
+  @Deprecated("Deprecated in Java")
+  override fun getExternalMediaDirs(): Array<File> =
+    arrayOf(session.storagePaths.externalMediaDir.apply { mkdirs() })
+
+  override fun getObbDir(): File =
+    session.storagePaths.obbDir.apply { mkdirs() }
+
+  override fun getObbDirs(): Array<File> =
+    arrayOf(getObbDir())
 
   override fun getDir(name: String, mode: Int): File =
     storageManager.resolveChildSafe(session.storagePaths.dataDir, "app_$name").apply { mkdirs() }

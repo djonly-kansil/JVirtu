@@ -223,6 +223,7 @@ object AxmlManifestParser {
                       className = provName,
                       authorities = authorities,
                       exported = attrBools["exported"] ?: false,
+                      grantUriPermissions = attrBools["grantUriPermissions"] ?: false,
                     )
                 }
               }

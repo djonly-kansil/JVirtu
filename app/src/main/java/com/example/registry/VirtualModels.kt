@@ -16,6 +16,7 @@ data class VirtualProviderEntry(
   val className: String,
   val authorities: List<String>,
   val exported: Boolean,
+  val grantUriPermissions: Boolean = false,
 )
 
 data class SigningLineageNode(
@@ -69,6 +70,8 @@ data class VirtualInstanceRecord(
   val virtualPackageId: String,
   val displayName: String,
   val badgeColorIndex: Int = 0,
+  val slotIndex: Int = 0,
+  val packageName: String = "",
   val createdAtMillis: Long,
   val lastLaunchedAtMillis: Long?,
   val status: InstanceStatus = InstanceStatus.STOPPED,

@@ -341,10 +341,10 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
       instanceId = inst.instanceId,
       component = "VirtualRegistry",
       event = "EMPTY_INSTANCE_CREATED",
-      detail = "displayName=${inst.displayName}",
+      detail = "displayName=${inst.displayName} slot=virtual/${inst.slotIndex}/${inst.packageName}",
     )
     refreshEnvironment()
-    _statusBanner.value = "Created empty ${inst.displayName} (${inst.instanceId})"
+    _statusBanner.value = "Created ${inst.displayName} at virtual/${inst.slotIndex}/${inst.packageName}"
   }
 
   fun duplicateInstanceWithData(source: VirtualInstanceRecord) {
@@ -364,10 +364,11 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
             instanceId = copy.instanceId,
             component = "VirtualRegistry",
             event = "INSTANCE_DUPLICATED_WITH_DATA",
-            detail = "source=${source.instanceId}",
+            detail = "source=${source.instanceId} slot=virtual/${copy.slotIndex}/${copy.packageName}",
           )
           refreshEnvironment()
-          _statusBanner.value = "Duplicated with data -> ${copy.displayName}"
+          _statusBanner.value =
+            "Duplicated -> ${copy.displayName} (virtual/${copy.slotIndex}/${copy.packageName})"
         }
         .onFailure { err -> _statusBanner.value = "Duplicate failed: ${err.message}" }
     }
