@@ -183,13 +183,26 @@ object PlatformProbes {
       val vCode =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode
         else @Suppress("DEPRECATION") info.versionCode.toLong()
+      val gsfVisible =
+        runCatching {
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getPackageInfo("com.google.android.gsf", PackageManager.PackageInfoFlags.of(0L))
+          } else {
+            @Suppress("DEPRECATION") context.packageManager.getPackageInfo("com.google.android.gsf", 0)
+          }
+        }.getOrNull()
+      val gmsApkReadable =
+        info.applicationInfo?.publicSourceDir?.let { java.io.File(it).canRead() } ?: false
+
       GmsProbeResult(
         installed = true,
         versionName = info.versionName,
         versionCode = vCode,
         status = CompatibilityStatus.PARTIAL,
         detail =
-          "com.google.android.gms v${info.versionName} ($vCode) detected. No signature/Play Integrity spoofing: GMS checks verifying calling package/signature see Host (${context.packageName}).",
+          "GMS v${info.versionName} ($vCode, apkReadable=$gmsApkReadable) | " +
+            "GSF=${gsfVisible?.versionName ?: "not visible"} | " +
+            "Per-slot Virtual GMS/GSF isolates CE/DE & createPackageContext; OS Play Integrity/UID checks still see Host (${context.packageName}).",
       )
     } catch (_: Throwable) {
       GmsProbeResult(

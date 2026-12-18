@@ -43,8 +43,8 @@ class VirtualGuestPackageManager(
     get() = session?.packageRecord?.packageName
 
   override fun getPackageInfo(packageName: String, flags: Int): PackageInfo {
-    if (facade.getVirtualPackage(packageName) != null) {
-      return facade.getPackageInfo(packageName, flags.toLong())
+    if (facade.isManagedOrVirtualPackage(packageName)) {
+      return facade.getPackageInfo(packageName, flags.toLong(), session)
         ?: throw NameNotFoundException(packageName)
     }
     return base.getPackageInfo(packageName, flags)
@@ -52,8 +52,8 @@ class VirtualGuestPackageManager(
 
   @RequiresApi(Build.VERSION_CODES.TIRAMISU)
   override fun getPackageInfo(packageName: String, flags: PackageInfoFlags): PackageInfo {
-    if (facade.getVirtualPackage(packageName) != null) {
-      return facade.getPackageInfo(packageName, flags.value)
+    if (facade.isManagedOrVirtualPackage(packageName)) {
+      return facade.getPackageInfo(packageName, flags.value, session)
         ?: throw NameNotFoundException(packageName)
     }
     return base.getPackageInfo(packageName, flags)
@@ -61,8 +61,8 @@ class VirtualGuestPackageManager(
 
   @RequiresApi(Build.VERSION_CODES.O)
   override fun getPackageInfo(versionedPackage: VersionedPackage, flags: Int): PackageInfo {
-    if (facade.getVirtualPackage(versionedPackage.packageName) != null) {
-      return facade.getPackageInfo(versionedPackage.packageName, flags.toLong())
+    if (facade.isManagedOrVirtualPackage(versionedPackage.packageName)) {
+      return facade.getPackageInfo(versionedPackage.packageName, flags.toLong(), session)
         ?: throw NameNotFoundException(versionedPackage.packageName)
     }
     return base.getPackageInfo(versionedPackage, flags)
@@ -73,15 +73,15 @@ class VirtualGuestPackageManager(
     versionedPackage: VersionedPackage,
     flags: PackageInfoFlags,
   ): PackageInfo {
-    if (facade.getVirtualPackage(versionedPackage.packageName) != null) {
-      return facade.getPackageInfo(versionedPackage.packageName, flags.value)
+    if (facade.isManagedOrVirtualPackage(versionedPackage.packageName)) {
+      return facade.getPackageInfo(versionedPackage.packageName, flags.value, session)
         ?: throw NameNotFoundException(versionedPackage.packageName)
     }
     return base.getPackageInfo(versionedPackage, flags)
   }
 
   override fun getApplicationInfo(packageName: String, flags: Int): ApplicationInfo {
-    if (facade.getVirtualPackage(packageName) != null) {
+    if (facade.isManagedOrVirtualPackage(packageName)) {
       return facade.getApplicationInfo(packageName, session, flags.toLong())
         ?: throw NameNotFoundException(packageName)
     }
@@ -93,7 +93,7 @@ class VirtualGuestPackageManager(
     packageName: String,
     flags: ApplicationInfoFlags,
   ): ApplicationInfo {
-    if (facade.getVirtualPackage(packageName) != null) {
+    if (facade.isManagedOrVirtualPackage(packageName)) {
       return facade.getApplicationInfo(packageName, session, flags.value)
         ?: throw NameNotFoundException(packageName)
     }
@@ -137,7 +137,7 @@ class VirtualGuestPackageManager(
   }
 
   override fun getResourcesForApplication(app: ApplicationInfo): Resources {
-    if (facade.getVirtualPackage(app.packageName) != null) {
+    if (facade.isManagedOrVirtualPackage(app.packageName)) {
       return facade.getResourcesForApplication(app.packageName, session)
         ?: base.getResourcesForApplication(app)
     }
@@ -145,7 +145,7 @@ class VirtualGuestPackageManager(
   }
 
   override fun getResourcesForApplication(packageName: String): Resources {
-    if (facade.getVirtualPackage(packageName) != null) {
+    if (facade.isManagedOrVirtualPackage(packageName)) {
       return facade.getResourcesForApplication(packageName, session)
         ?: throw NameNotFoundException(packageName)
     }
@@ -335,7 +335,11 @@ class VirtualGuestPackageManager(
     base.queryIntentContentProviders(intent, flags)
 
   override fun resolveContentProvider(authority: String, flags: Int): ProviderInfo? =
-    base.resolveContentProvider(authority, flags)
+    facade.resolveContentProvider(authority, session, flags.toLong())
+
+  @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+  override fun resolveContentProvider(authority: String, flags: ComponentInfoFlags): ProviderInfo? =
+    facade.resolveContentProvider(authority, session, flags.value)
 
   override fun queryContentProviders(
     processName: String?,

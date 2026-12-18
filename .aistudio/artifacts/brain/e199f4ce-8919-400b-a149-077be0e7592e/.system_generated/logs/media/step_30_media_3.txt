@@ -1,0 +1,129 @@
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:24.739] [INFO] pkg=com.chordbot_c218cf8d inst=inst_1d3c7f3c sess=sess_f50b4791 comp=NativeLibraryManager event=NATIVE_LIBS_EXTRACTED | abi=arm64-v8a count=5 libs=libCore.so, libc++.so, libc++_shared.so, libchordbot.so, libysshared.so
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:24.754] [INFO] pkg=- inst=- sess=- comp=GuestClassLoaderFactory event=CLASSLOADER_CHAIN_READY | parent=BootClassLoader, splitDexLoaders=0, nativeDir=arm64-v8a
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:24.764] [INFO] pkg=com.chordbot_c218cf8d inst=- sess=sess_f50b4791 comp=GuestResourceLoader event=RESOURCES_LOADED | strategy=PUBLIC_SDK_GET_RESOURCES_FOR_APP splits=0
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:24.766] [ERROR] pkg=com.chordbot_c218cf8d inst=inst_1d3c7f3c sess=sess_f50b4791 comp=com.adobe.air.CameraUIProvider event=GUEST_PROVIDER_INIT_FAILED | java.lang.SecurityException: Provider must grant uri permissions
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.adobe.air.CameraUIProvider.attachInfo(CameraUIProvider.java:82)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.runtime.VirtualProviderRouter.initializeProviders(VirtualComponentRouters.kt:408)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.runtime.VirtualRuntimeManager.createSession(VirtualRuntimeManager.kt:339)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.runtime.VirtualRuntimeManager.launchInstance-0E7RQCE(VirtualRuntimeManager.kt:180)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.PocViewModel.launchInstance(PocViewModel.kt:390)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.MainActivityKt.JVirtuHostScreen$lambda$38$2$0$1$2$8$0(MainActivity.kt:256)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.MainActivityKt.$r8$lambda$3youeTdxgMg-IBniU7hi2grP5lY(MainActivity.kt:0)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.MainActivityKt$$ExternalSyntheticLambda22.invoke(D8$$SyntheticClass:0)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.ui.screens.AppsAndInstancesScreenKt$AppsAndInstancesScreen$1$1$3$1$1$4$1$4$1$1.invoke(AppsAndInstancesScreen.kt:292)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.ui.screens.AppsAndInstancesScreenKt$AppsAndInstancesScreen$1$1$3$1$1$4$1$4$1$1.invoke(AppsAndInstancesScreen.kt:292)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at androidx.compose.foundation.ClickableNode$clickPointerInput$3.invoke-k-4lQ0M(Clickable.kt:639)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at androidx.compose.foundation.ClickableNode$clickPointerInput$3.invoke(Clickable.kt:633)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at androidx.compose.foundation.gestures.TapGestureDetectorKt$detectTapAndPress$2$1.invokeSuspend(TapGestureDetector.kt:255)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:163)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	a
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:24.767] [ERROR] pkg=com.chordbot_c218cf8d inst=inst_1d3c7f3c sess=sess_f50b4791 comp=androidx.core.content.FileProvider event=GUEST_PROVIDER_INIT_FAILED | java.lang.SecurityException: Provider must grant uri permissions
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at androidx.core.content.FileProvider.attachInfo(FileProvider.java:389)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.runtime.VirtualProviderRouter.initializeProviders(VirtualComponentRouters.kt:408)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.runtime.VirtualRuntimeManager.createSession(VirtualRuntimeManager.kt:339)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.runtime.VirtualRuntimeManager.launchInstance-0E7RQCE(VirtualRuntimeManager.kt:180)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.PocViewModel.launchInstance(PocViewModel.kt:390)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.MainActivityKt.JVirtuHostScreen$lambda$38$2$0$1$2$8$0(MainActivity.kt:256)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.MainActivityKt.$r8$lambda$3youeTdxgMg-IBniU7hi2grP5lY(MainActivity.kt:0)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.MainActivityKt$$ExternalSyntheticLambda22.invoke(D8$$SyntheticClass:0)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.ui.screens.AppsAndInstancesScreenKt$AppsAndInstancesScreen$1$1$3$1$1$4$1$4$1$1.invoke(AppsAndInstancesScreen.kt:292)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.ui.screens.AppsAndInstancesScreenKt$AppsAndInstancesScreen$1$1$3$1$1$4$1$4$1$1.invoke(AppsAndInstancesScreen.kt:292)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at androidx.compose.foundation.ClickableNode$clickPointerInput$3.invoke-k-4lQ0M(Clickable.kt:639)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at androidx.compose.foundation.ClickableNode$clickPointerInput$3.invoke(Clickable.kt:633)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at androidx.compose.foundation.gestures.TapGestureDetectorKt$detectTapAndPress$2$1.invokeSuspend(TapGestureDetector.kt:255)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:163)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:24.769] [INFO] pkg=com.chordbot_c218cf8d inst=inst_1d3c7f3c sess=sess_f50b4791 comp=androidx.multidex.MultiDexApplication event=GUEST_APPLICATION_ON_CREATE | class=androidx.multidex.MultiDexApplication, factory=default
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:24.771] [INFO] pkg=com.chordbot_c218cf8d inst=inst_1d3c7f3c sess=sess_f50b4791 comp=com.chordbot.AIRAppEntry event=LAUNCH_STUB_ACTIVITY | stub=StubActivitySingleTask2 mode=2 token=408acd92-55a4-4091-9c05-c06fab3f82e4
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:24.873] [INFO] pkg=com.chordbot_c218cf8d inst=inst_1d3c7f3c sess=sess_f50b4791 comp=com.chordbot.AIRAppEntry event=APP_COMPONENT_FACTORY_INSTANTIATED | stub=StubActivitySingleTask2 token=408acd92-55a4-4091-9c05-c06fab3f82e4
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:24.877] [WARN] pkg=com.chordbot_c218cf8d inst=inst_1d3c7f3c sess=sess_f50b4791 comp=com.chordbot.AIRAppEntry event=ACTIVITY_VIRTUAL_ENV_ATTACHED | ContextWrapper.mBase=EXPERIMENTAL, ContextThemeWrapper.mResources=EXPERIMENTAL, ContextThemeWrapper.mTheme=BLOCKED, Activity.mApplication=EXPERIMENTAL, Activity.mInstrumentation=EXPERIMENTAL, Activity.setIntent=WORKING
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:24.916] [INFO] pkg=com.chordbot_c218cf8d inst=inst_1d3c7f3c sess=sess_f50b4791 comp=com.adobe.air.ConfigDownloadListener$1 event=DYNAMIC_RECEIVER_REGISTERED | exported=false actions=1
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:25.207] [INFO] pkg=com.chordbot_c218cf8d inst=inst_1d3c7f3c sess=sess_f50b4791 comp=com.adobe.air.AndroidIdleState$1 event=DYNAMIC_RECEIVER_REGISTERED | exported=false actions=2
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:29.132] [INFO] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_4ded8761 comp=NativeLibraryManager event=NATIVE_LIBS_EXTRACTED | abi=arm64-v8a count=5 libs=libCore.so, libc++.so, libc++_shared.so, libchordbot.so, libysshared.so
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:29.157] [INFO] pkg=- inst=- sess=- comp=GuestClassLoaderFactory event=CLASSLOADER_CHAIN_READY | parent=BootClassLoader, splitDexLoaders=0, nativeDir=arm64-v8a
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:29.163] [INFO] pkg=com.chordbot_c218cf8d inst=- sess=sess_4ded8761 comp=GuestResourceLoader event=RESOURCES_LOADED | strategy=PUBLIC_SDK_GET_RESOURCES_FOR_APP splits=0
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:29.165] [ERROR] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_4ded8761 comp=com.adobe.air.CameraUIProvider event=GUEST_PROVIDER_INIT_FAILED | java.lang.SecurityException: Provider must grant uri permissions
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.adobe.air.CameraUIProvider.attachInfo(CameraUIProvider.java:82)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.runtime.VirtualProviderRouter.initializeProviders(VirtualComponentRouters.kt:408)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.runtime.VirtualRuntimeManager.createSession(VirtualRuntimeManager.kt:339)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.runtime.VirtualRuntimeManager.launchInstance-0E7RQCE(VirtualRuntimeManager.kt:180)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.PocViewModel.launchInstance(PocViewModel.kt:390)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.MainActivityKt.JVirtuHostScreen$lambda$38$2$0$1$2$8$0(MainActivity.kt:256)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.MainActivityKt.$r8$lambda$3youeTdxgMg-IBniU7hi2grP5lY(MainActivity.kt:0)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.MainActivityKt$$ExternalSyntheticLambda22.invoke(D8$$SyntheticClass:0)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.ui.screens.AppsAndInstancesScreenKt$AppsAndInstancesScreen$1$1$3$1$1$4$1$4$1$1.invoke(AppsAndInstancesScreen.kt:292)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.ui.screens.AppsAndInstancesScreenKt$AppsAndInstancesScreen$1$1$3$1$1$4$1$4$1$1.invoke(AppsAndInstancesScreen.kt:292)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at androidx.compose.foundation.ClickableNode$clickPointerInput$3.invoke-k-4lQ0M(Clickable.kt:639)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at androidx.compose.foundation.ClickableNode$clickPointerInput$3.invoke(Clickable.kt:633)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at androidx.compose.foundation.gestures.TapGestureDetectorKt$detectTapAndPress$2$1.invokeSuspend(TapGestureDetector.kt:255)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:163)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	a
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:29.166] [ERROR] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_4ded8761 comp=androidx.core.content.FileProvider event=GUEST_PROVIDER_INIT_FAILED | java.lang.SecurityException: Provider must grant uri permissions
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at androidx.core.content.FileProvider.attachInfo(FileProvider.java:389)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.runtime.VirtualProviderRouter.initializeProviders(VirtualComponentRouters.kt:408)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.runtime.VirtualRuntimeManager.createSession(VirtualRuntimeManager.kt:339)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.runtime.VirtualRuntimeManager.launchInstance-0E7RQCE(VirtualRuntimeManager.kt:180)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.PocViewModel.launchInstance(PocViewModel.kt:390)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.MainActivityKt.JVirtuHostScreen$lambda$38$2$0$1$2$8$0(MainActivity.kt:256)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.MainActivityKt.$r8$lambda$3youeTdxgMg-IBniU7hi2grP5lY(MainActivity.kt:0)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.MainActivityKt$$ExternalSyntheticLambda22.invoke(D8$$SyntheticClass:0)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.ui.screens.AppsAndInstancesScreenKt$AppsAndInstancesScreen$1$1$3$1$1$4$1$4$1$1.invoke(AppsAndInstancesScreen.kt:292)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at com.example.ui.screens.AppsAndInstancesScreenKt$AppsAndInstancesScreen$1$1$3$1$1$4$1$4$1$1.invoke(AppsAndInstancesScreen.kt:292)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at androidx.compose.foundation.ClickableNode$clickPointerInput$3.invoke-k-4lQ0M(Clickable.kt:639)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at androidx.compose.foundation.ClickableNode$clickPointerInput$3.invoke(Clickable.kt:633)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at androidx.compose.foundation.gestures.TapGestureDetectorKt$detectTapAndPress$2$1.invokeSuspend(TapGestureDetector.kt:255)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | 	at kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:163)
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:29.167] [INFO] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_4ded8761 comp=androidx.multidex.MultiDexApplication event=GUEST_APPLICATION_ON_CREATE | class=androidx.multidex.MultiDexApplication, factory=default
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:29.169] [INFO] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_4ded8761 comp=com.chordbot.AIRAppEntry event=LAUNCH_STUB_ACTIVITY | stub=StubActivitySingleTask1 mode=2 token=8d891c40-d0e7-4675-819d-3894ff79eec1
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:29.267] [INFO] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_4ded8761 comp=com.chordbot.AIRAppEntry event=APP_COMPONENT_FACTORY_INSTANTIATED | stub=StubActivitySingleTask1 token=8d891c40-d0e7-4675-819d-3894ff79eec1
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:29.269] [WARN] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_4ded8761 comp=com.chordbot.AIRAppEntry event=ACTIVITY_VIRTUAL_ENV_ATTACHED | ContextWrapper.mBase=EXPERIMENTAL, ContextThemeWrapper.mResources=EXPERIMENTAL, ContextThemeWrapper.mTheme=BLOCKED, Activity.mApplication=EXPERIMENTAL, Activity.mInstrumentation=EXPERIMENTAL, Activity.setIntent=WORKING
+[saved] [INFO] pkg=- inst=- sess=- comp=LogStore event=RESTORED_LINE | [2026-12-18 12:18:29.292] [INFO] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_4ded8761 comp=com.adobe.air.ConfigDownloadListener$1 event=DYNAMIC_RECEIVER_REGISTERED | exported=false actions=1
+[2026-12-18 12:18:33.200] [INFO] pkg=- inst=- sess=- comp=HostApplication event=HOST_INITIALIZED | pkg=com.jvirtu.vitual mode=BALANCED
+[2026-12-18 12:18:39.213] [INFO] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_5e6ce448 comp=NativeLibraryManager event=NATIVE_LIBS_EXTRACTED | abi=arm64-v8a count=5 libs=libCore.so, libc++.so, libc++_shared.so, libchordbot.so, libysshared.so
+[2026-12-18 12:18:39.228] [INFO] pkg=- inst=- sess=- comp=GuestClassLoaderFactory event=CLASSLOADER_CHAIN_READY | parent=BootClassLoader, splitDexLoaders=0, nativeDir=arm64-v8a
+[2026-12-18 12:18:39.237] [INFO] pkg=com.chordbot_c218cf8d inst=- sess=sess_5e6ce448 comp=GuestResourceLoader event=RESOURCES_LOADED | strategy=PUBLIC_SDK_GET_RESOURCES_FOR_APP splits=0
+[2026-12-18 12:18:39.239] [ERROR] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_5e6ce448 comp=com.adobe.air.CameraUIProvider event=GUEST_PROVIDER_INIT_FAILED | java.lang.SecurityException: Provider must grant uri permissions
+	at com.adobe.air.CameraUIProvider.attachInfo(CameraUIProvider.java:82)
+	at com.example.runtime.VirtualProviderRouter.initializeProviders(VirtualComponentRouters.kt:408)
+	at com.example.runtime.VirtualRuntimeManager.createSession(VirtualRuntimeManager.kt:339)
+	at com.example.runtime.VirtualRuntimeManager.launchInstance-0E7RQCE(VirtualRuntimeManager.kt:180)
+	at com.example.PocViewModel.launchInstance(PocViewModel.kt:390)
+	at com.example.MainActivityKt.JVirtuHostScreen$lambda$38$2$0$1$2$8$0(MainActivity.kt:256)
+	at com.example.MainActivityKt.$r8$lambda$3youeTdxgMg-IBniU7hi2grP5lY(MainActivity.kt:0)
+	at com.example.MainActivityKt$$ExternalSyntheticLambda22.invoke(D8$$SyntheticClass:0)
+	at com.example.ui.screens.AppsAndInstancesScreenKt$AppsAndInstancesScreen$1$1$3$1$1$4$1$4$1$1.invoke(AppsAndInstancesScreen.kt:292)
+	at com.example.ui.screens.AppsAndInstancesScreenKt$AppsAndInstancesScreen$1$1$3$1$1$4$1$4$1$1.invoke(AppsAndInstancesScreen.kt:292)
+	at androidx.compose.foundation.ClickableNode$clickPointerInput$3.invoke-k-4lQ0M(Clickable.kt:639)
+	at androidx.compose.foundation.ClickableNode$clickPointerInput$3.invoke(Clickable.kt:633)
+	at androidx.compose.foundation.gestures.TapGestureDetectorKt$detectTapAndPress$2$1.invokeSuspend(TapGestureDetector.kt:255)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:163)
+	a
+[2026-12-18 12:18:39.241] [ERROR] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_5e6ce448 comp=androidx.core.content.FileProvider event=GUEST_PROVIDER_INIT_FAILED | java.lang.SecurityException: Provider must grant uri permissions
+	at androidx.core.content.FileProvider.attachInfo(FileProvider.java:389)
+	at com.example.runtime.VirtualProviderRouter.initializeProviders(VirtualComponentRouters.kt:408)
+	at com.example.runtime.VirtualRuntimeManager.createSession(VirtualRuntimeManager.kt:339)
+	at com.example.runtime.VirtualRuntimeManager.launchInstance-0E7RQCE(VirtualRuntimeManager.kt:180)
+	at com.example.PocViewModel.launchInstance(PocViewModel.kt:390)
+	at com.example.MainActivityKt.JVirtuHostScreen$lambda$38$2$0$1$2$8$0(MainActivity.kt:256)
+	at com.example.MainActivityKt.$r8$lambda$3youeTdxgMg-IBniU7hi2grP5lY(MainActivity.kt:0)
+	at com.example.MainActivityKt$$ExternalSyntheticLambda22.invoke(D8$$SyntheticClass:0)
+	at com.example.ui.screens.AppsAndInstancesScreenKt$AppsAndInstancesScreen$1$1$3$1$1$4$1$4$1$1.invoke(AppsAndInstancesScreen.kt:292)
+	at com.example.ui.screens.AppsAndInstancesScreenKt$AppsAndInstancesScreen$1$1$3$1$1$4$1$4$1$1.invoke(AppsAndInstancesScreen.kt:292)
+	at androidx.compose.foundation.ClickableNode$clickPointerInput$3.invoke-k-4lQ0M(Clickable.kt:639)
+	at androidx.compose.foundation.ClickableNode$clickPointerInput$3.invoke(Clickable.kt:633)
+	at androidx.compose.foundation.gestures.TapGestureDetectorKt$detectTapAndPress$2$1.invokeSuspend(TapGestureDetector.kt:255)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:163)
+	
+[2026-12-18 12:18:39.242] [INFO] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_5e6ce448 comp=androidx.multidex.MultiDexApplication event=GUEST_APPLICATION_ON_CREATE | class=androidx.multidex.MultiDexApplication, factory=default
+[2026-12-18 12:18:39.244] [INFO] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_5e6ce448 comp=com.chordbot.AIRAppEntry event=LAUNCH_STUB_ACTIVITY | stub=StubActivitySingleTask1 mode=2 token=00a7fbb9-652b-4769-b9de-c75e7745203d
+[2026-12-18 12:18:39.347] [INFO] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_5e6ce448 comp=com.chordbot.AIRAppEntry event=APP_COMPONENT_FACTORY_INSTANTIATED | stub=StubActivitySingleTask1 token=00a7fbb9-652b-4769-b9de-c75e7745203d
+[2026-12-18 12:18:39.351] [WARN] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_5e6ce448 comp=com.chordbot.AIRAppEntry event=ACTIVITY_VIRTUAL_ENV_ATTACHED | ContextWrapper.mBase=EXPERIMENTAL, ContextThemeWrapper.mResources=EXPERIMENTAL, ContextThemeWrapper.mTheme=BLOCKED, Activity.mApplication=EXPERIMENTAL, Activity.mInstrumentation=EXPERIMENTAL, Activity.setIntent=WORKING
+[2026-12-18 12:18:39.391] [INFO] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_5e6ce448 comp=com.adobe.air.ConfigDownloadListener$1 event=DYNAMIC_RECEIVER_REGISTERED | exported=false actions=1
+[2026-12-18 12:18:39.697] [INFO] pkg=com.chordbot_c218cf8d inst=inst_9e2020ba sess=sess_5e6ce448 comp=com.adobe.air.AndroidIdleState$1 event=DYNAMIC_RECEIVER_REGISTERED | exported=false actions=2

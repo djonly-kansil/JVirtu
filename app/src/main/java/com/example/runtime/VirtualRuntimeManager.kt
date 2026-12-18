@@ -103,6 +103,8 @@ object VirtualRuntimeManager {
     private set
   lateinit var performanceManager: PerformanceManager
     private set
+  var gmsEngine: com.example.compat.VirtualGmsEngine? = null
+    private set
 
   private val taskStackManager = TaskStackManager()
   private val activeSessions = ConcurrentHashMap<String, GuestRuntimeSession>()
@@ -120,6 +122,7 @@ object VirtualRuntimeManager {
     permissions: PermissionBroker,
     pmFacade: VirtualPackageManagerFacade,
     perfManager: PerformanceManager,
+    gms: com.example.compat.VirtualGmsEngine? = null,
   ) {
     appContext = context.applicationContext
     storageManager = storage
@@ -127,6 +130,10 @@ object VirtualRuntimeManager {
     permissionBroker = permissions
     packageManagerFacade = pmFacade
     performanceManager = perfManager
+    gmsEngine = gms
+    if (gms != null && pmFacade.gmsEngine == null) {
+      pmFacade.gmsEngine = gms
+    }
     CrashBoundary.installUncaughtObserver(
       storageManager = storage,
       registryRepository = registry,
@@ -329,9 +336,23 @@ object VirtualRuntimeManager {
       AdapterProbeResult(
         component = "VirtualStorage",
         status = CompatibilityStatus.WORKING,
-        detail = "slot=${instance.slotIndex}, files=${storagePaths.rootDir.name}, ext=${storagePaths.externalRootDir.name}",
+        detail = "slot=${instance.slotIndex}, files=${storagePaths.rootDir.name}, de=${storagePaths.deviceProtectedRootDir.name}, ext=${storagePaths.externalRootDir.name}",
       )
     )
+
+    gmsEngine?.let { engine ->
+      if (engine.isEnabled()) {
+        engine.provisionSlot(instance.slotIndex, listOf(pkg.packageName))
+        val st = engine.status()
+        session.recordProbe(
+          AdapterProbeResult(
+            component = "VirtualGmsEngine",
+            status = st.overallStatus,
+            detail = "GMS=${st.gms.sourceMode}(v${st.gms.versionName ?: "?"}) GSF=${st.gsf.sourceMode} slot=${instance.slotIndex}",
+          )
+        )
+      }
+    }
 
     val guestAppContext = VirtualGuestContext(appContext, session, storageManager)
 

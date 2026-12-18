@@ -25,6 +25,9 @@ class HostApplication : Application() {
   lateinit var permissionBroker: PermissionBroker
     private set
 
+  lateinit var gmsEngine: com.example.compat.VirtualGmsEngine
+    private set
+
   lateinit var packageManagerFacade: VirtualPackageManagerFacade
     private set
 
@@ -41,9 +44,12 @@ class HostApplication : Application() {
     com.example.registry.ApkInspector(this, storageManager).cleanupStaleStaging()
     registryRepository = VirtualRegistryRepository(storageManager)
     permissionBroker = PermissionBroker(storageManager)
-    packageManagerFacade = VirtualPackageManagerFacade(this, registryRepository, permissionBroker)
+    gmsEngine = com.example.compat.VirtualGmsEngine(this, storageManager, registryRepository)
+    packageManagerFacade =
+      VirtualPackageManagerFacade(this, registryRepository, permissionBroker, gmsEngine)
     performanceManager = PerformanceManager(storageManager)
     backupRestoreManager = BackupRestoreManager(storageManager)
+    gmsEngine.syncFromRegistry()
 
     VirtualRuntimeManager.initialize(
       context = this,
@@ -52,6 +58,7 @@ class HostApplication : Application() {
       permissions = permissionBroker,
       pmFacade = packageManagerFacade,
       perfManager = performanceManager,
+      gms = gmsEngine,
     )
 
     registerActivityLifecycleCallbacks(

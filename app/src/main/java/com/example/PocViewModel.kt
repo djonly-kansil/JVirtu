@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.compat.CompatibilityMatrixRow
+import com.example.compat.GmsEnvironmentStatus
 import com.example.compat.GmsProbeResult
 import com.example.compat.HardwareFeatureProbe
 import com.example.compat.NetworkProbeResult
@@ -45,6 +46,7 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
   private val storageManager = hostApp.storageManager
   private val registryRepository = hostApp.registryRepository
   private val permissionBroker = hostApp.permissionBroker
+  private val gmsEngine = hostApp.gmsEngine
   private val performanceManager = hostApp.performanceManager
   private val backupRestoreManager = hostApp.backupRestoreManager
   private val apkInspector = ApkInspector(application, storageManager)
@@ -95,6 +97,9 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
   private val _gmsProbe = MutableStateFlow(PlatformProbes.probeGms(application))
   val gmsProbe: StateFlow<GmsProbeResult> = _gmsProbe.asStateFlow()
 
+  private val _gmsEnvironmentStatus = MutableStateFlow(gmsEngine.status())
+  val gmsEnvironmentStatus: StateFlow<GmsEnvironmentStatus> = _gmsEnvironmentStatus.asStateFlow()
+
   private val _ignoringBatteryOpt =
     MutableStateFlow(PlatformProbes.isIgnoringBatteryOptimizations(application))
   val ignoringBatteryOpt: StateFlow<Boolean> = _ignoringBatteryOpt.asStateFlow()
@@ -126,12 +131,39 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
     _networkProbe.value = PlatformProbes.probeNetwork(hostApp)
     _hardwareProbes.value = PlatformProbes.probeHardwareCapabilities(hostApp)
     _gmsProbe.value = PlatformProbes.probeGms(hostApp)
+    _gmsEnvironmentStatus.value = gmsEngine.status()
     _ignoringBatteryOpt.value = PlatformProbes.isIgnoringBatteryOptimizations(hostApp)
     _hasPostNotificationPerm.value = VirtualNotificationBroker.hasNotificationPermission(hostApp)
     if (_selectedInstanceForPolicy.value == null) {
       _selectedInstanceForPolicy.value = instances.value.firstOrNull()?.instanceId
     }
     refreshPermissionAudit()
+  }
+
+  fun setVirtualGmsEnabled(enabled: Boolean) {
+    _gmsEnvironmentStatus.value = gmsEngine.setEnabled(enabled)
+    _statusBanner.value =
+      if (enabled) "Virtual GMS/GSF container isolation enabled"
+      else "Virtual GMS/GSF isolation disabled (direct Host OS fallback)"
+  }
+
+  fun setVirtualGmsPerSlotIsolation(enabled: Boolean) {
+    _gmsEnvironmentStatus.value = gmsEngine.setPerSlotDataIsolation(enabled)
+    _statusBanner.value =
+      if (enabled) "Per-slot CE/DE GMS & GSF directories enabled"
+      else "Per-slot GMS/GSF directory redirection disabled"
+  }
+
+  fun provisionVirtualGmsAndGsf() {
+    viewModelScope.launch {
+      _importProgress.value = ImportProgress("Provisioning Virtual GMS & GSF slots...", 0.6f)
+      val status = withContext(Dispatchers.IO) { gmsEngine.provisionAllSlotsAndSystem() }
+      _importProgress.value = null
+      _gmsEnvironmentStatus.value = status
+      _gmsProbe.value = PlatformProbes.probeGms(hostApp)
+      _statusBanner.value =
+        "GMS (${status.gms.sourceMode}) & GSF (${status.gsf.sourceMode}) synced across ${status.provisionedSlots.size} slot(s)"
+    }
   }
 
   fun selectPolicyInstance(instanceId: String?) {
@@ -288,6 +320,7 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
       _pendingPreview.value = null
       result
         .onSuccess { pkg ->
+          withContext(Dispatchers.IO) { gmsEngine.syncFromRegistry() }
           refreshEnvironment()
           _statusBanner.value =
             "Registered ${pkg.label} v${pkg.versionName} (${pkg.splitNames.size} splits)" +
@@ -335,6 +368,7 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
 
   fun createEmptyInstance(virtualPackageId: String) {
     val inst = registryRepository.createEmptyInstance(virtualPackageId)
+    gmsEngine.syncFromRegistry()
     RuntimeLogStore.log(
       level = LogLevel.INFO,
       packageId = virtualPackageId,
@@ -353,7 +387,9 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
       val res =
         withContext(Dispatchers.IO) {
           VirtualRuntimeManager.stopInstance(source.instanceId)
-          registryRepository.duplicateWithData(source.instanceId)
+          registryRepository.duplicateWithData(source.instanceId).also {
+            if (it.isSuccess) gmsEngine.syncFromRegistry()
+          }
         }
       _importProgress.value = null
       res

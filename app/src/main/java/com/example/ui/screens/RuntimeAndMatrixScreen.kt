@@ -10,20 +10,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.compat.CompatibilityMatrixRow
+import com.example.compat.GmsEnvironmentStatus
 import com.example.compat.GmsProbeResult
 import com.example.compat.HardwareFeatureProbe
 import com.example.compat.NetworkProbeResult
@@ -43,11 +48,16 @@ fun RuntimeAndMatrixScreen(
   networkProbe: NetworkProbeResult,
   hardwareProbes: List<HardwareFeatureProbe>,
   gmsProbe: GmsProbeResult,
+  gmsStatus: GmsEnvironmentStatus,
   ignoringBatteryOpt: Boolean,
   matrix: List<CompatibilityMatrixRow>,
   onSelectPerformanceMode: (PerformanceMode) -> Unit,
   onOpenBatterySettings: () -> Unit,
   onStopSession: (String) -> Unit,
+  onToggleVirtualGmsEnabled: (Boolean) -> Unit,
+  onToggleVirtualGmsPerSlot: (Boolean) -> Unit,
+  onProvisionVirtualGms: () -> Unit,
+  onImportGmsSafClick: () -> Unit,
 ) {
   LazyColumn(
     modifier = Modifier.fillMaxWidth().widthIn(max = 760.dp).padding(horizontal = 16.dp),
@@ -72,6 +82,87 @@ fun RuntimeAndMatrixScreen(
           )
           OutlinedButton(onClick = onOpenBatterySettings) {
             Text("Open Official Android Battery Optimization Settings")
+          }
+        }
+      }
+    }
+
+    item {
+      Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Column(modifier = Modifier.weight(1f)) {
+              Text("Virtual GMS & GSF Subsystem", style = MaterialTheme.typography.titleMedium)
+              Text(
+                "DualSpace-style per-slot com.google.android.gms + com.google.android.gsf container isolation",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            CompatibilityBadge(gmsStatus.overallStatus)
+          }
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text("Enable Virtual GMS & GSF", style = MaterialTheme.typography.bodyMedium)
+            Switch(
+              checked = gmsStatus.enabled,
+              onCheckedChange = onToggleVirtualGmsEnabled,
+              modifier = Modifier.testTag("switch_virtual_gms_enabled"),
+            )
+          }
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text("Isolate CE/DE data/user/<slot> & user_de/<slot>", style = MaterialTheme.typography.bodyMedium)
+            Switch(
+              checked = gmsStatus.perSlotDataIsolation,
+              enabled = gmsStatus.enabled,
+              onCheckedChange = onToggleVirtualGmsPerSlot,
+              modifier = Modifier.testTag("switch_virtual_gms_per_slot"),
+            )
+          }
+
+          HorizontalDivider()
+          Text(
+            text =
+              "GMS (${gmsStatus.gms.sourceMode}): v${gmsStatus.gms.versionName ?: "-"} (${gmsStatus.gms.versionCode ?: 0}) | readable=${gmsStatus.gms.isApkReadable}\n" +
+                "  Signer: ${gmsStatus.gms.signerSha256?.take(24) ?: "unavailable"}\n" +
+                "GSF (${gmsStatus.gsf.sourceMode}): v${gmsStatus.gsf.versionName ?: "-"} (${gmsStatus.gsf.versionCode ?: 0}) | readable=${gmsStatus.gsf.isApkReadable}\n" +
+                "Play Store (${gmsStatus.vending.sourceMode}): v${gmsStatus.vending.versionName ?: "-"}\n" +
+                "System Metadata (data/system/*.ini): ${gmsStatus.systemMetadataReady} | Slots: ${gmsStatus.provisionedSlots.joinToString()}",
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+          )
+          Text(
+            text = gmsStatus.summary,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+
+          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+              onClick = onProvisionVirtualGms,
+              modifier = Modifier.weight(1f).testTag("provision_gms_slots_button"),
+            ) {
+              Text("Sync GMS/GSF Slots")
+            }
+            FilledTonalButton(
+              onClick = onImportGmsSafClick,
+              modifier = Modifier.weight(1f).testTag("import_gms_saf_button"),
+            ) {
+              Text("Import GMS APK (SAF)")
+            }
           }
         }
       }

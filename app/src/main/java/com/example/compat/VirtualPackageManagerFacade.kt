@@ -28,11 +28,16 @@ class VirtualPackageManagerFacade(
   private val hostContext: Context,
   private val registryRepository: VirtualRegistryRepository,
   private val permissionBroker: PermissionBroker,
+  var gmsEngine: VirtualGmsEngine? = null,
 ) {
   private val osPm: PackageManager = hostContext.packageManager
 
   fun getVirtualPackage(packageName: String): VirtualPackageRecord? =
     registryRepository.findPackageByPackageName(packageName)
+
+  fun isManagedOrVirtualPackage(packageName: String): Boolean =
+    getVirtualPackage(packageName) != null ||
+      (gmsEngine?.isEnabled() == true && gmsEngine?.isManagedSystemPackage(packageName) == true)
 
   fun getApplicationInfo(
     packageName: String,
@@ -41,6 +46,11 @@ class VirtualPackageManagerFacade(
   ): ApplicationInfo? {
     if (session != null && session.packageRecord.packageName == packageName) {
       return session.guestApplicationInfo
+    }
+    val engine = gmsEngine
+    if (engine != null && engine.isEnabled() && engine.isManagedSystemPackage(packageName)) {
+      val slot = session?.instanceRecord?.slotIndex ?: 0
+      engine.getVirtualApplicationInfo(packageName, slot, flags)?.let { return it }
     }
     val pkg = getVirtualPackage(packageName)
     if (pkg != null) {
@@ -61,7 +71,17 @@ class VirtualPackageManagerFacade(
   }
 
   @Suppress("DEPRECATION")
-  fun getPackageInfo(packageName: String, flags: Long = 0L): PackageInfo? {
+  fun getPackageInfo(
+    packageName: String,
+    flags: Long = 0L,
+    session: GuestRuntimeSession? = null,
+  ): PackageInfo? {
+    val engine = gmsEngine
+    if (engine != null && engine.isEnabled() && engine.isManagedSystemPackage(packageName)) {
+      val slot = session?.instanceRecord?.slotIndex ?: 0
+      engine.getVirtualPackageInfo(packageName, slot, flags)?.let { return it }
+    }
+
     val pkg = getVirtualPackage(packageName)
     if (pkg != null) {
       val nonCertFlags =
@@ -92,7 +112,7 @@ class VirtualPackageManagerFacade(
       }
       info.versionCode = pkg.versionCode.toInt()
       if (info.applicationInfo == null) {
-        info.applicationInfo = getApplicationInfo(pkg.packageName, flags = flags)
+        info.applicationInfo = getApplicationInfo(pkg.packageName, session = session, flags = flags)
       } else {
         info.applicationInfo?.apply {
           this.packageName = pkg.packageName
@@ -312,7 +332,48 @@ class VirtualPackageManagerFacade(
         sessionId = "facade",
       ).resources
     }
+    val engine = gmsEngine
+    if (engine != null && engine.isEnabled() && engine.isManagedSystemPackage(packageName)) {
+      engine.getVirtualResources(packageName)?.let { return it }
+    }
     return runCatching { osPm.getResourcesForApplication(packageName) }.getOrNull()
+  }
+
+  fun resolveContentProvider(
+    authority: String,
+    session: GuestRuntimeSession? = null,
+    flags: Long = 0L,
+  ): ProviderInfo? {
+    // 1. Check active Guest session declared providers
+    if (session != null) {
+      val guestProv = session.packageRecord.declaredProviders.firstOrNull { authority in it.authorities }
+      if (guestProv != null) {
+        return ProviderInfo().apply {
+          packageName = session.packageRecord.packageName
+          name = guestProv.className
+          this.authority = guestProv.authorities.joinToString(";")
+          exported = guestProv.exported
+          grantUriPermissions = guestProv.grantUriPermissions
+          applicationInfo = session.guestApplicationInfo
+        }
+      }
+    }
+
+    // 2. Check GMS/GSF provider mediation (e.g. com.google.android.gsf.gservices)
+    val engine = gmsEngine
+    val slot = session?.instanceRecord?.slotIndex ?: 0
+    if (engine != null && engine.isEnabled()) {
+      engine.resolveProvider(authority, slot)?.let { return it }
+    }
+
+    // 3. Fallback to OS PackageManager
+    return runCatching {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        osPm.resolveContentProvider(authority, PackageManager.ComponentInfoFlags.of(flags))
+      } else {
+        @Suppress("DEPRECATION") osPm.resolveContentProvider(authority, flags.toInt())
+      }
+    }.getOrNull()
   }
 
   fun getApplicationLabel(packageName: String): CharSequence {

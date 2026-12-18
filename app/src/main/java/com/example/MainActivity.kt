@@ -104,6 +104,7 @@ fun JVirtuHostScreen(vm: PocViewModel = viewModel()) {
   val networkProbe by vm.networkProbe.collectAsStateWithLifecycle()
   val hardwareProbes by vm.hardwareProbes.collectAsStateWithLifecycle()
   val gmsProbe by vm.gmsProbe.collectAsStateWithLifecycle()
+  val gmsStatus by vm.gmsEnvironmentStatus.collectAsStateWithLifecycle()
   val ignoringBatteryOpt by vm.ignoringBatteryOpt.collectAsStateWithLifecycle()
   val selectedPolicyInstance by vm.selectedInstanceForPolicy.collectAsStateWithLifecycle()
   val permissionAudit by vm.permissionAudit.collectAsStateWithLifecycle()
@@ -275,11 +276,18 @@ fun JVirtuHostScreen(vm: PocViewModel = viewModel()) {
                   networkProbe = networkProbe,
                   hardwareProbes = hardwareProbes,
                   gmsProbe = gmsProbe,
+                  gmsStatus = gmsStatus,
                   ignoringBatteryOpt = ignoringBatteryOpt,
                   matrix = vm.compatibilityMatrix,
                   onSelectPerformanceMode = { vm.setPerformanceMode(it) },
                   onOpenBatterySettings = { context.startActivity(PlatformProbes.buildBatterySettingsIntent()) },
                   onStopSession = { instanceId -> vm.stopInstance(instanceId) },
+                  onToggleVirtualGmsEnabled = { vm.setVirtualGmsEnabled(it) },
+                  onToggleVirtualGmsPerSlot = { vm.setVirtualGmsPerSlotIsolation(it) },
+                  onProvisionVirtualGms = { vm.provisionVirtualGmsAndGsf() },
+                  onImportGmsSafClick = {
+                    importMultipleApksLauncher.launch(arrayOf("application/vnd.android.package-archive", "*/*"))
+                  },
                 )
 
               HostTab.PERMISSIONS ->
