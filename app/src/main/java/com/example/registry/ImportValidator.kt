@@ -14,6 +14,10 @@ data class SingleApkScan(
   val appComponentFactoryClassName: String?,
   val launchActivityClassName: String?,
   val declaredActivities: List<String>,
+  val activityLaunchModes: Map<String, Int> = emptyMap(),
+  val declaredServices: List<VirtualServiceEntry> = emptyList(),
+  val declaredReceivers: List<VirtualReceiverEntry> = emptyList(),
+  val declaredProviders: List<VirtualProviderEntry> = emptyList(),
   val signerDigests: List<String>,
   val abis: List<String>,
   val splitName: String?,
@@ -73,7 +77,6 @@ object ImportValidator {
       forcedBlockingStatus = ImportConflictStatus.INVALID_SPLIT_SET
     }
 
-    // Validate split consistency with base APK
     val baseSigners = baseScan.signerDigests.sorted()
     splitCandidates.forEach { split ->
       if (split.packageName != baseScan.packageName) {
@@ -136,7 +139,6 @@ object ImportValidator {
       if (forcedBlockingStatus == null) forcedBlockingStatus = ImportConflictStatus.ABI_INCOMPATIBLE
     }
 
-    // Existing package conflict / update evaluation
     val conflictStatus =
       if (forcedBlockingStatus != null) {
         forcedBlockingStatus

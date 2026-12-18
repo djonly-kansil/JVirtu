@@ -1,11 +1,12 @@
 package com.example.registry
 
 import com.example.storage.VirtualStorageManager
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 
@@ -13,6 +14,16 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
   private val lock = Any()
   private val packagesFile = File(storageManager.registryDir(), "packages.json")
   private val instancesFile = File(storageManager.registryDir(), "instances.json")
+
+  private val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
+  private val packageListAdapter =
+    moshi.adapter<List<VirtualPackageRecord>>(
+      Types.newParameterizedType(List::class.java, VirtualPackageRecord::class.java)
+    ).indent("  ")
+  private val instanceListAdapter =
+    moshi.adapter<List<VirtualInstanceRecord>>(
+      Types.newParameterizedType(List::class.java, VirtualInstanceRecord::class.java)
+    ).indent("  ")
 
   private val _packages = MutableStateFlow<List<VirtualPackageRecord>>(emptyList())
   val packages: StateFlow<List<VirtualPackageRecord>> = _packages.asStateFlow()
@@ -60,6 +71,7 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
           instanceId = id,
           virtualPackageId = virtualPackageId,
           displayName = label,
+          badgeColorIndex = existingCount % 6,
           createdAtMillis = System.currentTimeMillis(),
           lastLaunchedAtMillis = null,
           status = InstanceStatus.STOPPED,
@@ -68,6 +80,62 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
       _instances.value = updated
       saveInstancesLocked(updated)
       instance
+    }
+  }
+
+  fun duplicateWithData(
+    sourceInstanceId: String,
+    newDisplayName: String? = null,
+  ): Result<VirtualInstanceRecord> = synchronized(lock) {
+    val source =
+      _instances.value.firstOrNull { it.instanceId == sourceInstanceId }
+        ?: return@synchronized Result.failure(IllegalArgumentException("Source instance not found"))
+
+    val newId = "inst_${UUID.randomUUID().toString().take(8)}"
+    val label =
+      newDisplayName?.takeIf { it.isNotBlank() } ?: "${source.displayName} (Copy)"
+    val result = runCatching {
+      storageManager.duplicateInstanceData(source.instanceId, newId)
+      val copy =
+        VirtualInstanceRecord(
+          instanceId = newId,
+          virtualPackageId = source.virtualPackageId,
+          displayName = label,
+          badgeColorIndex = (source.badgeColorIndex + 1) % 6,
+          createdAtMillis = System.currentTimeMillis(),
+          lastLaunchedAtMillis = null,
+          status = InstanceStatus.STOPPED,
+        )
+      val updated = _instances.value + copy
+      _instances.value = updated
+      saveInstancesLocked(updated)
+      copy
+    }
+    if (result.isFailure) {
+      storageManager.deleteInstanceStorage(newId)
+    }
+    result
+  }
+
+  fun renameInstance(instanceId: String, newName: String) {
+    val trimmed = newName.trim()
+    if (trimmed.isEmpty()) return
+    synchronized(lock) {
+      val updated =
+        _instances.value.map { if (it.instanceId == instanceId) it.copy(displayName = trimmed) else it }
+      _instances.value = updated
+      saveInstancesLocked(updated)
+    }
+  }
+
+  fun updateInstanceBadgeColor(instanceId: String, badgeColorIndex: Int) {
+    synchronized(lock) {
+      val updated =
+        _instances.value.map {
+          if (it.instanceId == instanceId) it.copy(badgeColorIndex = badgeColorIndex) else it
+        }
+      _instances.value = updated
+      saveInstancesLocked(updated)
     }
   }
 
@@ -127,127 +195,22 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
   private fun readPackagesLocked(): List<VirtualPackageRecord> {
     if (!packagesFile.exists()) return emptyList()
     return runCatching {
-      val arr = JSONArray(packagesFile.readText(Charsets.UTF_8))
-      buildList {
-        for (i in 0 until arr.length()) {
-          val o = arr.getJSONObject(i)
-          val importedAt = o.getLong("importedAtMillis")
-          add(
-            VirtualPackageRecord(
-              virtualPackageId = o.getString("virtualPackageId"),
-              packageName = o.getString("packageName"),
-              label = o.getString("label"),
-              versionCode = o.getLong("versionCode"),
-              versionName = o.getString("versionName"),
-              minSdk = o.getInt("minSdk"),
-              targetSdk = o.getInt("targetSdk"),
-              applicationClassName = o.optString("applicationClassName").takeIf { it.isNotBlank() },
-              appComponentFactoryClassName =
-                o.optString("appComponentFactoryClassName").takeIf { it.isNotBlank() },
-              launchActivityClassName =
-                o.optString("launchActivityClassName").takeIf { it.isNotBlank() },
-              declaredActivities = o.optJSONArray("declaredActivities").toStringList(),
-              signerDigests = o.optJSONArray("signerDigests").toStringList(),
-              supportedAbisInApk = o.optJSONArray("supportedAbisInApk").toStringList(),
-              apkSha256 = o.getString("apkSha256"),
-              apkSizeBytes = o.getLong("apkSizeBytes"),
-              baseApkPath = o.getString("baseApkPath"),
-              splitNames = o.optJSONArray("splitNames").toStringList(),
-              splitApkPaths = o.optJSONArray("splitApkPaths").toStringList(),
-              requestedPermissions = o.optJSONArray("requestedPermissions").toStringList(),
-              compatibilityNotes = o.optJSONArray("compatibilityNotes").toStringList(),
-              importedAtMillis = importedAt,
-              updatedAtMillis = o.optLong("updatedAtMillis", importedAt),
-            )
-          )
-        }
-      }
+      packageListAdapter.fromJson(packagesFile.readText(Charsets.UTF_8)) ?: emptyList()
     }.getOrDefault(emptyList())
   }
 
   private fun savePackagesLocked(list: List<VirtualPackageRecord>) {
-    val arr = JSONArray()
-    list.forEach { p ->
-      arr.put(
-        JSONObject().apply {
-          put("virtualPackageId", p.virtualPackageId)
-          put("packageName", p.packageName)
-          put("label", p.label)
-          put("versionCode", p.versionCode)
-          put("versionName", p.versionName)
-          put("minSdk", p.minSdk)
-          put("targetSdk", p.targetSdk)
-          put("applicationClassName", p.applicationClassName.orEmpty())
-          put("appComponentFactoryClassName", p.appComponentFactoryClassName.orEmpty())
-          put("launchActivityClassName", p.launchActivityClassName.orEmpty())
-          put("declaredActivities", JSONArray(p.declaredActivities))
-          put("signerDigests", JSONArray(p.signerDigests))
-          put("supportedAbisInApk", JSONArray(p.supportedAbisInApk))
-          put("apkSha256", p.apkSha256)
-          put("apkSizeBytes", p.apkSizeBytes)
-          put("baseApkPath", p.baseApkPath)
-          put("splitNames", JSONArray(p.splitNames))
-          put("splitApkPaths", JSONArray(p.splitApkPaths))
-          put("requestedPermissions", JSONArray(p.requestedPermissions))
-          put("compatibilityNotes", JSONArray(p.compatibilityNotes))
-          put("importedAtMillis", p.importedAtMillis)
-          put("updatedAtMillis", p.updatedAtMillis)
-        }
-      )
-    }
-    storageManager.writeAtomicText(packagesFile, arr.toString(2))
+    storageManager.writeAtomicText(packagesFile, packageListAdapter.toJson(list))
   }
 
   private fun readInstancesLocked(): List<VirtualInstanceRecord> {
     if (!instancesFile.exists()) return emptyList()
     return runCatching {
-      val arr = JSONArray(instancesFile.readText(Charsets.UTF_8))
-      buildList {
-        for (i in 0 until arr.length()) {
-          val o = arr.getJSONObject(i)
-          add(
-            VirtualInstanceRecord(
-              instanceId = o.getString("instanceId"),
-              virtualPackageId = o.getString("virtualPackageId"),
-              displayName = o.getString("displayName"),
-              createdAtMillis = o.getLong("createdAtMillis"),
-              lastLaunchedAtMillis =
-                if (o.isNull("lastLaunchedAtMillis")) null else o.getLong("lastLaunchedAtMillis"),
-              status =
-                runCatching { InstanceStatus.valueOf(o.getString("status")) }
-                  .getOrDefault(InstanceStatus.STOPPED),
-              lastError = o.optString("lastError").takeIf { it.isNotBlank() },
-            )
-          )
-        }
-      }
+      instanceListAdapter.fromJson(instancesFile.readText(Charsets.UTF_8)) ?: emptyList()
     }.getOrDefault(emptyList())
   }
 
   private fun saveInstancesLocked(list: List<VirtualInstanceRecord>) {
-    val arr = JSONArray()
-    list.forEach { inst ->
-      arr.put(
-        JSONObject().apply {
-          put("instanceId", inst.instanceId)
-          put("virtualPackageId", inst.virtualPackageId)
-          put("displayName", inst.displayName)
-          put("createdAtMillis", inst.createdAtMillis)
-          put("lastLaunchedAtMillis", inst.lastLaunchedAtMillis ?: JSONObject.NULL)
-          put("status", inst.status.name)
-          put("lastError", inst.lastError.orEmpty())
-        }
-      )
-    }
-    storageManager.writeAtomicText(instancesFile, arr.toString(2))
-  }
-
-  private fun JSONArray?.toStringList(): List<String> {
-    if (this == null) return emptyList()
-    return buildList {
-      for (i in 0 until length()) {
-        add(getString(i))
-      }
-    }
+    storageManager.writeAtomicText(instancesFile, instanceListAdapter.toJson(list))
   }
 }

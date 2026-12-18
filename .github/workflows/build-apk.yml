@@ -32,6 +32,7 @@ jobs:
           --tests "com.example.Stage1CoreUnitTest"
           --tests "com.example.Stage2RuntimeUnitTest"
           --tests "com.example.Stage3ImporterUnitTest"
+          --tests "com.example.Stage4To13UnitTest"
 
       - name: Build Release APK signed with GitHub Secrets keystore
         env:

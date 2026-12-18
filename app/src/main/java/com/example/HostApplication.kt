@@ -3,11 +3,15 @@ package com.example
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import com.example.compat.PermissionBroker
+import com.example.compat.VirtualPackageManagerFacade
 import com.example.diagnostics.LogLevel
 import com.example.diagnostics.RuntimeLogStore
 import com.example.registry.VirtualRegistryRepository
+import com.example.runtime.PerformanceManager
 import com.example.runtime.VirtualActivityAdapter
 import com.example.runtime.VirtualRuntimeManager
+import com.example.storage.BackupRestoreManager
 import com.example.storage.VirtualStorageManager
 
 class HostApplication : Application() {
@@ -18,12 +22,36 @@ class HostApplication : Application() {
   lateinit var registryRepository: VirtualRegistryRepository
     private set
 
+  lateinit var permissionBroker: PermissionBroker
+    private set
+
+  lateinit var packageManagerFacade: VirtualPackageManagerFacade
+    private set
+
+  lateinit var performanceManager: PerformanceManager
+    private set
+
+  lateinit var backupRestoreManager: BackupRestoreManager
+    private set
+
   override fun onCreate() {
     super.onCreate()
     RuntimeLogStore.init(this)
     storageManager = VirtualStorageManager(this)
     registryRepository = VirtualRegistryRepository(storageManager)
-    VirtualRuntimeManager.initialize(this, storageManager, registryRepository)
+    permissionBroker = PermissionBroker(storageManager)
+    packageManagerFacade = VirtualPackageManagerFacade(this, registryRepository, permissionBroker)
+    performanceManager = PerformanceManager(storageManager)
+    backupRestoreManager = BackupRestoreManager(storageManager)
+
+    VirtualRuntimeManager.initialize(
+      context = this,
+      storage = storageManager,
+      registry = registryRepository,
+      permissions = permissionBroker,
+      pmFacade = packageManagerFacade,
+      perfManager = performanceManager,
+    )
 
     registerActivityLifecycleCallbacks(
       object : ActivityLifecycleCallbacks {
@@ -68,7 +96,7 @@ class HostApplication : Application() {
       level = LogLevel.INFO,
       component = "HostApplication",
       event = "HOST_INITIALIZED",
-      detail = "pkg=$packageName",
+      detail = "pkg=$packageName mode=${performanceManager.currentMode.name}",
     )
   }
 

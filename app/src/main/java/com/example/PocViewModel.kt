@@ -5,6 +5,13 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.compat.CompatibilityMatrixRow
+import com.example.compat.GmsProbeResult
+import com.example.compat.HardwareFeatureProbe
+import com.example.compat.NetworkProbeResult
+import com.example.compat.PermissionAuditRow
+import com.example.compat.PlatformProbes
+import com.example.compat.VirtualNotificationBroker
 import com.example.diagnostics.DeviceProfile
 import com.example.diagnostics.DeviceProfileReader
 import com.example.diagnostics.LogLevel
@@ -15,9 +22,12 @@ import com.example.registry.ImportPreview
 import com.example.registry.ImportProgress
 import com.example.registry.InstalledAppCandidate
 import com.example.registry.InstalledAppScanner
+import com.example.registry.InstanceStorageBreakdown
 import com.example.registry.VirtualInstanceRecord
 import com.example.registry.VirtualPackageRecord
 import com.example.runtime.CrashRecord
+import com.example.runtime.PerformanceMode
+import com.example.runtime.RuntimeResourceTelemetry
 import com.example.runtime.SessionSnapshot
 import com.example.runtime.VirtualRuntimeManager
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +44,9 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
   private val hostApp = application as HostApplication
   private val storageManager = hostApp.storageManager
   private val registryRepository = hostApp.registryRepository
+  private val permissionBroker = hostApp.permissionBroker
+  private val performanceManager = hostApp.performanceManager
+  private val backupRestoreManager = hostApp.backupRestoreManager
   private val apkInspector = ApkInspector(application, storageManager)
 
   val packages: StateFlow<List<VirtualPackageRecord>> =
@@ -43,7 +56,6 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
     registryRepository.instances.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
   val logs: StateFlow<List<RuntimeLogEntry>> = RuntimeLogStore.entries
-
   val sessionSnapshots: StateFlow<List<SessionSnapshot>> = VirtualRuntimeManager.sessionSnapshots
 
   private val _deviceProfile = MutableStateFlow(DeviceProfileReader.read(application))
@@ -67,17 +79,92 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
   private val _showInstalledScanner = MutableStateFlow(false)
   val showInstalledScanner: StateFlow<Boolean> = _showInstalledScanner.asStateFlow()
 
+  private val _performanceMode = MutableStateFlow(performanceManager.currentMode)
+  val performanceMode: StateFlow<PerformanceMode> = _performanceMode.asStateFlow()
+
+  private val _telemetry =
+    MutableStateFlow(performanceManager.readTelemetry(application, VirtualRuntimeManager.activeSessionCount()))
+  val telemetry: StateFlow<RuntimeResourceTelemetry> = _telemetry.asStateFlow()
+
+  private val _networkProbe = MutableStateFlow(PlatformProbes.probeNetwork(application))
+  val networkProbe: StateFlow<NetworkProbeResult> = _networkProbe.asStateFlow()
+
+  private val _hardwareProbes = MutableStateFlow(PlatformProbes.probeHardwareCapabilities(application))
+  val hardwareProbes: StateFlow<List<HardwareFeatureProbe>> = _hardwareProbes.asStateFlow()
+
+  private val _gmsProbe = MutableStateFlow(PlatformProbes.probeGms(application))
+  val gmsProbe: StateFlow<GmsProbeResult> = _gmsProbe.asStateFlow()
+
+  private val _ignoringBatteryOpt =
+    MutableStateFlow(PlatformProbes.isIgnoringBatteryOptimizations(application))
+  val ignoringBatteryOpt: StateFlow<Boolean> = _ignoringBatteryOpt.asStateFlow()
+
+  val compatibilityMatrix: List<CompatibilityMatrixRow> = PlatformProbes.buildCompatibilityMatrix()
+
+  private val _selectedInstanceForPolicy = MutableStateFlow<String?>(null)
+  val selectedInstanceForPolicy: StateFlow<String?> = _selectedInstanceForPolicy.asStateFlow()
+
+  private val _permissionAudit = MutableStateFlow<List<PermissionAuditRow>>(emptyList())
+  val permissionAudit: StateFlow<List<PermissionAuditRow>> = _permissionAudit.asStateFlow()
+
+  private val _hasPostNotificationPerm =
+    MutableStateFlow(VirtualNotificationBroker.hasNotificationPermission(application))
+  val hasPostNotificationPerm: StateFlow<Boolean> = _hasPostNotificationPerm.asStateFlow()
+
   init {
     refreshEnvironment()
   }
 
   fun refreshEnvironment() {
     _deviceProfile.value = DeviceProfileReader.read(hostApp)
-    val map =
+    _osInstalledByPackage.value =
       packages.value.associate { pkg ->
         pkg.packageName to DeviceProfileReader.isPackageInstalledInOs(hostApp, pkg.packageName)
       }
-    _osInstalledByPackage.value = map
+    _telemetry.value =
+      performanceManager.readTelemetry(hostApp, VirtualRuntimeManager.activeSessionCount())
+    _networkProbe.value = PlatformProbes.probeNetwork(hostApp)
+    _hardwareProbes.value = PlatformProbes.probeHardwareCapabilities(hostApp)
+    _gmsProbe.value = PlatformProbes.probeGms(hostApp)
+    _ignoringBatteryOpt.value = PlatformProbes.isIgnoringBatteryOptimizations(hostApp)
+    _hasPostNotificationPerm.value = VirtualNotificationBroker.hasNotificationPermission(hostApp)
+    if (_selectedInstanceForPolicy.value == null) {
+      _selectedInstanceForPolicy.value = instances.value.firstOrNull()?.instanceId
+    }
+    refreshPermissionAudit()
+  }
+
+  fun selectPolicyInstance(instanceId: String?) {
+    _selectedInstanceForPolicy.value = instanceId
+    refreshPermissionAudit()
+  }
+
+  fun refreshPermissionAudit() {
+    val selectedId = _selectedInstanceForPolicy.value
+    val selectedInst = instances.value.firstOrNull { it.instanceId == selectedId }
+    val guestPerms =
+      selectedInst
+        ?.let { registryRepository.findPackage(it.virtualPackageId)?.requestedPermissions }
+        ?: packages.value.flatMap { it.requestedPermissions }
+    _permissionAudit.value = permissionBroker.auditPermissions(hostApp, selectedId, guestPerms)
+  }
+
+  fun toggleInstancePermissionPolicy(instanceId: String, permission: String, allowed: Boolean) {
+    permissionBroker.setInstancePermissionPolicy(instanceId, permission, allowed)
+    RuntimeLogStore.log(
+      level = LogLevel.INFO,
+      instanceId = instanceId,
+      component = "PermissionBroker",
+      event = "POLICY_UPDATED",
+      detail = "$permission allowed=$allowed",
+    )
+    refreshPermissionAudit()
+  }
+
+  fun setPerformanceMode(mode: PerformanceMode) {
+    performanceManager.setPerformanceMode(mode)
+    _performanceMode.value = mode
+    _statusBanner.value = "Performance mode set to ${mode.title}"
   }
 
   fun inspectApksFromSaf(uris: List<Uri>) {
@@ -94,9 +181,7 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
         }
       _importProgress.value = null
       result
-        .onSuccess { preview ->
-          _pendingPreview.value = preview
-        }
+        .onSuccess { preview -> _pendingPreview.value = preview }
         .onFailure { err ->
           RuntimeLogStore.log(
             level = LogLevel.ERROR,
@@ -148,13 +233,6 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
       result
         .onSuccess { preview -> _pendingPreview.value = preview }
         .onFailure { err ->
-          RuntimeLogStore.log(
-            level = LogLevel.ERROR,
-            component = "InstalledAppScanner",
-            event = "INSTALLED_APK_STAGE_FAILED",
-            detail = err.message ?: "Failed to stage installed APK",
-            throwable = err,
-          )
           _statusBanner.value = "Cannot read installed APK (${err.message}). Use SAF Import."
         }
     }
@@ -167,7 +245,6 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
       _importProgress.value = ImportProgress("Committing virtual package...", 0.85f)
       val result =
         withContext(Dispatchers.IO) {
-          // Stop any running instances of this package before updating its APK files
           instances.value
             .filter { it.virtualPackageId == preview.virtualPackageId }
             .forEach { VirtualRuntimeManager.stopInstance(it.instanceId) }
@@ -182,17 +259,7 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
           _statusBanner.value =
             "Registered ${pkg.label} v${pkg.versionName} (${pkg.splitNames.size} splits)"
         }
-        .onFailure { err ->
-          RuntimeLogStore.log(
-            level = LogLevel.ERROR,
-            packageId = preview.virtualPackageId,
-            component = "ApkInspector",
-            event = "APK_COMMIT_FAILED",
-            detail = err.message ?: "Commit failed",
-            throwable = err,
-          )
-          _statusBanner.value = "Import commit failed: ${err.message}"
-        }
+        .onFailure { err -> _statusBanner.value = "Import commit failed: ${err.message}" }
     }
   }
 
@@ -206,17 +273,10 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
     registryRepository
       .deletePackageIfUnused(virtualPackageId)
       .onSuccess {
-        RuntimeLogStore.log(
-          level = LogLevel.INFO,
-          packageId = virtualPackageId,
-          component = "VirtualRegistry",
-          event = "VIRTUAL_PACKAGE_DELETED",
-        )
-        _statusBanner.value = "Removed unused virtual package $virtualPackageId"
+        _statusBanner.value = "Removed unused virtual package"
+        refreshEnvironment()
       }
-      .onFailure { err ->
-        _statusBanner.value = err.message ?: "Package still in use by instances"
-      }
+      .onFailure { err -> _statusBanner.value = err.message ?: "Package still in use" }
   }
 
   fun exportBuiltInFixtureApk(destinationUri: Uri) {
@@ -234,16 +294,7 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
         }
       _importProgress.value = null
       res
-        .onSuccess {
-          RuntimeLogStore.log(
-            level = LogLevel.INFO,
-            component = "FixtureExporter",
-            event = "FIXTURE_APK_EXPORTED_SAF",
-            detail = "Saved guest_fixture_poc.apk to SAF destination",
-          )
-          _statusBanner.value =
-            "Saved guest_fixture_poc.apk. Now tap Import APK / Splits (SAF) to import it."
-        }
+        .onSuccess { _statusBanner.value = "Saved guest_fixture_poc.apk. Now tap Import APK (SAF)." }
         .onFailure { err -> _statusBanner.value = "Export fixture failed: ${err.message}" }
     }
   }
@@ -258,7 +309,43 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
       event = "EMPTY_INSTANCE_CREATED",
       detail = "displayName=${inst.displayName}",
     )
-    _statusBanner.value = "Created ${inst.displayName} (${inst.instanceId})"
+    refreshEnvironment()
+    _statusBanner.value = "Created empty ${inst.displayName} (${inst.instanceId})"
+  }
+
+  fun duplicateInstanceWithData(source: VirtualInstanceRecord) {
+    viewModelScope.launch {
+      _importProgress.value = ImportProgress("Copying instance data...", 0.5f)
+      val res =
+        withContext(Dispatchers.IO) {
+          VirtualRuntimeManager.stopInstance(source.instanceId)
+          registryRepository.duplicateWithData(source.instanceId)
+        }
+      _importProgress.value = null
+      res
+        .onSuccess { copy ->
+          RuntimeLogStore.log(
+            level = LogLevel.INFO,
+            packageId = copy.virtualPackageId,
+            instanceId = copy.instanceId,
+            component = "VirtualRegistry",
+            event = "INSTANCE_DUPLICATED_WITH_DATA",
+            detail = "source=${source.instanceId}",
+          )
+          refreshEnvironment()
+          _statusBanner.value = "Duplicated with data -> ${copy.displayName}"
+        }
+        .onFailure { err -> _statusBanner.value = "Duplicate failed: ${err.message}" }
+    }
+  }
+
+  fun renameInstance(instanceId: String, newName: String) {
+    registryRepository.renameInstance(instanceId, newName)
+    _statusBanner.value = "Renamed instance"
+  }
+
+  fun updateBadgeColor(instanceId: String, colorIndex: Int) {
+    registryRepository.updateInstanceBadgeColor(instanceId, colorIndex)
   }
 
   fun launchInstance(
@@ -268,13 +355,18 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
   ) {
     VirtualRuntimeManager.launchInstance(launcherContext, pkg, instance)
       .onSuccess { session ->
+        refreshEnvironment()
         _statusBanner.value = "Launched ${instance.displayName} (${session.sessionId})"
       }
-      .onFailure { err -> _statusBanner.value = "Launch failed: ${err.message}" }
+      .onFailure { err ->
+        refreshEnvironment()
+        _statusBanner.value = "Launch failed: ${err.message}"
+      }
   }
 
   fun stopInstance(instanceId: String) {
     VirtualRuntimeManager.stopInstance(instanceId)
+    refreshEnvironment()
     _statusBanner.value = "Stopped instance $instanceId"
   }
 
@@ -285,13 +377,32 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
   ) {
     VirtualRuntimeManager.restartInstance(launcherContext, pkg, instance)
       .onSuccess { session ->
+        refreshEnvironment()
         _statusBanner.value = "Restarted ${instance.displayName} (${session.sessionId})"
       }
-      .onFailure { err -> _statusBanner.value = "Restart failed: ${err.message}" }
+      .onFailure { err ->
+        refreshEnvironment()
+        _statusBanner.value = "Restart failed: ${err.message}"
+      }
   }
 
   fun readLastCrash(instanceId: String): CrashRecord? =
     VirtualRuntimeManager.readPersistedCrash(instanceId)
+
+  fun instanceStorageBreakdown(instanceId: String): InstanceStorageBreakdown =
+    storageManager.calculateStorageBreakdown(instanceId)
+
+  fun clearInstanceCache(instanceId: String) {
+    storageManager.clearInstanceCache(instanceId)
+    RuntimeLogStore.log(
+      level = LogLevel.INFO,
+      instanceId = instanceId,
+      component = "VirtualStorage",
+      event = "INSTANCE_CACHE_CLEARED",
+    )
+    refreshEnvironment()
+    _statusBanner.value = "Cleared cache for $instanceId"
+  }
 
   fun clearInstanceData(instanceId: String) {
     VirtualRuntimeManager.stopInstance(instanceId)
@@ -302,23 +413,96 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
       component = "VirtualStorage",
       event = "INSTANCE_DATA_CLEARED",
     )
-    _statusBanner.value = "Cleared data for $instanceId"
+    refreshEnvironment()
+    _statusBanner.value = "Cleared persistent data for $instanceId"
   }
 
   fun deleteInstance(instanceId: String) {
     VirtualRuntimeManager.stopInstance(instanceId)
+    VirtualNotificationBroker.cancelInstanceNotifications(hostApp, instanceId)
     registryRepository.deleteInstance(instanceId)
-    RuntimeLogStore.log(
-      level = LogLevel.INFO,
-      instanceId = instanceId,
-      component = "VirtualRegistry",
-      event = "INSTANCE_DELETED",
-    )
+    if (_selectedInstanceForPolicy.value == instanceId) {
+      _selectedInstanceForPolicy.value = instances.value.firstOrNull { it.instanceId != instanceId }?.instanceId
+    }
+    refreshEnvironment()
     _statusBanner.value = "Deleted instance $instanceId"
   }
 
-  fun instanceStorageKb(instanceId: String): Long =
-    storageManager.calculateInstanceBytes(instanceId) / 1024L
+  fun backupInstance(
+    instance: VirtualInstanceRecord,
+    includesApk: Boolean,
+    destinationUri: Uri,
+  ) {
+    val pkg = registryRepository.findPackage(instance.virtualPackageId) ?: return
+    viewModelScope.launch {
+      _importProgress.value = ImportProgress("Creating verified backup ZIP...", 0.4f)
+      val res =
+        withContext(Dispatchers.IO) {
+          VirtualRuntimeManager.stopInstance(instance.instanceId)
+          runCatching {
+            hostApp.contentResolver.openOutputStream(destinationUri)?.use { out ->
+              backupRestoreManager.createInstanceBackup(pkg, instance, includesApk, out).getOrThrow()
+            } ?: error("Cannot open destination backup stream")
+          }
+        }
+      _importProgress.value = null
+      res
+        .onSuccess { manifest ->
+          _statusBanner.value =
+            "Backup created: ${manifest.entries.size} files (APK included=${manifest.includesApk})"
+        }
+        .onFailure { err -> _statusBanner.value = "Backup failed: ${err.message}" }
+    }
+  }
+
+  fun restoreInstance(
+    targetInstance: VirtualInstanceRecord,
+    sourceUri: Uri,
+  ) {
+    val pkg = registryRepository.findPackage(targetInstance.virtualPackageId) ?: return
+    viewModelScope.launch {
+      _importProgress.value = ImportProgress("Verifying & restoring backup ZIP...", 0.5f)
+      val res =
+        withContext(Dispatchers.IO) {
+          VirtualRuntimeManager.stopInstance(targetInstance.instanceId)
+          runCatching {
+            hostApp.contentResolver.openInputStream(sourceUri)?.use { input ->
+              backupRestoreManager
+                .restoreInstanceBackup(pkg, targetInstance, input, hostApp.cacheDir)
+                .getOrThrow()
+            } ?: error("Cannot open backup ZIP stream")
+          }
+        }
+      _importProgress.value = null
+      refreshEnvironment()
+      res
+        .onSuccess { summary ->
+          val warnSuffix = if (summary.warnings.isNotEmpty()) " (${summary.warnings.first()})" else ""
+          _statusBanner.value =
+            "Restored ${summary.filesRestored} file(s) into ${targetInstance.displayName}$warnSuffix"
+        }
+        .onFailure { err -> _statusBanner.value = "Restore rejected: ${err.message}" }
+    }
+  }
+
+  fun sendTestInstanceNotification(instance: VirtualInstanceRecord) {
+    VirtualNotificationBroker.postInstanceNotification(
+      context = hostApp,
+      packageId = instance.virtualPackageId,
+      instanceId = instance.instanceId,
+      instanceName = instance.displayName,
+      title = "Host-Mediated Alert",
+      body = "Channel=${VirtualNotificationBroker.channelIdForInstance(instance.instanceId)}",
+    )
+      .onSuccess { notifId ->
+        refreshEnvironment()
+        _statusBanner.value = "Posted Host-mediated notification #$notifId for ${instance.displayName}"
+      }
+      .onFailure { err ->
+        refreshEnvironment()
+        _statusBanner.value = err.message ?: "Notification blocked"
+      }
+  }
 
   fun exportDiagnosticsZip(uri: Uri) {
     viewModelScope.launch {
@@ -331,7 +515,7 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
           }
         }
       res
-        .onSuccess { _statusBanner.value = "Exported diagnostics ZIP" }
+        .onSuccess { _statusBanner.value = "Exported diagnostics ZIP (excludes Guest private data)" }
         .onFailure { _statusBanner.value = "Export failed: ${it.message}" }
     }
   }

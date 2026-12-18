@@ -1,6 +1,7 @@
 package com.example.storage
 
 import android.content.Context
+import com.example.registry.InstanceStorageBreakdown
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -17,14 +18,18 @@ data class InstanceStoragePaths(
   val configDir: File,
 )
 
-class VirtualStorageManager(context: Context) {
-  private val virtualRoot = File(context.filesDir, "virtual").apply { mkdirs() }
+class VirtualStorageManager(rootFilesDir: File) {
+  constructor(context: Context) : this(context.filesDir)
+
+  private val virtualRoot = File(rootFilesDir, "virtual").apply { mkdirs() }
   private val guestsRoot = File(virtualRoot, "guests").apply { mkdirs() }
   private val instancesRoot = File(virtualRoot, "instances").apply { mkdirs() }
   private val registryRoot = File(virtualRoot, "registry").apply { mkdirs() }
   private val prefsCache = ConcurrentHashMap<String, VirtualSharedPreferences>()
 
   fun registryDir(): File = registryRoot
+
+  fun guestsDir(): File = guestsRoot
 
   fun guestApkDir(virtualPackageId: String): File =
     resolveChildSafe(guestsRoot, "${sanitizeSegment(virtualPackageId)}/apk").apply { mkdirs() }
@@ -79,6 +84,14 @@ class VirtualStorageManager(context: Context) {
     return resolveChildSafe(baseDir, clean)
   }
 
+  fun clearInstanceCache(instanceId: String) {
+    val paths = instancePaths(instanceId)
+    listOf(paths.cacheDir, paths.codeCacheDir).forEach { dir ->
+      dir.deleteRecursively()
+      dir.mkdirs()
+    }
+  }
+
   fun clearInstanceData(instanceId: String) {
     val paths = instancePaths(instanceId)
     val prefix = paths.sharedPrefsDir.canonicalPath
@@ -97,6 +110,49 @@ class VirtualStorageManager(context: Context) {
     }
   }
 
+  fun duplicateInstanceData(sourceInstanceId: String, targetInstanceId: String) {
+    val src = instancePaths(sourceInstanceId)
+    val dst = instancePaths(targetInstanceId)
+    val subDirs = listOf("data", "files", "shared_prefs", "databases", "no_backup", "config")
+    val stagedTmp = File(dst.rootDir.parentFile, "${dst.rootDir.name}_dup_tmp").apply {
+      deleteRecursively()
+      mkdirs()
+    }
+    try {
+      for (sub in subDirs) {
+        val srcDir = resolveChildSafe(src.rootDir, sub)
+        val tmpSub = resolveChildSafe(stagedTmp, sub).apply { mkdirs() }
+        if (srcDir.exists()) {
+          srcDir.walkTopDown().forEach { entry ->
+            val rel = entry.relativeTo(srcDir).path
+            if (rel.isEmpty() || rel == "last_crash.json") return@forEach
+            val destFile = resolveChildSafe(tmpSub, rel)
+            if (entry.isDirectory) {
+              destFile.mkdirs()
+            } else {
+              destFile.parentFile?.mkdirs()
+              entry.copyTo(destFile, overwrite = true)
+            }
+          }
+        }
+      }
+      // Move staged subdirs cleanly into destination instance
+      for (sub in subDirs) {
+        val targetSub = resolveChildSafe(dst.rootDir, sub)
+        val tmpSub = resolveChildSafe(stagedTmp, sub)
+        targetSub.deleteRecursively()
+        if (!tmpSub.renameTo(targetSub)) {
+          tmpSub.copyRecursively(targetSub, overwrite = true)
+        }
+      }
+      // Ensure cache dirs exist fresh
+      dst.cacheDir.mkdirs()
+      dst.codeCacheDir.mkdirs()
+    } finally {
+      stagedTmp.deleteRecursively()
+    }
+  }
+
   fun deleteInstanceStorage(instanceId: String) {
     val paths = instancePaths(instanceId)
     val prefix = paths.sharedPrefsDir.canonicalPath
@@ -104,10 +160,27 @@ class VirtualStorageManager(context: Context) {
     paths.rootDir.deleteRecursively()
   }
 
-  fun calculateInstanceBytes(instanceId: String): Long {
-    val root = resolveChildSafe(instancesRoot, sanitizeSegment(instanceId))
-    if (!root.exists()) return 0L
-    return root.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+  fun calculateStorageBreakdown(instanceId: String): InstanceStorageBreakdown {
+    val paths = instancePaths(instanceId)
+    val filesBytes = dirBytes(paths.filesDir)
+    val prefsBytes = dirBytes(paths.sharedPrefsDir)
+    val dbBytes = dirBytes(paths.databasesDir)
+    val cacheBytes = dirBytes(paths.cacheDir) + dirBytes(paths.codeCacheDir)
+    val otherBytes = dirBytes(paths.dataDir) + dirBytes(paths.noBackupDir) + dirBytes(paths.configDir)
+    return InstanceStorageBreakdown(
+      filesBytes = filesBytes,
+      sharedPrefsBytes = prefsBytes,
+      databasesBytes = dbBytes,
+      cacheBytes = cacheBytes,
+      otherBytes = otherBytes,
+    )
+  }
+
+  fun calculateInstanceBytes(instanceId: String): Long = calculateStorageBreakdown(instanceId).totalBytes
+
+  private fun dirBytes(dir: File): Long {
+    if (!dir.exists()) return 0L
+    return dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
   }
 
   fun writeAtomicText(target: File, content: String) {

@@ -10,8 +10,8 @@ import com.example.diagnostics.LogLevel
 import com.example.diagnostics.RuntimeLogStore
 
 /**
- * Isolated Instrumentation adapter intercepting Guest Activity.startActivity calls and rewriting
- * internal Guest targets into Host StubActivity launches without modifying Guest bytecode.
+ * Isolated Instrumentation adapter intercepting Guest Activity.startActivity and startActivityForResult
+ * calls and rewriting internal Guest targets into Host StubActivity launches without modifying Guest bytecode.
  */
 class VirtualInstrumentation(
   private val baseInstrumentation: Instrumentation?,
@@ -28,7 +28,7 @@ class VirtualInstrumentation(
     requestCode: Int,
     options: Bundle?,
   ): ActivityResult? {
-    val rewritten = VirtualRuntimeManager.rewriteGuestIntentIfNeeded(session, intent, who)
+    val rewritten = VirtualRuntimeManager.rewriteGuestIntentIfNeeded(session, intent, who, requestCode)
     val base = baseInstrumentation
     if (base != null) {
       val method =

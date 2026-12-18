@@ -129,6 +129,10 @@ class ApkInspector(
       appComponentFactoryClassName = base.appComponentFactoryClassName,
       launchActivityClassName = base.launchActivityClassName,
       declaredActivities = base.declaredActivities,
+      activityLaunchModes = base.activityLaunchModes,
+      declaredServices = base.declaredServices,
+      declaredReceivers = base.declaredReceivers,
+      declaredProviders = base.declaredProviders,
       signerDigests = base.signerDigests,
       combinedAbis = evaluation.combinedAbis,
       requestedPermissions = base.requestedPermissions,
@@ -216,6 +220,10 @@ class ApkInspector(
         appComponentFactoryClassName = preview.appComponentFactoryClassName,
         launchActivityClassName = preview.launchActivityClassName,
         declaredActivities = preview.declaredActivities,
+        activityLaunchModes = preview.activityLaunchModes,
+        declaredServices = preview.declaredServices,
+        declaredReceivers = preview.declaredReceivers,
+        declaredProviders = preview.declaredProviders,
         signerDigests = preview.signerDigests,
         supportedAbisInApk = preview.combinedAbis,
         apkSha256 = preview.baseApkSha256,
@@ -316,7 +324,53 @@ class ApkInspector(
     val activities =
       pkgInfo?.activities?.mapNotNull {
         AxmlManifestParser.resolveClassName(packageName, it.name)
-      } ?: emptyList()
+      }?.ifEmpty { axml.activityLaunchModes.keys.toList() }
+        ?: axml.activityLaunchModes.keys.toList()
+
+    val launchModes =
+      buildMap {
+        putAll(axml.activityLaunchModes)
+        pkgInfo?.activities?.forEach { info ->
+          AxmlManifestParser.resolveClassName(packageName, info.name)?.let { cls ->
+            put(cls, info.launchMode)
+          }
+        }
+      }
+
+    val services =
+      pkgInfo?.services?.mapNotNull { info ->
+        AxmlManifestParser.resolveClassName(packageName, info.name)?.let { cls ->
+          VirtualServiceEntry(
+            className = cls,
+            exported = info.exported,
+            foregroundServiceType = null,
+          )
+        }
+      }?.ifEmpty { axml.declaredServices }
+        ?: axml.declaredServices
+
+    val receivers =
+      axml.declaredReceivers.ifEmpty {
+        pkgInfo?.receivers?.mapNotNull { info ->
+          AxmlManifestParser.resolveClassName(packageName, info.name)?.let { cls ->
+            VirtualReceiverEntry(className = cls, exported = info.exported)
+          }
+        } ?: emptyList()
+      }
+
+    val providers =
+      pkgInfo?.providers?.mapNotNull { info ->
+        AxmlManifestParser.resolveClassName(packageName, info.name)?.let { cls ->
+          val auths =
+            info.authority
+              ?.split(';')
+              ?.map { it.trim() }
+              ?.filter { it.isNotEmpty() }
+              ?: emptyList()
+          VirtualProviderEntry(className = cls, authorities = auths, exported = info.exported)
+        }
+      }?.ifEmpty { axml.declaredProviders }
+        ?: axml.declaredProviders
 
     val launcher = axml.launchActivityClassName ?: activities.firstOrNull()
     val appClass = AxmlManifestParser.resolveClassName(packageName, appInfo?.className) ?: axml.applicationClassName
@@ -334,6 +388,10 @@ class ApkInspector(
       appComponentFactoryClassName = axml.appComponentFactoryClassName,
       launchActivityClassName = launcher,
       declaredActivities = activities,
+      activityLaunchModes = launchModes,
+      declaredServices = services,
+      declaredReceivers = receivers,
+      declaredProviders = providers,
       signerDigests = signerDigests,
       abis = if (abis.isEmpty()) listOf("noarch (pure DEX)") else abis.toList(),
       splitName = axml.splitName,
@@ -358,6 +416,9 @@ class ApkInspector(
   private fun readPackageArchiveInfo(apkFile: File): PackageInfo? {
     val flags =
       PackageManager.GET_ACTIVITIES or
+        PackageManager.GET_SERVICES or
+        PackageManager.GET_RECEIVERS or
+        PackageManager.GET_PROVIDERS or
         PackageManager.GET_META_DATA or
         PackageManager.GET_SIGNING_CERTIFICATES
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

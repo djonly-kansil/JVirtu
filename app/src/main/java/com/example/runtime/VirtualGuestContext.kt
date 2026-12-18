@@ -1,16 +1,23 @@
 package com.example.runtime
 
+import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.ServiceConnection
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.content.res.AssetManager
 import android.content.res.Resources
 import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.view.LayoutInflater
+import com.example.compat.VirtualPackageManagerFacade
 import com.example.storage.VirtualStorageManager
 import java.io.File
 import java.io.FileInputStream
@@ -18,7 +25,7 @@ import java.io.FileOutputStream
 
 /**
  * ContextWrapper isolating Guest package identity (at Context level), Resources, ClassLoader,
- * filesDir, cacheDir, SharedPreferences, LayoutInflater, and SQLite databases into the instance directory.
+ * filesDir, cacheDir, SharedPreferences, SQLite databases, Services, Receivers, and Providers.
  */
 class VirtualGuestContext(
   base: Context,
@@ -27,6 +34,9 @@ class VirtualGuestContext(
 ) : ContextWrapper(base) {
 
   private var layoutInflater: LayoutInflater? = null
+
+  fun virtualPackageManager(): VirtualPackageManagerFacade =
+    VirtualRuntimeManager.packageManagerFacade
 
   override fun getPackageName(): String = session.packageRecord.packageName
 
@@ -133,5 +143,78 @@ class VirtualGuestContext(
   override fun startActivity(intent: Intent, options: Bundle?) {
     val rewritten = VirtualRuntimeManager.rewriteGuestIntentIfNeeded(session, intent, baseContext)
     super.startActivity(rewritten, options)
+  }
+
+  override fun startService(service: Intent): ComponentName? {
+    val pkg = service.component?.packageName
+    if (pkg == null || pkg == session.packageRecord.packageName || pkg == baseContext.packageName) {
+      return VirtualServiceRouter.startService(session, this, service)
+    }
+    return super.startService(service)
+  }
+
+  override fun stopService(name: Intent): Boolean {
+    val pkg = name.component?.packageName
+    if (pkg == null || pkg == session.packageRecord.packageName || pkg == baseContext.packageName) {
+      return VirtualServiceRouter.stopService(session, name)
+    }
+    return super.stopService(name)
+  }
+
+  override fun bindService(service: Intent, conn: ServiceConnection, flags: Int): Boolean {
+    val pkg = service.component?.packageName
+    if (pkg == null || pkg == session.packageRecord.packageName || pkg == baseContext.packageName) {
+      return VirtualServiceRouter.bindService(session, this, service, conn)
+    }
+    return super.bindService(service, conn, flags)
+  }
+
+  override fun unbindService(conn: ServiceConnection) {
+    VirtualServiceRouter.unbindService(session, conn)
+  }
+
+  override fun registerReceiver(receiver: BroadcastReceiver?, filter: IntentFilter): Intent? =
+    VirtualBroadcastRouter.registerReceiver(session, receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+
+  override fun registerReceiver(
+    receiver: BroadcastReceiver?,
+    filter: IntentFilter,
+    flags: Int,
+  ): Intent? = VirtualBroadcastRouter.registerReceiver(session, receiver, filter, flags)
+
+  override fun registerReceiver(
+    receiver: BroadcastReceiver?,
+    filter: IntentFilter,
+    broadcastPermission: String?,
+    scheduler: Handler?,
+  ): Intent? =
+    VirtualBroadcastRouter.registerReceiver(session, receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+
+  override fun registerReceiver(
+    receiver: BroadcastReceiver?,
+    filter: IntentFilter,
+    broadcastPermission: String?,
+    scheduler: Handler?,
+    flags: Int,
+  ): Intent? = VirtualBroadcastRouter.registerReceiver(session, receiver, filter, flags)
+
+  override fun unregisterReceiver(receiver: BroadcastReceiver) {
+    VirtualBroadcastRouter.unregisterReceiver(session.instanceId, receiver)
+  }
+
+  override fun sendBroadcast(intent: Intent) {
+    val targetPkg = intent.`package` ?: intent.component?.packageName
+    if (targetPkg == null || targetPkg == session.packageRecord.packageName) {
+      VirtualBroadcastRouter.sendBroadcast(session, this, intent)
+    } else {
+      super.sendBroadcast(intent)
+    }
+  }
+
+  override fun checkPermission(permission: String, pid: Int, uid: Int): Int {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && VirtualRuntimeManager.isInitialized()) {
+      return VirtualRuntimeManager.packageManagerFacade.checkPermission(permission, session.instanceId)
+    }
+    return super.checkPermission(permission, pid, uid)
   }
 }

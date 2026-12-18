@@ -8,6 +8,8 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.res.Resources
 import android.os.Build
+import com.example.compat.PermissionBroker
+import com.example.compat.VirtualPackageManagerFacade
 import com.example.diagnostics.LogLevel
 import com.example.diagnostics.RuntimeLogStore
 import com.example.registry.InstanceStatus
@@ -30,6 +32,8 @@ data class PendingLaunchRecord(
   val launchToken: String,
   val session: GuestRuntimeSession,
   val targetActivityClassName: String,
+  val stubClassName: String,
+  val launchMode: Int,
   val guestIntent: Intent?,
 )
 
@@ -42,6 +46,8 @@ class GuestRuntimeSession(
   val guestResources: Resources,
   val guestApplicationInfo: ApplicationInfo,
   val resourceStrategy: String,
+  val selectedNativeAbi: String,
+  val extractedNativeCount: Int,
   val startedAtMillis: Long = System.currentTimeMillis(),
 ) {
   val instanceId: String
@@ -60,7 +66,7 @@ class GuestRuntimeSession(
     probes[probe.component] = probe
   }
 
-  fun snapshot(): SessionSnapshot {
+  fun snapshot(taskStack: List<String> = emptyList()): SessionSnapshot {
     val liveActivities =
       synchronized(activeActivities) {
         activeActivities.count { it.get()?.let { act -> !act.isDestroyed } == true }
@@ -72,7 +78,10 @@ class GuestRuntimeSession(
       state = state,
       startedAtMillis = startedAtMillis,
       resourceStrategy = resourceStrategy,
+      selectedNativeAbi = selectedNativeAbi,
+      extractedNativeCount = extractedNativeCount,
       activeActivityCount = liveActivities,
+      taskStack = taskStack,
       adapterProbes = probes.values.sortedBy { it.component },
       lastCrash = lastCrash,
     )
@@ -87,7 +96,14 @@ object VirtualRuntimeManager {
     private set
   lateinit var registryRepository: VirtualRegistryRepository
     private set
+  lateinit var permissionBroker: PermissionBroker
+    private set
+  lateinit var packageManagerFacade: VirtualPackageManagerFacade
+    private set
+  lateinit var performanceManager: PerformanceManager
+    private set
 
+  private val taskStackManager = TaskStackManager()
   private val activeSessions = ConcurrentHashMap<String, GuestRuntimeSession>()
   private val pendingLaunches = ConcurrentHashMap<String, PendingLaunchRecord>()
   private val boundActivities: MutableMap<Activity, PendingLaunchRecord> =
@@ -100,10 +116,16 @@ object VirtualRuntimeManager {
     context: Context,
     storage: VirtualStorageManager,
     registry: VirtualRegistryRepository,
+    permissions: PermissionBroker,
+    pmFacade: VirtualPackageManagerFacade,
+    perfManager: PerformanceManager,
   ) {
     appContext = context.applicationContext
     storageManager = storage
     registryRepository = registry
+    permissionBroker = permissions
+    packageManagerFacade = pmFacade
+    performanceManager = perfManager
     CrashBoundary.installUncaughtObserver(
       storageManager = storage,
       registryRepository = registry,
@@ -115,6 +137,8 @@ object VirtualRuntimeManager {
   fun isInitialized(): Boolean = ::appContext.isInitialized
 
   fun activeSession(instanceId: String): GuestRuntimeSession? = activeSessions[instanceId]
+
+  fun activeSessionCount(): Int = activeSessions.size
 
   fun readPersistedCrash(instanceId: String): CrashRecord? =
     CrashBoundary.readCrashRecord(storageManager, instanceId)
@@ -131,8 +155,30 @@ object VirtualRuntimeManager {
           ?: pkg.declaredActivities.firstOrNull()
           ?: error("No launchable Activity found in ${pkg.packageName}")
 
+      // Enforce PerformanceMode active session limit before launching
+      val evictIds =
+        performanceManager.determineEvictionsForLaunch(
+          targetInstanceId = instance.instanceId,
+          activeSessions = activeSessions.values.toList(),
+        )
+      evictIds.forEach { evictId ->
+        stopInstance(evictId)
+        if (performanceManager.currentMode.trimIdleCachesOnStop) {
+          storageManager.clearInstanceCache(evictId)
+        }
+        RuntimeLogStore.log(
+          level = LogLevel.INFO,
+          instanceId = evictId,
+          component = "PerformanceManager",
+          event = "IDLE_SESSION_EVICTED",
+          detail = "Evicted by ${performanceManager.currentMode.name} policy before launching ${instance.instanceId}",
+        )
+      }
+
       CrashBoundary.clearCrashRecord(storageManager, instance.instanceId)
       val session = activeSessions[instance.instanceId] ?: createSession(pkg, instance)
+      val launchMode = pkg.activityLaunchModes[targetActivity] ?: StubSlotSelector.LAUNCH_MODE_STANDARD
+      val stubClass = StubSlotSelector.selectStubClass(launchMode, instance.instanceId)
       val token = UUID.randomUUID().toString()
       val guestIntent = Intent().setClassName(pkg.packageName, targetActivity)
       pendingLaunches[token] =
@@ -140,11 +186,13 @@ object VirtualRuntimeManager {
           launchToken = token,
           session = session,
           targetActivityClassName = targetActivity,
+          stubClassName = stubClass.name,
+          launchMode = launchMode,
           guestIntent = guestIntent,
         )
 
       val stubIntent =
-        Intent(launcherContext, StubActivityStandard::class.java).apply {
+        Intent(launcherContext, stubClass).apply {
           putExtra(EXTRA_LAUNCH_TOKEN, token)
           if (launcherContext !is Activity) {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -164,7 +212,7 @@ object VirtualRuntimeManager {
         sessionId = session.sessionId,
         component = targetActivity,
         event = "LAUNCH_STUB_ACTIVITY",
-        detail = "token=$token resourceStrategy=${session.resourceStrategy}",
+        detail = "stub=${stubClass.simpleName} mode=$launchMode token=$token",
       )
       launcherContext.startActivity(stubIntent)
       publishSnapshots()
@@ -219,9 +267,16 @@ object VirtualRuntimeManager {
   ): GuestRuntimeSession {
     val sessionId = "sess_${UUID.randomUUID().toString().take(8)}"
     val storagePaths = storageManager.instancePaths(instance.instanceId)
-    val nativeLibDir = storageManager.guestNativeDir(pkg.virtualPackageId)
     val apkFile = File(pkg.baseApkPath)
     require(apkFile.exists()) { "Guest base.apk missing at ${pkg.baseApkPath}" }
+
+    val nativeExtraction =
+      NativeLibraryManager.prepareNativeLibraries(
+        pkg = pkg,
+        storageManager = storageManager,
+        sessionId = sessionId,
+        instanceId = instance.instanceId,
+      )
 
     val (guestClassLoader, classLoaderProbe) =
       GuestClassLoaderFactory.create(
@@ -229,18 +284,8 @@ object VirtualRuntimeManager {
         baseApkPath = apkFile.absolutePath,
         splitApkPaths = pkg.splitApkPaths,
         optimizedCodeCacheDir = storagePaths.codeCacheDir,
-        nativeLibraryDir = nativeLibDir,
+        nativeLibraryDir = nativeExtraction.extractedDir,
       )
-
-    RuntimeLogStore.log(
-      level = LogLevel.INFO,
-      packageId = pkg.virtualPackageId,
-      instanceId = instance.instanceId,
-      sessionId = sessionId,
-      component = "GuestClassLoaderFactory",
-      event = "CLASSLOADER_CREATED",
-      detail = classLoaderProbe.detail,
-    )
 
     val loadedRes =
       GuestResourceLoader.load(
@@ -268,9 +313,12 @@ object VirtualRuntimeManager {
         guestResources = loadedRes.resources,
         guestApplicationInfo = loadedRes.applicationInfo,
         resourceStrategy = loadedRes.strategy,
+        selectedNativeAbi = nativeExtraction.selectedAbi ?: "mismatch",
+        extractedNativeCount = nativeExtraction.extractedLibraries.size,
       )
     session.recordProbe(classLoaderProbe)
     session.recordProbe(resourceProbe)
+    session.recordProbe(nativeExtraction.probeResult)
     session.recordProbe(
       AdapterProbeResult(
         component = "VirtualStorage",
@@ -280,6 +328,11 @@ object VirtualRuntimeManager {
     )
 
     val guestAppContext = VirtualGuestContext(appContext, session, storageManager)
+
+    // Stage 7.3 Initialize declared ContentProviders before Application.onCreate()
+    val providerProbe = VirtualProviderRouter.initializeProviders(session, guestAppContext)
+    session.recordProbe(providerProbe)
+
     val createdApp =
       GuestApplicationFactory.createAndInitialize(
         guestClassLoader = guestClassLoader,
@@ -304,6 +357,7 @@ object VirtualRuntimeManager {
     session: GuestRuntimeSession,
     intent: Intent,
     callerContext: Context,
+    requestCode: Int = -1,
   ): Intent {
     val targetClass = intent.component?.className ?: return intent
     val targetPkg = intent.component?.packageName
@@ -315,6 +369,9 @@ object VirtualRuntimeManager {
       return intent
     }
 
+    val launchMode =
+      session.packageRecord.activityLaunchModes[targetClass] ?: StubSlotSelector.LAUNCH_MODE_STANDARD
+    val stubClass = StubSlotSelector.selectStubClass(launchMode, session.instanceId)
     val token = UUID.randomUUID().toString()
     val guestIntentCopy =
       Intent(intent).apply { setClassName(session.packageRecord.packageName, targetClass) }
@@ -323,6 +380,8 @@ object VirtualRuntimeManager {
         launchToken = token,
         session = session,
         targetActivityClassName = targetClass,
+        stubClassName = stubClass.name,
+        launchMode = launchMode,
         guestIntent = guestIntentCopy,
       )
 
@@ -333,11 +392,10 @@ object VirtualRuntimeManager {
       sessionId = session.sessionId,
       component = targetClass,
       event = "INTENT_REWRITTEN_TO_STUB",
-      detail = "token=$token",
+      detail = "stub=${stubClass.simpleName} mode=$launchMode reqCode=$requestCode",
     )
 
-    return Intent(callerContext, StubActivityStandard::class.java).apply {
-      putExtra(EXTRA_LAUNCH_TOKEN, token)
+    return Intent(callerContext, stubClass).apply {
       intent.extras?.let { putExtras(it) }
       putExtra(EXTRA_LAUNCH_TOKEN, token)
       if (callerContext !is Activity) {
@@ -352,13 +410,22 @@ object VirtualRuntimeManager {
   fun bindActivityInstance(activity: Activity, record: PendingLaunchRecord) {
     boundActivities[activity] = record
     record.session.activeActivities.add(WeakReference(activity))
+    taskStackManager.push(
+      TaskStackEntry(
+        instanceId = record.session.instanceId,
+        activityClassName = record.targetActivityClassName,
+        stubClassName = record.stubClassName,
+        launchMode = record.launchMode,
+        launchToken = record.launchToken,
+      )
+    )
     record.session.recordProbe(
       AdapterProbeResult(
         component = "HostAppComponentFactory",
         status =
           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) CompatibilityStatus.WORKING
           else CompatibilityStatus.UNSUPPORTED,
-        detail = "Instantiated ${activity.javaClass.simpleName}",
+        detail = "Instantiated ${activity.javaClass.simpleName} via ${record.stubClassName.substringAfterLast('.')}",
       )
     )
     publishSnapshots()
@@ -374,6 +441,7 @@ object VirtualRuntimeManager {
 
   fun onActivityDestroyed(activity: Activity) {
     val record = boundActivities.remove(activity) ?: return
+    taskStackManager.popByToken(record.session.instanceId, record.launchToken)
     synchronized(record.session.activeActivities) {
       record.session.activeActivities.removeAll { it.get() == null || it.get() === activity }
     }
@@ -381,6 +449,11 @@ object VirtualRuntimeManager {
   }
 
   fun stopInstance(instanceId: String) {
+    VirtualServiceRouter.stopAllForInstance(instanceId)
+    VirtualBroadcastRouter.clearForInstance(instanceId)
+    VirtualProviderRouter.clearForInstance(instanceId)
+    taskStackManager.clearInstance(instanceId)
+
     val session = activeSessions.remove(instanceId)
     if (session != null) {
       session.state = RuntimeSessionState.STOPPING
@@ -407,6 +480,12 @@ object VirtualRuntimeManager {
   }
 
   private fun publishSnapshots() {
-    _sessionSnapshots.value = activeSessions.values.map { it.snapshot() }.sortedByDescending { it.startedAtMillis }
+    _sessionSnapshots.value =
+      activeSessions.values
+        .map { session ->
+          val stack = taskStackManager.snapshot(session.instanceId).map { it.activityClassName.substringAfterLast('.') }
+          session.snapshot(taskStack = stack)
+        }
+        .sortedByDescending { it.startedAtMillis }
   }
 }

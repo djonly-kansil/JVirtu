@@ -41,7 +41,10 @@ data class SessionSnapshot(
   val state: RuntimeSessionState,
   val startedAtMillis: Long,
   val resourceStrategy: String,
+  val selectedNativeAbi: String = "noarch",
+  val extractedNativeCount: Int = 0,
   val activeActivityCount: Int,
+  val taskStack: List<String> = emptyList(),
   val adapterProbes: List<AdapterProbeResult>,
   val lastCrash: CrashRecord?,
 )

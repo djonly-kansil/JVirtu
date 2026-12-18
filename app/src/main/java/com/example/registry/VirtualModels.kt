@@ -1,5 +1,23 @@
 package com.example.registry
 
+data class VirtualServiceEntry(
+  val className: String,
+  val exported: Boolean,
+  val foregroundServiceType: String? = null,
+)
+
+data class VirtualReceiverEntry(
+  val className: String,
+  val exported: Boolean,
+  val actions: List<String> = emptyList(),
+)
+
+data class VirtualProviderEntry(
+  val className: String,
+  val authorities: List<String>,
+  val exported: Boolean,
+)
+
 data class VirtualPackageRecord(
   val virtualPackageId: String,
   val packageName: String,
@@ -12,6 +30,10 @@ data class VirtualPackageRecord(
   val appComponentFactoryClassName: String? = null,
   val launchActivityClassName: String?,
   val declaredActivities: List<String>,
+  val activityLaunchModes: Map<String, Int> = emptyMap(),
+  val declaredServices: List<VirtualServiceEntry> = emptyList(),
+  val declaredReceivers: List<VirtualReceiverEntry> = emptyList(),
+  val declaredProviders: List<VirtualProviderEntry> = emptyList(),
   val signerDigests: List<String>,
   val supportedAbisInApk: List<String>,
   val apkSha256: String,
@@ -35,11 +57,23 @@ data class VirtualInstanceRecord(
   val instanceId: String,
   val virtualPackageId: String,
   val displayName: String,
+  val badgeColorIndex: Int = 0,
   val createdAtMillis: Long,
   val lastLaunchedAtMillis: Long?,
   val status: InstanceStatus = InstanceStatus.STOPPED,
   val lastError: String? = null,
 )
+
+data class InstanceStorageBreakdown(
+  val filesBytes: Long,
+  val sharedPrefsBytes: Long,
+  val databasesBytes: Long,
+  val cacheBytes: Long,
+  val otherBytes: Long,
+) {
+  val totalBytes: Long
+    get() = filesBytes + sharedPrefsBytes + databasesBytes + cacheBytes + otherBytes
+}
 
 enum class ImportConflictStatus {
   NEW_INSTALL,
@@ -75,6 +109,10 @@ data class ImportPreview(
   val appComponentFactoryClassName: String?,
   val launchActivityClassName: String?,
   val declaredActivities: List<String>,
+  val activityLaunchModes: Map<String, Int>,
+  val declaredServices: List<VirtualServiceEntry>,
+  val declaredReceivers: List<VirtualReceiverEntry>,
+  val declaredProviders: List<VirtualProviderEntry>,
   val signerDigests: List<String>,
   val combinedAbis: List<String>,
   val requestedPermissions: List<String>,

@@ -1,22 +1,20 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# JVirtu — Non-Root Android 13 Application Virtualization Engine
 
-# Run and deploy your AI Studio app
+**Application ID:** `com.jvirtu.vitual`  
+**Target OS:** Android 13 (API 33) — Personal Sideload Engine  
+**Language & UI:** Kotlin + Jetpack Compose (Material 3)
 
-This contains everything you need to run your app locally.
+## Purpose
+JVirtu is a Host application and custom in-process Android virtualization runtime designed to import standalone APK / split-APK sets via Storage Access Framework (SAF), maintain isolated per-instance data directories, and execute compatible Guest components without installing each clone through Android's system Package Manager.
 
-View your app in AI Studio: https://ai.studio/apps/c705a6bc-b0e9-4044-80fe-199a38fac38f
+## Core Capabilities
+- **SAF APK & Split-APK Importer:** Parses binary `AndroidManifest.xml` (`AxmlManifestParser`), APK signing certificates (`SHA-256`), ABIs, splits (`requiredSplitTypes`, `usesSplits`), update/downgrade/signer-conflict checks, and best-effort visible app scanning.
+- **Logical Multi-Instance Storage:** Separates `files/`, `shared_prefs/`, `databases/`, `cache/`, `code_cache/`, `no_backup/`, and `config/` per `instanceId`. Supports Create Empty Instance, Duplicate With Data, Rename, Badge Color, Clear Cache, Clear Data, and Backup/Restore ZIP v1.
+- **Multi-Stub Activity & Lifecycle Virtualization:** `HostAppComponentFactory` (Public SDK API 28+) swaps declared Stub Activities (`StubActivityStandard`, `StubActivitySingleTop`, `StubActivitySingleTask1/2`, `StubActivityTranslucent`) for Guest Activity classes before `Activity.attach()`, paired with isolated `VirtualActivityAdapter` (`onActivityPreCreated`), `VirtualInstrumentation`, `VirtualGuestContext`, and `TaskStackManager`.
+- **Native ABI Resolver & Component Routers:** Safe `.so` extraction matching host process bitness (`arm64-v8a` / `armeabi-v7a`), plus `VirtualServiceRouter`, `VirtualBroadcastRouter`, and `VirtualProviderRouter`.
+- **Permission Center, Probes & Diagnostics:** Real Host permission auditing, per-instance logical policy switches, Host-mediated per-instance notifications, Performance/Balanced/Battery Saving runtime limits, and exportable diagnostics ZIPs (excluding Guest private files/DBs/APKs).
 
-## Run Locally
+## Security & Compatibility Notice
+JVirtu runs in-process without root or system privileges. Guest code executes under **Host UID** (`Process.myUid()`). Folder separation isolates storage paths logically and is **not** equivalent to Android OS multi-user UID/SELinux sandboxing. Never import or launch untrusted APKs.
 
-**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
-
-
-1. Open Android Studio
-2. Select **Open** and choose the directory containing this project
-3. Allow Android Studio to fix any incompatibilities as it imports the project.
-4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
-5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
-6. Run the app on an emulator or physical device
-7. If you have already published your app in AI Studio, please [request upload key reset](https://support.google.com/googleplay/android-developer/answer/9842756#zippy=%2Crequest-an-upload-key-reset) in Google Play Console.
+See `docs/ARCHITECTURE.md`, `docs/COMPATIBILITY_MATRIX.md`, `docs/SECURITY_LIMITATIONS.md`, `docs/DEVICE_TEST_GUIDE.md`, and `docs/BUILD_REPORT.md` for full details.

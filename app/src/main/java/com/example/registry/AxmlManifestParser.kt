@@ -10,6 +10,10 @@ data class ParsedAxmlManifest(
   val applicationClassName: String?,
   val appComponentFactoryClassName: String?,
   val launchActivityClassName: String?,
+  val activityLaunchModes: Map<String, Int>,
+  val declaredServices: List<VirtualServiceEntry>,
+  val declaredReceivers: List<VirtualReceiverEntry>,
+  val declaredProviders: List<VirtualProviderEntry>,
   val minSdkVersion: Int?,
   val targetSdkVersion: Int?,
   val splitName: String?,
@@ -22,7 +26,8 @@ data class ParsedAxmlManifest(
 
 /**
  * Lightweight binary AndroidManifest.xml (AXML) parser for reading package metadata,
- * split declarations, application class, uses-sdk, permissions, and MAIN/LAUNCHER activity.
+ * split declarations, application class, uses-sdk, permissions, launchMode,
+ * services, receivers, providers, and MAIN/LAUNCHER activity.
  */
 object AxmlManifestParser {
   private const val CHUNK_STRING_POOL = 0x0001
@@ -62,8 +67,16 @@ object AxmlManifestParser {
     var targetSdk: Int? = null
     var launchActivity: String? = null
 
+    val activityLaunchModes = linkedMapOf<String, Int>()
+    val declaredServices = mutableListOf<VirtualServiceEntry>()
+    val declaredReceivers = mutableListOf<VirtualReceiverEntry>()
+    val declaredProviders = mutableListOf<VirtualProviderEntry>()
+
     val elementStack = ArrayDeque<String>()
     var currentActivity: String? = null
+    var currentReceiverClass: String? = null
+    var currentReceiverExported = false
+    var currentReceiverActions = mutableListOf<String>()
     var inIntentFilter = false
     var hasMainAction = false
     var hasLauncherCategory = false
@@ -159,18 +172,62 @@ object AxmlManifestParser {
                 }
               }
               "activity", "activity-alias" -> {
-                currentActivity = resolveClassName(packageName, attrs["name"])
+                val actName = resolveClassName(packageName, attrs["name"])
+                currentActivity = actName
+                if (actName != null) {
+                  val mode = attrInts["launchMode"] ?: 0
+                  activityLaunchModes[actName] = mode
+                }
+              }
+              "service" -> {
+                val svcName = resolveClassName(packageName, attrs["name"])
+                if (svcName != null) {
+                  declaredServices +=
+                    VirtualServiceEntry(
+                      className = svcName,
+                      exported = attrBools["exported"] ?: false,
+                      foregroundServiceType = attrs["foregroundServiceType"],
+                    )
+                }
+              }
+              "receiver" -> {
+                currentReceiverClass = resolveClassName(packageName, attrs["name"])
+                currentReceiverExported = attrBools["exported"] ?: false
+                currentReceiverActions = mutableListOf()
+              }
+              "provider" -> {
+                val provName = resolveClassName(packageName, attrs["name"])
+                val authorities =
+                  attrs["authorities"]
+                    ?.split(';')
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    ?: emptyList()
+                if (provName != null) {
+                  declaredProviders +=
+                    VirtualProviderEntry(
+                      className = provName,
+                      authorities = authorities,
+                      exported = attrBools["exported"] ?: false,
+                    )
+                }
               }
               "intent-filter" -> {
-                if (currentActivity != null) {
+                if (currentActivity != null || currentReceiverClass != null) {
                   inIntentFilter = true
                   hasMainAction = false
                   hasLauncherCategory = false
                 }
               }
               "action" -> {
-                if (inIntentFilter && attrs["name"] == "android.intent.action.MAIN") {
-                  hasMainAction = true
+                val actionName = attrs["name"]
+                if (inIntentFilter && actionName != null) {
+                  if (currentActivity != null && actionName == "android.intent.action.MAIN") {
+                    hasMainAction = true
+                  }
+                  if (currentReceiverClass != null) {
+                    currentReceiverActions += actionName
+                  }
                 }
               }
               "category" -> {
@@ -194,6 +251,17 @@ object AxmlManifestParser {
               inIntentFilter = false
             } else if (tagName == "activity" || tagName == "activity-alias") {
               currentActivity = null
+            } else if (tagName == "receiver") {
+              currentReceiverClass?.let { cls ->
+                declaredReceivers +=
+                  VirtualReceiverEntry(
+                    className = cls,
+                    exported = currentReceiverExported,
+                    actions = currentReceiverActions.distinct(),
+                  )
+              }
+              currentReceiverClass = null
+              currentReceiverActions = mutableListOf()
             }
             if (elementStack.isNotEmpty()) elementStack.removeLast()
           }
@@ -210,6 +278,10 @@ object AxmlManifestParser {
       applicationClassName = applicationClassName,
       appComponentFactoryClassName = appComponentFactoryClassName,
       launchActivityClassName = launchActivity,
+      activityLaunchModes = activityLaunchModes,
+      declaredServices = declaredServices.distinctBy { it.className },
+      declaredReceivers = declaredReceivers.distinctBy { it.className },
+      declaredProviders = declaredProviders.distinctBy { it.className },
       minSdkVersion = minSdk,
       targetSdkVersion = targetSdk,
       splitName = splitName,
@@ -229,6 +301,10 @@ object AxmlManifestParser {
       applicationClassName = null,
       appComponentFactoryClassName = null,
       launchActivityClassName = null,
+      activityLaunchModes = emptyMap(),
+      declaredServices = emptyList(),
+      declaredReceivers = emptyList(),
+      declaredProviders = emptyList(),
       minSdkVersion = null,
       targetSdkVersion = null,
       splitName = null,

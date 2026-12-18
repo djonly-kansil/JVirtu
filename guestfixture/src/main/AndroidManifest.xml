@@ -21,7 +21,25 @@
         <activity
             android:name=".FixtureSecondActivity"
             android:exported="false"
+            android:launchMode="singleTop"
             android:label="@string/second_screen_title" />
+
+        <service
+            android:name=".FixtureService"
+            android:exported="false" />
+
+        <receiver
+            android:name=".FixtureStaticReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.jvirtu.fixture.poc.ACTION_STATIC_PING" />
+            </intent-filter>
+        </receiver>
+
+        <provider
+            android:name=".FixtureContentProvider"
+            android:authorities="com.jvirtu.fixture.poc.provider"
+            android:exported="false" />
     </application>
 
 </manifest>

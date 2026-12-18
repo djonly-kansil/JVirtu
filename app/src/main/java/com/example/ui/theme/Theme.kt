@@ -11,29 +11,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme =
-  darkColorScheme(primary = Purple80, secondary = PurpleGrey80, tertiary = Pink80)
+  darkColorScheme(
+    primary = DarkCyanPrimary,
+    onPrimary = DarkCyanOnPrimary,
+    primaryContainer = DarkCyanPrimaryContainer,
+    secondary = DarkTealSecondary,
+    tertiary = DarkAmberTertiary,
+    background = DarkSurface,
+    surface = DarkSurface,
+    surfaceContainer = DarkSurfaceContainer,
+  )
 
 private val LightColorScheme =
   lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40,
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    primary = CyanPrimary,
+    onPrimary = CyanOnPrimary,
+    primaryContainer = CyanPrimaryContainer,
+    onPrimaryContainer = CyanOnPrimaryContainer,
+    secondary = TealSecondary,
+    secondaryContainer = TealSecondaryContainer,
+    tertiary = AmberTertiary,
+    tertiaryContainer = AmberTertiaryContainer,
   )
 
 @Composable
 fun MyApplicationTheme(
   darkTheme: Boolean = isSystemInDarkTheme(),
-  // Dynamic color is available on Android 12+
   dynamicColor: Boolean = true,
   content: @Composable () -> Unit,
 ) {
@@ -43,7 +46,6 @@ fun MyApplicationTheme(
         val context = LocalContext.current
         if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
       }
-
       darkTheme -> DarkColorScheme
       else -> LightColorScheme
     }

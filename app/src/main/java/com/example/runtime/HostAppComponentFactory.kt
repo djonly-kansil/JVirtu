@@ -7,13 +7,13 @@ import com.example.diagnostics.LogLevel
 import com.example.diagnostics.RuntimeLogStore
 
 /**
- * Public SDK AppComponentFactory (API 28+) intercepting StubActivityStandard creation and
- * returning the real Guest Activity class loaded from the Guest APK ClassLoader.
+ * Public SDK AppComponentFactory (API 28+) intercepting Host Stub Activity pool instantiation
+ * and returning the real Guest Activity class loaded from the Guest APK ClassLoader.
  */
 class HostAppComponentFactory : AppComponentFactory() {
 
   override fun instantiateActivity(cl: ClassLoader, className: String, intent: Intent?): Activity {
-    if (className == StubActivityStandard::class.java.name && VirtualRuntimeManager.isInitialized()) {
+    if (className in StubSlotSelector.ALL_STUB_CLASS_NAMES && VirtualRuntimeManager.isInitialized()) {
       val token = intent?.getStringExtra(VirtualRuntimeManager.EXTRA_LAUNCH_TOKEN)
       val launchRecord = VirtualRuntimeManager.findPendingLaunch(token)
       if (launchRecord != null) {
@@ -39,7 +39,7 @@ class HostAppComponentFactory : AppComponentFactory() {
             sessionId = session.sessionId,
             component = launchRecord.targetActivityClassName,
             event = "APP_COMPONENT_FACTORY_INSTANTIATED",
-            detail = "stub=$className token=$token",
+            detail = "stub=${className.substringAfterLast('.')} token=$token",
           )
           return instance
         }.onFailure { err ->
