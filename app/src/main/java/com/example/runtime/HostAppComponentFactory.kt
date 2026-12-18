@@ -32,6 +32,7 @@ class HostAppComponentFactory : AppComponentFactory() {
               guestClass.getDeclaredConstructor().newInstance() as Activity
             }
           VirtualRuntimeManager.bindActivityInstance(instance, launchRecord)
+          VirtualActivityAdapter.preAttachResources(instance, launchRecord)
           RuntimeLogStore.log(
             level = LogLevel.INFO,
             packageId = session.packageRecord.virtualPackageId,

@@ -46,7 +46,7 @@
             android:launchMode="standard"
             android:taskAffinity="${applicationId}.clone.window0"
             android:documentLaunchMode="intoExisting"
-            android:theme="@android:style/Theme.Material.Light.DarkActionBar" />
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
         <activity
             android:name=".runtime.StubActivityStandard2"
@@ -54,7 +54,7 @@
             android:launchMode="standard"
             android:taskAffinity="${applicationId}.clone.window1"
             android:documentLaunchMode="intoExisting"
-            android:theme="@android:style/Theme.Material.Light.DarkActionBar" />
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
         <activity
             android:name=".runtime.StubActivitySingleTop"
@@ -62,7 +62,7 @@
             android:launchMode="singleTop"
             android:taskAffinity="${applicationId}.clone.window0"
             android:documentLaunchMode="intoExisting"
-            android:theme="@android:style/Theme.Material.Light.DarkActionBar" />
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
         <activity
             android:name=".runtime.StubActivitySingleTop2"
@@ -70,7 +70,7 @@
             android:launchMode="singleTop"
             android:taskAffinity="${applicationId}.clone.window1"
             android:documentLaunchMode="intoExisting"
-            android:theme="@android:style/Theme.Material.Light.DarkActionBar" />
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
         <activity
             android:name=".runtime.StubActivitySingleTask1"
@@ -78,7 +78,7 @@
             android:launchMode="singleTask"
             android:taskAffinity="${applicationId}.clone.task0"
             android:documentLaunchMode="intoExisting"
-            android:theme="@android:style/Theme.Material.Light.DarkActionBar" />
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
         <activity
             android:name=".runtime.StubActivitySingleTask2"
@@ -86,7 +86,7 @@
             android:launchMode="singleTask"
             android:taskAffinity="${applicationId}.clone.task1"
             android:documentLaunchMode="intoExisting"
-            android:theme="@android:style/Theme.Material.Light.DarkActionBar" />
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
         <activity
             android:name=".runtime.StubActivitySingleTask3"
@@ -94,7 +94,7 @@
             android:launchMode="singleTask"
             android:taskAffinity="${applicationId}.clone.task2"
             android:documentLaunchMode="intoExisting"
-            android:theme="@android:style/Theme.Material.Light.DarkActionBar" />
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
         <activity
             android:name=".runtime.StubActivitySingleTask4"
@@ -102,7 +102,7 @@
             android:launchMode="singleTask"
             android:taskAffinity="${applicationId}.clone.task3"
             android:documentLaunchMode="intoExisting"
-            android:theme="@android:style/Theme.Material.Light.DarkActionBar" />
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
         <activity
             android:name=".runtime.StubActivityTranslucent"

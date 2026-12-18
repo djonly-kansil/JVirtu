@@ -404,7 +404,10 @@ object VirtualProviderRouter {
             @Suppress("DEPRECATION")
             guestContext.packageManager.getPackageArchiveInfo(session.packageRecord.baseApkPath, archiveFlags)
           }
-        pkgInfo?.providers?.associateBy { it.name }.orEmpty()
+        pkgInfo?.providers?.associateBy {
+          com.example.registry.AxmlManifestParser.resolveClassName(session.packageRecord.packageName, it.name)
+            ?: it.name
+        }.orEmpty()
       }.getOrDefault(emptyMap())
 
     var initializedCount = 0
@@ -414,23 +417,35 @@ object VirtualProviderRouter {
         val cls = session.guestClassLoader.loadClass(entry.className)
         val provider = cls.getDeclaredConstructor().newInstance() as ContentProvider
         val primaryAuthority = entry.authorities.firstOrNull() ?: "${session.packageRecord.packageName}.provider"
-        val archiveProvider = archiveProvidersByName[entry.className]
-        val shouldGrantUri =
-          entry.grantUriPermissions ||
-            archiveProvider?.grantUriPermissions == true ||
-            entry.className.contains("FileProvider", ignoreCase = true) ||
-            entry.className.contains("CameraUIProvider", ignoreCase = true)
         val info =
-          ProviderInfo().apply {
-            packageName = session.packageRecord.packageName
-            name = entry.className
-            authority = entry.authorities.joinToString(";")
-            exported = entry.exported
-            grantUriPermissions = shouldGrantUri
-            metaData = archiveProvider?.metaData
-            uriPermissionPatterns = archiveProvider?.uriPermissionPatterns
-            pathPermissions = archiveProvider?.pathPermissions
-            applicationInfo = session.guestApplicationInfo
+          if (VirtualRuntimeManager.isInitialized()) {
+            VirtualRuntimeManager.packageManagerFacade.buildProviderInfo(
+              pkg = session.packageRecord,
+              entry = entry,
+              appInfo = session.guestApplicationInfo,
+            )
+          } else {
+            val archiveProvider = archiveProvidersByName[entry.className]
+            val shouldGrantUri =
+              entry.grantUriPermissions ||
+                archiveProvider?.grantUriPermissions == true ||
+                entry.className.contains("FileProvider", ignoreCase = true) ||
+                entry.className.contains("CameraUIProvider", ignoreCase = true)
+            val mergedMeta = android.os.Bundle()
+            archiveProvider?.metaData?.let { mergedMeta.putAll(it) }
+            entry.metaDataStrings.forEach { (k, v) -> mergedMeta.putString(k, v) }
+            entry.metaDataXmlResources.forEach { (k, v) -> if (v != 0) mergedMeta.putInt(k, v) }
+            ProviderInfo().apply {
+              packageName = session.packageRecord.packageName
+              name = entry.className
+              authority = entry.authorities.joinToString(";")
+              exported = entry.exported
+              grantUriPermissions = shouldGrantUri
+              metaData = if (mergedMeta.isEmpty) archiveProvider?.metaData else mergedMeta
+              uriPermissionPatterns = archiveProvider?.uriPermissionPatterns
+              pathPermissions = archiveProvider?.pathPermissions
+              applicationInfo = session.guestApplicationInfo
+            }
           }
         provider.attachInfo(guestContext, info)
         entry.authorities.ifEmpty { listOf(primaryAuthority) }.forEach { auth ->
@@ -444,7 +459,8 @@ object VirtualProviderRouter {
           sessionId = session.sessionId,
           component = entry.className,
           event = "GUEST_PROVIDER_INITIALIZED",
-          detail = "authorities=${entry.authorities.joinToString()}",
+          detail =
+            "authorities=${entry.authorities.joinToString()} metaKeys=${info.metaData?.keySet()?.joinToString().orEmpty()}",
         )
       }.onFailure { err ->
         failedCount++

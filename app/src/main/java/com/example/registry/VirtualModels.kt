@@ -17,6 +17,8 @@ data class VirtualProviderEntry(
   val authorities: List<String>,
   val exported: Boolean,
   val grantUriPermissions: Boolean = false,
+  val metaDataXmlResources: Map<String, Int> = emptyMap(),
+  val metaDataStrings: Map<String, String> = emptyMap(),
 )
 
 data class SigningLineageNode(
@@ -38,6 +40,8 @@ data class VirtualPackageRecord(
   val launchActivityClassName: String?,
   val declaredActivities: List<String>,
   val activityLaunchModes: Map<String, Int> = emptyMap(),
+  val applicationThemeResId: Int = 0,
+  val activityThemes: Map<String, Int> = emptyMap(),
   val declaredServices: List<VirtualServiceEntry> = emptyList(),
   val declaredReceivers: List<VirtualReceiverEntry> = emptyList(),
   val declaredProviders: List<VirtualProviderEntry> = emptyList(),
@@ -188,6 +192,8 @@ data class ImportPreview(
   val launchActivityClassName: String?,
   val declaredActivities: List<String>,
   val activityLaunchModes: Map<String, Int>,
+  val applicationThemeResId: Int = 0,
+  val activityThemes: Map<String, Int> = emptyMap(),
   val declaredServices: List<VirtualServiceEntry>,
   val declaredReceivers: List<VirtualReceiverEntry>,
   val declaredProviders: List<VirtualProviderEntry>,

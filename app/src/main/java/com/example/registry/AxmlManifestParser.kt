@@ -11,6 +11,8 @@ data class ParsedAxmlManifest(
   val appComponentFactoryClassName: String?,
   val launchActivityClassName: String?,
   val activityLaunchModes: Map<String, Int>,
+  val applicationThemeResId: Int = 0,
+  val activityThemes: Map<String, Int> = emptyMap(),
   val declaredServices: List<VirtualServiceEntry>,
   val declaredReceivers: List<VirtualReceiverEntry>,
   val declaredProviders: List<VirtualProviderEntry>,
@@ -29,13 +31,14 @@ data class ParsedAxmlManifest(
 /**
  * Lightweight binary AndroidManifest.xml (AXML) parser for reading package metadata,
  * split declarations (split, configForSplit, isFeatureSplit, uses-split, isSplitRequired),
- * application class, uses-sdk, permissions, launchMode, services, receivers, providers,
- * and MAIN/LAUNCHER activity.
+ * application class, themes, uses-sdk, permissions, launchMode, services, receivers, providers
+ * (including <meta-data>), and MAIN/LAUNCHER activity.
  */
 object AxmlManifestParser {
   private const val CHUNK_STRING_POOL = 0x0001
   private const val CHUNK_START_ELEMENT = 0x0102
   private const val CHUNK_END_ELEMENT = 0x0103
+  private const val TYPE_REFERENCE = 0x01
   private const val TYPE_STRING = 0x03
   private const val TYPE_INT_DEC = 0x10
   private const val TYPE_INT_HEX = 0x11
@@ -61,6 +64,7 @@ object AxmlManifestParser {
     var versionName: String? = null
     var applicationClassName: String? = null
     var appComponentFactoryClassName: String? = null
+    var applicationThemeResId = 0
     var splitName: String? = null
     var configForSplit: String? = null
     var isFeatureSplit = false
@@ -74,6 +78,7 @@ object AxmlManifestParser {
     var launchActivity: String? = null
 
     val activityLaunchModes = linkedMapOf<String, Int>()
+    val activityThemes = linkedMapOf<String, Int>()
     val declaredServices = mutableListOf<VirtualServiceEntry>()
     val declaredReceivers = mutableListOf<VirtualReceiverEntry>()
     val declaredProviders = mutableListOf<VirtualProviderEntry>()
@@ -83,6 +88,12 @@ object AxmlManifestParser {
     var currentReceiverClass: String? = null
     var currentReceiverExported = false
     var currentReceiverActions = mutableListOf<String>()
+    var currentProviderClass: String? = null
+    var currentProviderAuthorities: List<String> = emptyList()
+    var currentProviderExported = false
+    var currentProviderGrantUri = false
+    var currentProviderMetaXml = linkedMapOf<String, Int>()
+    var currentProviderMetaStrings = linkedMapOf<String, String>()
     var inIntentFilter = false
     var hasMainAction = false
     var hasLauncherCategory = false
@@ -111,6 +122,7 @@ object AxmlManifestParser {
 
             val attrs = mutableMapOf<String, String>()
             val attrInts = mutableMapOf<String, Int>()
+            val attrRefs = mutableMapOf<String, Int>()
             val attrBools = mutableMapOf<String, Boolean>()
             val attrsBase = chunkStart + 16 + attrStart
             for (i in 0 until attrCount) {
@@ -128,15 +140,25 @@ object AxmlManifestParser {
               val attrName = strings.getOrNull(attrNameIdx) ?: continue
               if (rawValueIdx >= 0) {
                 strings.getOrNull(rawValueIdx)?.let { attrs[attrName] = it }
-              } else if (dataType == TYPE_STRING && data >= 0) {
-                strings.getOrNull(data)?.let { attrs[attrName] = it }
-              } else if (dataType == TYPE_INT_BOOLEAN) {
-                val b = data != 0
-                attrs[attrName] = b.toString()
-                attrBools[attrName] = b
-              } else if (dataType == TYPE_INT_DEC || dataType == TYPE_INT_HEX) {
-                attrs[attrName] = data.toString()
-                attrInts[attrName] = data
+              }
+              when (dataType) {
+                TYPE_REFERENCE -> {
+                  if (data != 0) attrRefs[attrName] = data
+                }
+                TYPE_STRING -> {
+                  if (rawValueIdx < 0 && data >= 0) {
+                    strings.getOrNull(data)?.let { attrs[attrName] = it }
+                  }
+                }
+                TYPE_INT_BOOLEAN -> {
+                  val b = data != 0
+                  attrs.putIfAbsent(attrName, b.toString())
+                  attrBools[attrName] = b
+                }
+                TYPE_INT_DEC, TYPE_INT_HEX -> {
+                  attrs.putIfAbsent(attrName, data.toString())
+                  attrInts[attrName] = data
+                }
               }
             }
 
@@ -181,6 +203,7 @@ object AxmlManifestParser {
                 applicationClassName = resolveClassName(packageName, attrs["name"])
                 appComponentFactoryClassName =
                   resolveClassName(packageName, attrs["appComponentFactory"])
+                attrRefs["theme"]?.let { applicationThemeResId = it }
                 if (attrBools["isSplitRequired"] == true) {
                   isSplitRequired = true
                 }
@@ -191,6 +214,7 @@ object AxmlManifestParser {
                 if (actName != null) {
                   val mode = attrInts["launchMode"] ?: 0
                   activityLaunchModes[actName] = mode
+                  attrRefs["theme"]?.let { activityThemes[actName] = it }
                 }
               }
               "service" -> {
@@ -210,21 +234,29 @@ object AxmlManifestParser {
                 currentReceiverActions = mutableListOf()
               }
               "provider" -> {
-                val provName = resolveClassName(packageName, attrs["name"])
-                val authorities =
+                currentProviderClass = resolveClassName(packageName, attrs["name"])
+                currentProviderAuthorities =
                   attrs["authorities"]
                     ?.split(';')
                     ?.map { it.trim() }
                     ?.filter { it.isNotEmpty() }
                     ?: emptyList()
-                if (provName != null) {
-                  declaredProviders +=
-                    VirtualProviderEntry(
-                      className = provName,
-                      authorities = authorities,
-                      exported = attrBools["exported"] ?: false,
-                      grantUriPermissions = attrBools["grantUriPermissions"] ?: false,
-                    )
+                currentProviderExported = attrBools["exported"] ?: false
+                currentProviderGrantUri = attrBools["grantUriPermissions"] ?: false
+                currentProviderMetaXml = linkedMapOf()
+                currentProviderMetaStrings = linkedMapOf()
+              }
+              "meta-data" -> {
+                if (currentProviderClass != null) {
+                  val metaName = attrs["name"]
+                  if (!metaName.isNullOrBlank()) {
+                    attrRefs["resource"]?.let { resId ->
+                      currentProviderMetaXml[metaName] = resId
+                    }
+                    attrs["value"]?.let { strVal ->
+                      currentProviderMetaStrings[metaName] = strVal
+                    }
+                  }
                 }
               }
               "intent-filter" -> {
@@ -277,6 +309,22 @@ object AxmlManifestParser {
               }
               currentReceiverClass = null
               currentReceiverActions = mutableListOf()
+            } else if (tagName == "provider") {
+              currentProviderClass?.let { cls ->
+                declaredProviders +=
+                  VirtualProviderEntry(
+                    className = cls,
+                    authorities = currentProviderAuthorities,
+                    exported = currentProviderExported,
+                    grantUriPermissions = currentProviderGrantUri,
+                    metaDataXmlResources = currentProviderMetaXml.toMap(),
+                    metaDataStrings = currentProviderMetaStrings.toMap(),
+                  )
+              }
+              currentProviderClass = null
+              currentProviderAuthorities = emptyList()
+              currentProviderMetaXml = linkedMapOf()
+              currentProviderMetaStrings = linkedMapOf()
             }
             if (elementStack.isNotEmpty()) elementStack.removeLast()
           }
@@ -284,6 +332,19 @@ object AxmlManifestParser {
       }
       buf.position(chunkStart + chunkSize)
       if (headerSize < 8) break
+    }
+
+    // Flush unclosed provider if malformed AXML truncated early
+    currentProviderClass?.let { cls ->
+      declaredProviders +=
+        VirtualProviderEntry(
+          className = cls,
+          authorities = currentProviderAuthorities,
+          exported = currentProviderExported,
+          grantUriPermissions = currentProviderGrantUri,
+          metaDataXmlResources = currentProviderMetaXml.toMap(),
+          metaDataStrings = currentProviderMetaStrings.toMap(),
+        )
     }
 
     val combinedVersionCode =
@@ -302,6 +363,8 @@ object AxmlManifestParser {
       appComponentFactoryClassName = appComponentFactoryClassName,
       launchActivityClassName = launchActivity,
       activityLaunchModes = activityLaunchModes,
+      applicationThemeResId = applicationThemeResId,
+      activityThemes = activityThemes,
       declaredServices = declaredServices.distinctBy { it.className },
       declaredReceivers = declaredReceivers.distinctBy { it.className },
       declaredProviders = declaredProviders.distinctBy { it.className },
@@ -327,6 +390,8 @@ object AxmlManifestParser {
       appComponentFactoryClassName = null,
       launchActivityClassName = null,
       activityLaunchModes = emptyMap(),
+      applicationThemeResId = 0,
+      activityThemes = emptyMap(),
       declaredServices = emptyList(),
       declaredReceivers = emptyList(),
       declaredProviders = emptyList(),

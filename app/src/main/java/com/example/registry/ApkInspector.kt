@@ -250,6 +250,8 @@ class ApkInspector(
       launchActivityClassName = base.launchActivityClassName,
       declaredActivities = base.declaredActivities,
       activityLaunchModes = base.activityLaunchModes,
+      applicationThemeResId = base.applicationThemeResId,
+      activityThemes = base.activityThemes,
       declaredServices = base.declaredServices,
       declaredReceivers = base.declaredReceivers,
       declaredProviders = base.declaredProviders,
@@ -370,6 +372,8 @@ class ApkInspector(
           launchActivityClassName = preview.launchActivityClassName,
           declaredActivities = preview.declaredActivities,
           activityLaunchModes = preview.activityLaunchModes,
+          applicationThemeResId = preview.applicationThemeResId,
+          activityThemes = preview.activityThemes,
           declaredServices = preview.declaredServices,
           declaredReceivers = preview.declaredReceivers,
           declaredProviders = preview.declaredProviders,
@@ -553,19 +557,62 @@ class ApkInspector(
         } ?: emptyList()
       }
 
+    val axmlProvidersByClass = axml.declaredProviders.associateBy { it.className }
     val providers =
-      pkgInfo?.providers?.mapNotNull { info ->
-        AxmlManifestParser.resolveClassName(packageName, info.name)?.let { cls ->
+      buildList {
+        val seen = hashSetOf<String>()
+        pkgInfo?.providers?.forEach { info ->
+          val cls = AxmlManifestParser.resolveClassName(packageName, info.name) ?: return@forEach
+          seen += cls
+          val axmlProv = axmlProvidersByClass[cls]
           val auths =
             info.authority
               ?.split(';')
               ?.map { it.trim() }
               ?.filter { it.isNotEmpty() }
-              ?: emptyList()
-          VirtualProviderEntry(className = cls, authorities = auths, exported = info.exported)
+              ?.ifEmpty { axmlProv?.authorities.orEmpty() }
+              ?: axmlProv?.authorities.orEmpty()
+
+          val metaXml = linkedMapOf<String, Int>()
+          val metaStr = linkedMapOf<String, String>()
+          axmlProv?.let {
+            metaXml.putAll(it.metaDataXmlResources)
+            metaStr.putAll(it.metaDataStrings)
+          }
+          info.metaData?.let { bundle ->
+            @Suppress("DEPRECATION")
+            bundle.keySet().forEach { key ->
+              val v = bundle.get(key)
+              if (v is Int && v != 0) metaXml.putIfAbsent(key, v)
+              else if (v is String) metaStr.putIfAbsent(key, v)
+            }
+          }
+
+          add(
+            VirtualProviderEntry(
+              className = cls,
+              authorities = auths,
+              exported = info.exported,
+              grantUriPermissions = info.grantUriPermissions || (axmlProv?.grantUriPermissions == true),
+              metaDataXmlResources = metaXml,
+              metaDataStrings = metaStr,
+            )
+          )
         }
-      }?.ifEmpty { axml.declaredProviders }
-        ?: axml.declaredProviders
+        axml.declaredProviders.forEach { axmlProv ->
+          if (axmlProv.className !in seen) add(axmlProv)
+        }
+      }
+
+    val appThemeResId = (appInfo?.theme ?: 0).takeIf { it != 0 } ?: axml.applicationThemeResId
+    val activityThemes =
+      buildMap {
+        putAll(axml.activityThemes)
+        pkgInfo?.activities?.forEach { info ->
+          val cls = AxmlManifestParser.resolveClassName(packageName, info.name) ?: return@forEach
+          if (info.theme != 0) put(cls, info.theme)
+        }
+      }
 
     val launcher = axml.launchActivityClassName ?: activities.firstOrNull()
     val appClass =
@@ -589,6 +636,8 @@ class ApkInspector(
       launchActivityClassName = launcher,
       declaredActivities = activities,
       activityLaunchModes = launchModes,
+      applicationThemeResId = appThemeResId,
+      activityThemes = activityThemes,
       declaredServices = services,
       declaredReceivers = receivers,
       declaredProviders = providers,

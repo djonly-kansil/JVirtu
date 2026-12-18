@@ -17,6 +17,23 @@ import com.example.storage.VirtualStorageManager
  */
 object VirtualActivityAdapter {
 
+  /**
+   * Invoked from HostAppComponentFactory immediately after instantiating the Guest Activity,
+   * BEFORE Activity.attach() and ActivityThread's initial setTheme() call.
+   * Setting ContextThemeWrapper.mResources early guarantees the framework constructs Activity's
+   * initial mTheme directly from session.guestResources instead of Host Resources.
+   */
+  fun preAttachResources(
+    activity: Activity,
+    launchRecord: PendingLaunchRecord,
+  ) {
+    runCatching {
+      val field = ContextThemeWrapper::class.java.getDeclaredField("mResources")
+      field.isAccessible = true
+      field.set(activity, launchRecord.session.guestResources)
+    }
+  }
+
   fun attachVirtualEnvironment(
     activity: Activity,
     launchRecord: PendingLaunchRecord,
@@ -48,15 +65,7 @@ object VirtualActivityAdapter {
         successStatus = CompatibilityStatus.EXPERIMENTAL,
       )
 
-    probes +=
-      injectFieldProbe(
-        componentName = "ContextThemeWrapper.mTheme",
-        target = activity,
-        ownerClass = ContextThemeWrapper::class.java,
-        fieldName = "mTheme",
-        value = null,
-        successStatus = CompatibilityStatus.EXPERIMENTAL,
-      )
+    probes += applyGuestThemeProbe(activity, launchRecord)
 
     session.guestApplication?.let { guestApp ->
       probes +=
@@ -124,6 +133,81 @@ object VirtualActivityAdapter {
       detail = summary,
     )
     return probes
+  }
+
+  private fun applyGuestThemeProbe(
+    activity: Activity,
+    launchRecord: PendingLaunchRecord,
+  ): AdapterProbeResult {
+    val session = launchRecord.session
+    val guestRes = session.guestResources
+    val guestThemeResId =
+      if (VirtualRuntimeManager.isInitialized()) {
+        VirtualRuntimeManager.packageManagerFacade.resolveThemeResId(
+          session.packageRecord,
+          launchRecord.targetActivityClassName,
+        )
+      } else {
+        session.packageRecord.activityThemes[launchRecord.targetActivityClassName]
+          ?: session.packageRecord.applicationThemeResId
+      }
+
+    return runCatching {
+      val currentTheme = activity.theme
+      val alreadyBoundToGuest =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+          currentTheme?.resources === guestRes
+        } else {
+          true
+        }
+
+      if (!alreadyBoundToGuest) {
+        // Fallback reset if preAttachResources wasn't invoked prior to Activity.setTheme()
+        runCatching {
+          val mThemeField = ContextThemeWrapper::class.java.getDeclaredField("mTheme")
+          mThemeField.isAccessible = true
+          mThemeField.set(activity, null)
+        }
+      }
+
+      val resolvedTheme =
+        if (guestThemeResId != 0) guestThemeResId
+        else android.R.style.Theme_Material_Light_NoActionBar
+
+      val activeTheme = activity.theme
+      val nowBoundToGuest =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+          activeTheme?.resources === guestRes
+        } else {
+          true
+        }
+
+      if (activeTheme != null && nowBoundToGuest) {
+        val freshGuestTheme = guestRes.newTheme()
+        freshGuestTheme.applyStyle(resolvedTheme, true)
+        activeTheme.setTo(freshGuestTheme)
+        activity.setTheme(resolvedTheme)
+        AdapterProbeResult(
+          component = "Theme.guestBinding",
+          status = CompatibilityStatus.WORKING,
+          detail = "Bound via Guest Resources (theme=0x${resolvedTheme.toString(16)})",
+        )
+      } else {
+        // Even if OS kept stub Theme object, apply resolvedTheme best-effort via public API
+        runCatching { activity.setTheme(resolvedTheme) }
+        AdapterProbeResult(
+          component = "Theme.guestBinding",
+          status = CompatibilityStatus.PARTIAL,
+          detail = "Theme resources mismatch (theme=0x${resolvedTheme.toString(16)})",
+        )
+      }
+    }.getOrElse { err ->
+      AdapterProbeResult(
+        component = "Theme.guestBinding",
+        status = CompatibilityStatus.BLOCKED,
+        detail = "${err.javaClass.simpleName}: ${err.message}",
+      )
+    }
   }
 
   private fun injectFieldProbe(

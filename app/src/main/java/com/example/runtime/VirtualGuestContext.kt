@@ -69,6 +69,24 @@ class VirtualGuestContext(
 
   override fun getAssets(): AssetManager = session.guestResources.assets
 
+  private var guestTheme: Resources.Theme? = null
+
+  override fun setTheme(resid: Int) {
+    theme.applyStyle(resid, true)
+  }
+
+  override fun getTheme(): Resources.Theme {
+    val existing = guestTheme
+    if (existing != null) return existing
+    val created = session.guestResources.newTheme()
+    val appTheme =
+      session.packageRecord.applicationThemeResId.takeIf { it != 0 }
+        ?: android.R.style.Theme_Material_Light_NoActionBar
+    created.applyStyle(appTheme, true)
+    guestTheme = created
+    return created
+  }
+
   override fun getClassLoader(): ClassLoader = session.guestClassLoader
 
   override fun createPackageContext(packageName: String?, flags: Int): Context {

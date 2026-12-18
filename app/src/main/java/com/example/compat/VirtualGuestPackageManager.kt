@@ -223,17 +223,73 @@ class VirtualGuestPackageManager(
   override fun getAllPermissionGroups(flags: Int): MutableList<PermissionGroupInfo> =
     base.getAllPermissionGroups(flags)
 
-  override fun getActivityInfo(component: ComponentName, flags: Int): ActivityInfo =
-    base.getActivityInfo(component, flags)
+  override fun getActivityInfo(component: ComponentName, flags: Int): ActivityInfo {
+    if (facade.isManagedOrVirtualPackage(component.packageName)) {
+      return facade.getActivityInfo(component, session, flags.toLong())
+        ?: throw NameNotFoundException(component.flattenToShortString())
+    }
+    return base.getActivityInfo(component, flags)
+  }
 
-  override fun getReceiverInfo(component: ComponentName, flags: Int): ActivityInfo =
-    base.getReceiverInfo(component, flags)
+  @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+  override fun getActivityInfo(component: ComponentName, flags: ComponentInfoFlags): ActivityInfo {
+    if (facade.isManagedOrVirtualPackage(component.packageName)) {
+      return facade.getActivityInfo(component, session, flags.value)
+        ?: throw NameNotFoundException(component.flattenToShortString())
+    }
+    return base.getActivityInfo(component, flags)
+  }
 
-  override fun getServiceInfo(component: ComponentName, flags: Int): ServiceInfo =
-    base.getServiceInfo(component, flags)
+  override fun getReceiverInfo(component: ComponentName, flags: Int): ActivityInfo {
+    if (facade.isManagedOrVirtualPackage(component.packageName)) {
+      return facade.getReceiverInfo(component, session, flags.toLong())
+        ?: throw NameNotFoundException(component.flattenToShortString())
+    }
+    return base.getReceiverInfo(component, flags)
+  }
 
-  override fun getProviderInfo(component: ComponentName, flags: Int): ProviderInfo =
-    base.getProviderInfo(component, flags)
+  @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+  override fun getReceiverInfo(component: ComponentName, flags: ComponentInfoFlags): ActivityInfo {
+    if (facade.isManagedOrVirtualPackage(component.packageName)) {
+      return facade.getReceiverInfo(component, session, flags.value)
+        ?: throw NameNotFoundException(component.flattenToShortString())
+    }
+    return base.getReceiverInfo(component, flags)
+  }
+
+  override fun getServiceInfo(component: ComponentName, flags: Int): ServiceInfo {
+    if (facade.isManagedOrVirtualPackage(component.packageName)) {
+      return facade.getServiceInfo(component, session, flags.toLong())
+        ?: throw NameNotFoundException(component.flattenToShortString())
+    }
+    return base.getServiceInfo(component, flags)
+  }
+
+  @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+  override fun getServiceInfo(component: ComponentName, flags: ComponentInfoFlags): ServiceInfo {
+    if (facade.isManagedOrVirtualPackage(component.packageName)) {
+      return facade.getServiceInfo(component, session, flags.value)
+        ?: throw NameNotFoundException(component.flattenToShortString())
+    }
+    return base.getServiceInfo(component, flags)
+  }
+
+  override fun getProviderInfo(component: ComponentName, flags: Int): ProviderInfo {
+    if (facade.isManagedOrVirtualPackage(component.packageName)) {
+      return facade.getProviderInfo(component, session, flags.toLong())
+        ?: throw NameNotFoundException(component.flattenToShortString())
+    }
+    return base.getProviderInfo(component, flags)
+  }
+
+  @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+  override fun getProviderInfo(component: ComponentName, flags: ComponentInfoFlags): ProviderInfo {
+    if (facade.isManagedOrVirtualPackage(component.packageName)) {
+      return facade.getProviderInfo(component, session, flags.value)
+        ?: throw NameNotFoundException(component.flattenToShortString())
+    }
+    return base.getProviderInfo(component, flags)
+  }
 
   override fun getInstalledPackages(flags: Int): MutableList<PackageInfo> {
     val list = base.getInstalledPackages(flags).toMutableList()
@@ -359,7 +415,17 @@ class VirtualGuestPackageManager(
     packageName: String,
     resid: Int,
     appInfo: ApplicationInfo?,
-  ): Drawable? = base.getDrawable(packageName, resid, appInfo)
+  ): Drawable? {
+    if (resid != 0 && facade.isManagedOrVirtualPackage(packageName)) {
+      val res = facade.getResourcesForApplication(packageName, session)
+      if (res != null) {
+        return runCatching {
+          androidx.core.content.res.ResourcesCompat.getDrawable(res, resid, null)
+        }.getOrNull()
+      }
+    }
+    return runCatching { base.getDrawable(packageName, resid, appInfo) }.getOrNull()
+  }
 
   override fun getActivityIcon(activityName: ComponentName): Drawable =
     base.getActivityIcon(activityName)
@@ -411,16 +477,37 @@ class VirtualGuestPackageManager(
     packageName: String,
     resid: Int,
     appInfo: ApplicationInfo?,
-  ): CharSequence? = base.getText(packageName, resid, appInfo)
+  ): CharSequence? {
+    if (resid != 0 && facade.isManagedOrVirtualPackage(packageName)) {
+      val res = facade.getResourcesForApplication(packageName, session)
+      if (res != null) {
+        return runCatching { res.getText(resid) }.getOrNull()
+      }
+    }
+    return runCatching { base.getText(packageName, resid, appInfo) }.getOrNull()
+  }
 
   override fun getXml(
     packageName: String,
     resid: Int,
     appInfo: ApplicationInfo?,
-  ): XmlResourceParser? = base.getXml(packageName, resid, appInfo)
+  ): XmlResourceParser? {
+    if (resid != 0 && facade.isManagedOrVirtualPackage(packageName)) {
+      val res = facade.getResourcesForApplication(packageName, session)
+      if (res != null) {
+        return runCatching { res.getXml(resid) }.getOrNull()
+      }
+    }
+    return runCatching { base.getXml(packageName, resid, appInfo) }.getOrNull()
+  }
 
-  override fun getResourcesForActivity(activityName: ComponentName): Resources =
-    base.getResourcesForActivity(activityName)
+  override fun getResourcesForActivity(activityName: ComponentName): Resources {
+    if (facade.isManagedOrVirtualPackage(activityName.packageName)) {
+      return facade.getResourcesForApplication(activityName.packageName, session)
+        ?: throw NameNotFoundException(activityName.packageName)
+    }
+    return base.getResourcesForActivity(activityName)
+  }
 
   override fun getInstallerPackageName(packageName: String): String? =
     if (facade.getVirtualPackage(packageName) != null) "com.android.vending"

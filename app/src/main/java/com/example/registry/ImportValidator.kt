@@ -15,6 +15,8 @@ data class SingleApkScan(
   val launchActivityClassName: String?,
   val declaredActivities: List<String>,
   val activityLaunchModes: Map<String, Int> = emptyMap(),
+  val applicationThemeResId: Int = 0,
+  val activityThemes: Map<String, Int> = emptyMap(),
   val declaredServices: List<VirtualServiceEntry> = emptyList(),
   val declaredReceivers: List<VirtualReceiverEntry> = emptyList(),
   val declaredProviders: List<VirtualProviderEntry> = emptyList(),

@@ -12,12 +12,19 @@ import android.content.pm.ResolveInfo
 import android.content.pm.ServiceInfo
 import android.content.res.Resources
 import android.os.Build
+import android.os.Bundle
 import com.example.registry.ApkSignatureVerifier
+import com.example.registry.AxmlManifestParser
 import com.example.registry.Base64Compat
+import com.example.registry.ParsedAxmlManifest
 import com.example.registry.VirtualPackageRecord
+import com.example.registry.VirtualProviderEntry
 import com.example.registry.VirtualRegistryRepository
 import com.example.runtime.GuestResourceLoader
 import com.example.runtime.GuestRuntimeSession
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import java.util.zip.ZipFile
 
 /**
  * DualSpace-style Virtual Package Manager Facade.
@@ -31,6 +38,8 @@ class VirtualPackageManagerFacade(
   var gmsEngine: VirtualGmsEngine? = null,
 ) {
   private val osPm: PackageManager = hostContext.packageManager
+  private val archiveInfoCache = ConcurrentHashMap<String, PackageInfo>()
+  private val axmlCache = ConcurrentHashMap<String, ParsedAxmlManifest>()
 
   fun getVirtualPackage(packageName: String): VirtualPackageRecord? =
     registryRepository.findPackageByPackageName(packageName)
@@ -90,7 +99,8 @@ class VirtualPackageManagerFacade(
           PackageManager.GET_ACTIVITIES or
           PackageManager.GET_SERVICES or
           PackageManager.GET_RECEIVERS or
-          PackageManager.GET_PROVIDERS
+          PackageManager.GET_PROVIDERS or
+          PackageManager.GET_META_DATA
 
       val archive =
         runCatching {
@@ -348,25 +358,37 @@ class VirtualPackageManagerFacade(
     if (session != null) {
       val guestProv = session.packageRecord.declaredProviders.firstOrNull { authority in it.authorities }
       if (guestProv != null) {
-        return ProviderInfo().apply {
-          packageName = session.packageRecord.packageName
-          name = guestProv.className
-          this.authority = guestProv.authorities.joinToString(";")
-          exported = guestProv.exported
-          grantUriPermissions = guestProv.grantUriPermissions
-          applicationInfo = session.guestApplicationInfo
-        }
+        return buildProviderInfo(session.packageRecord, guestProv, session.guestApplicationInfo)
       }
     }
 
-    // 2. Check GMS/GSF provider mediation (e.g. com.google.android.gsf.gservices)
+    // 2. Check all virtual packages in registry matching the requested authority
+    val ownerPkg =
+      registryRepository.packages.value.firstOrNull { pkg ->
+        pkg.declaredProviders.any { authority in it.authorities }
+      }
+    if (ownerPkg != null) {
+      val entry = ownerPkg.declaredProviders.first { authority in it.authorities }
+      return buildProviderInfo(
+        pkg = ownerPkg,
+        entry = entry,
+        appInfo =
+          if (session != null && session.packageRecord.packageName == ownerPkg.packageName) {
+            session.guestApplicationInfo
+          } else {
+            getApplicationInfo(ownerPkg.packageName, session)
+          },
+      )
+    }
+
+    // 3. Check GMS/GSF provider mediation (e.g. com.google.android.gsf.gservices)
     val engine = gmsEngine
     val slot = session?.instanceRecord?.slotIndex ?: 0
     if (engine != null && engine.isEnabled()) {
       engine.resolveProvider(authority, slot)?.let { return it }
     }
 
-    // 3. Fallback to OS PackageManager
+    // 4. Fallback to OS PackageManager
     return runCatching {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         osPm.resolveContentProvider(authority, PackageManager.ComponentInfoFlags.of(flags))
@@ -374,6 +396,289 @@ class VirtualPackageManagerFacade(
         @Suppress("DEPRECATION") osPm.resolveContentProvider(authority, flags.toInt())
       }
     }.getOrNull()
+  }
+
+  fun buildProviderInfo(
+    pkg: VirtualPackageRecord,
+    entry: VirtualProviderEntry,
+    appInfo: ApplicationInfo? = null,
+  ): ProviderInfo {
+    val archive = getArchivePackageInfo(pkg)
+    val archiveProvider =
+      archive?.providers?.firstOrNull { info ->
+        val resolvedName = AxmlManifestParser.resolveClassName(pkg.packageName, info.name)
+        resolvedName == entry.className ||
+          info.name == entry.className ||
+          (info.authority?.split(';')?.map { it.trim() }?.any { it in entry.authorities } == true)
+      }
+    val axmlProvider =
+      if (entry.metaDataXmlResources.isEmpty() && entry.metaDataStrings.isEmpty()) {
+        getParsedAxmlManifest(pkg)?.declaredProviders?.firstOrNull { prov ->
+          prov.className == entry.className || prov.authorities.any { it in entry.authorities }
+        }
+      } else {
+        null
+      }
+
+    val mergedMeta = Bundle()
+    archiveProvider?.metaData?.let { mergedMeta.putAll(it) }
+    axmlProvider?.metaDataStrings?.forEach { (k, v) ->
+      if (!mergedMeta.containsKey(k)) mergedMeta.putString(k, v)
+    }
+    axmlProvider?.metaDataXmlResources?.forEach { (k, v) ->
+      if (v != 0 && !mergedMeta.containsKey(k)) mergedMeta.putInt(k, v)
+    }
+    entry.metaDataStrings.forEach { (k, v) ->
+      mergedMeta.putString(k, v)
+    }
+    entry.metaDataXmlResources.forEach { (k, v) ->
+      if (v != 0) mergedMeta.putInt(k, v)
+    }
+
+    val shouldGrantUri =
+      entry.grantUriPermissions ||
+        archiveProvider?.grantUriPermissions == true ||
+        axmlProvider?.grantUriPermissions == true ||
+        entry.className.contains("FileProvider", ignoreCase = true) ||
+        entry.className.contains("CameraUIProvider", ignoreCase = true)
+
+    return ProviderInfo().apply {
+      packageName = pkg.packageName
+      name = entry.className
+      authority = entry.authorities.joinToString(";")
+      exported = entry.exported
+      grantUriPermissions = shouldGrantUri
+      metaData = if (mergedMeta.isEmpty) archiveProvider?.metaData else mergedMeta
+      uriPermissionPatterns = archiveProvider?.uriPermissionPatterns
+      pathPermissions = archiveProvider?.pathPermissions
+      applicationInfo = appInfo ?: getApplicationInfo(pkg.packageName)
+    }
+  }
+
+  fun getProviderInfo(
+    component: ComponentName,
+    session: GuestRuntimeSession? = null,
+    flags: Long = 0L,
+  ): ProviderInfo? {
+    val pkg = getVirtualPackage(component.packageName)
+    if (pkg != null) {
+      val resolvedCls = AxmlManifestParser.resolveClassName(pkg.packageName, component.className) ?: component.className
+      val entry =
+        pkg.declaredProviders.firstOrNull {
+          it.className == component.className || it.className == resolvedCls
+        }
+      if (entry != null) {
+        val appInfo =
+          if (session != null && session.packageRecord.packageName == pkg.packageName) session.guestApplicationInfo
+          else getApplicationInfo(pkg.packageName, session, flags)
+        return buildProviderInfo(pkg, entry, appInfo)
+      }
+      return getArchivePackageInfo(pkg)?.providers?.firstOrNull {
+        val c = AxmlManifestParser.resolveClassName(pkg.packageName, it.name) ?: it.name
+        c == component.className || c == resolvedCls
+      }
+    }
+    return runCatching {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        osPm.getProviderInfo(component, PackageManager.ComponentInfoFlags.of(flags))
+      } else {
+        @Suppress("DEPRECATION") osPm.getProviderInfo(component, flags.toInt())
+      }
+    }.getOrNull()
+  }
+
+  fun getActivityInfo(
+    component: ComponentName,
+    session: GuestRuntimeSession? = null,
+    flags: Long = 0L,
+  ): ActivityInfo? {
+    val pkg = getVirtualPackage(component.packageName)
+    if (pkg != null) {
+      val resolvedCls = AxmlManifestParser.resolveClassName(pkg.packageName, component.className) ?: component.className
+      val archiveAct =
+        getArchivePackageInfo(pkg)?.activities?.firstOrNull {
+          val c = AxmlManifestParser.resolveClassName(pkg.packageName, it.name) ?: it.name
+          c == component.className || c == resolvedCls
+        }
+      val appInfo =
+        if (session != null && session.packageRecord.packageName == pkg.packageName) session.guestApplicationInfo
+        else getApplicationInfo(pkg.packageName, session, flags)
+      if (archiveAct != null) {
+        return ActivityInfo(archiveAct).apply {
+          packageName = pkg.packageName
+          name = resolvedCls
+          applicationInfo = appInfo ?: archiveAct.applicationInfo
+        }
+      }
+      if (pkg.declaredActivities.contains(resolvedCls) || pkg.declaredActivities.contains(component.className)) {
+        return ActivityInfo().apply {
+          packageName = pkg.packageName
+          name = resolvedCls
+          launchMode = pkg.activityLaunchModes[resolvedCls] ?: 0
+          theme = resolveThemeResId(pkg, resolvedCls)
+          applicationInfo = appInfo
+        }
+      }
+      return null
+    }
+    return runCatching {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        osPm.getActivityInfo(component, PackageManager.ComponentInfoFlags.of(flags))
+      } else {
+        @Suppress("DEPRECATION") osPm.getActivityInfo(component, flags.toInt())
+      }
+    }.getOrNull()
+  }
+
+  fun getServiceInfo(
+    component: ComponentName,
+    session: GuestRuntimeSession? = null,
+    flags: Long = 0L,
+  ): ServiceInfo? {
+    val pkg = getVirtualPackage(component.packageName)
+    if (pkg != null) {
+      val resolvedCls = AxmlManifestParser.resolveClassName(pkg.packageName, component.className) ?: component.className
+      val archiveSvc =
+        getArchivePackageInfo(pkg)?.services?.firstOrNull {
+          val c = AxmlManifestParser.resolveClassName(pkg.packageName, it.name) ?: it.name
+          c == component.className || c == resolvedCls
+        }
+      val appInfo =
+        if (session != null && session.packageRecord.packageName == pkg.packageName) session.guestApplicationInfo
+        else getApplicationInfo(pkg.packageName, session, flags)
+      if (archiveSvc != null) {
+        return ServiceInfo(archiveSvc).apply {
+          packageName = pkg.packageName
+          name = resolvedCls
+          applicationInfo = appInfo ?: archiveSvc.applicationInfo
+        }
+      }
+      val svcEntry = pkg.declaredServices.firstOrNull { it.className == resolvedCls || it.className == component.className }
+      if (svcEntry != null) {
+        return ServiceInfo().apply {
+          packageName = pkg.packageName
+          name = svcEntry.className
+          exported = svcEntry.exported
+          applicationInfo = appInfo
+        }
+      }
+      return null
+    }
+    return runCatching {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        osPm.getServiceInfo(component, PackageManager.ComponentInfoFlags.of(flags))
+      } else {
+        @Suppress("DEPRECATION") osPm.getServiceInfo(component, flags.toInt())
+      }
+    }.getOrNull()
+  }
+
+  fun getReceiverInfo(
+    component: ComponentName,
+    session: GuestRuntimeSession? = null,
+    flags: Long = 0L,
+  ): ActivityInfo? {
+    val pkg = getVirtualPackage(component.packageName)
+    if (pkg != null) {
+      val resolvedCls = AxmlManifestParser.resolveClassName(pkg.packageName, component.className) ?: component.className
+      val archiveRx =
+        getArchivePackageInfo(pkg)?.receivers?.firstOrNull {
+          val c = AxmlManifestParser.resolveClassName(pkg.packageName, it.name) ?: it.name
+          c == component.className || c == resolvedCls
+        }
+      val appInfo =
+        if (session != null && session.packageRecord.packageName == pkg.packageName) session.guestApplicationInfo
+        else getApplicationInfo(pkg.packageName, session, flags)
+      if (archiveRx != null) {
+        return ActivityInfo(archiveRx).apply {
+          packageName = pkg.packageName
+          name = resolvedCls
+          applicationInfo = appInfo ?: archiveRx.applicationInfo
+        }
+      }
+      val rxEntry = pkg.declaredReceivers.firstOrNull { it.className == resolvedCls || it.className == component.className }
+      if (rxEntry != null) {
+        return ActivityInfo().apply {
+          packageName = pkg.packageName
+          name = rxEntry.className
+          exported = rxEntry.exported
+          applicationInfo = appInfo
+        }
+      }
+      return null
+    }
+    return runCatching {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        osPm.getReceiverInfo(component, PackageManager.ComponentInfoFlags.of(flags))
+      } else {
+        @Suppress("DEPRECATION") osPm.getReceiverInfo(component, flags.toInt())
+      }
+    }.getOrNull()
+  }
+
+  fun resolveThemeResId(pkg: VirtualPackageRecord, activityClassName: String): Int {
+    pkg.activityThemes[activityClassName]?.takeIf { it != 0 }?.let { return it }
+    val archive = getArchivePackageInfo(pkg)
+    archive?.activities?.firstOrNull { info ->
+      val resolved = AxmlManifestParser.resolveClassName(pkg.packageName, info.name) ?: info.name
+      resolved == activityClassName
+    }?.theme?.takeIf { it != 0 }?.let { return it }
+
+    getParsedAxmlManifest(pkg)?.activityThemes?.get(activityClassName)?.takeIf { it != 0 }?.let { return it }
+
+    pkg.applicationThemeResId.takeIf { it != 0 }?.let { return it }
+    archive?.applicationInfo?.theme?.takeIf { it != 0 }?.let { return it }
+    getParsedAxmlManifest(pkg)?.applicationThemeResId?.takeIf { it != 0 }?.let { return it }
+    return 0
+  }
+
+  private fun getArchivePackageInfo(pkg: VirtualPackageRecord): PackageInfo? {
+    if (pkg.baseApkPath.isBlank()) return null
+    val key = "${pkg.virtualPackageId}:${pkg.baseApkPath}"
+    archiveInfoCache[key]?.let { return it }
+    val file = File(pkg.baseApkPath)
+    if (!file.exists()) return null
+    val archiveFlags =
+      PackageManager.GET_ACTIVITIES or
+        PackageManager.GET_SERVICES or
+        PackageManager.GET_RECEIVERS or
+        PackageManager.GET_PROVIDERS or
+        PackageManager.GET_META_DATA
+    val parsed =
+      runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          osPm.getPackageArchiveInfo(
+            pkg.baseApkPath,
+            PackageManager.PackageInfoFlags.of(archiveFlags.toLong()),
+          )
+        } else {
+          @Suppress("DEPRECATION")
+          osPm.getPackageArchiveInfo(pkg.baseApkPath, archiveFlags)
+        }
+      }.getOrNull()
+    if (parsed != null) {
+      archiveInfoCache[key] = parsed
+    }
+    return parsed
+  }
+
+  private fun getParsedAxmlManifest(pkg: VirtualPackageRecord): ParsedAxmlManifest? {
+    if (pkg.baseApkPath.isBlank()) return null
+    val key = "${pkg.virtualPackageId}:${pkg.baseApkPath}"
+    axmlCache[key]?.let { return it }
+    val file = File(pkg.baseApkPath)
+    if (!file.exists()) return null
+    val parsed =
+      runCatching {
+        ZipFile(file).use { zip ->
+          val entry = zip.getEntry("AndroidManifest.xml") ?: return@use null
+          zip.getInputStream(entry).use { AxmlManifestParser.parse(it.readBytes()) }
+        }
+      }.getOrNull()
+    if (parsed != null) {
+      axmlCache[key] = parsed
+    }
+    return parsed
   }
 
   fun getApplicationLabel(packageName: String): CharSequence {
