@@ -29,8 +29,19 @@ class VirtualStorageManager(context: Context) {
   fun guestApkDir(virtualPackageId: String): File =
     resolveChildSafe(guestsRoot, "${sanitizeSegment(virtualPackageId)}/apk").apply { mkdirs() }
 
+  fun guestSplitsDir(virtualPackageId: String): File =
+    resolveChildSafe(guestsRoot, "${sanitizeSegment(virtualPackageId)}/apk/splits").apply { mkdirs() }
+
   fun guestNativeDir(virtualPackageId: String): File =
     resolveChildSafe(guestsRoot, "${sanitizeSegment(virtualPackageId)}/lib").apply { mkdirs() }
+
+  fun deleteVirtualPackageStorage(virtualPackageId: String) {
+    val pkgRoot = resolveChildSafe(guestsRoot, sanitizeSegment(virtualPackageId))
+    if (pkgRoot.exists()) {
+      pkgRoot.walkTopDown().forEach { it.setWritable(true) }
+      pkgRoot.deleteRecursively()
+    }
+  }
 
   fun instancePaths(instanceId: String): InstanceStoragePaths {
     val safeId = sanitizeSegment(instanceId)

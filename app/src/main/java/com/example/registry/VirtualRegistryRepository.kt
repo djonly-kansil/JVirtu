@@ -26,10 +26,27 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
 
   fun upsertPackage(pkg: VirtualPackageRecord) {
     synchronized(lock) {
-      val updated = _packages.value.filterNot { it.virtualPackageId == pkg.virtualPackageId } + pkg
+      val updated =
+        _packages.value.filterNot {
+          it.virtualPackageId == pkg.virtualPackageId || it.packageName == pkg.packageName
+        } + pkg
       _packages.value = updated
       savePackagesLocked(updated)
     }
+  }
+
+  fun deletePackageIfUnused(virtualPackageId: String): Result<Unit> = synchronized(lock) {
+    val activeRefs = _instances.value.count { it.virtualPackageId == virtualPackageId }
+    if (activeRefs > 0) {
+      return@synchronized Result.failure(
+        IllegalStateException("Cannot delete package: $activeRefs instance(s) still depend on it.")
+      )
+    }
+    storageManager.deleteVirtualPackageStorage(virtualPackageId)
+    val updated = _packages.value.filterNot { it.virtualPackageId == virtualPackageId }
+    _packages.value = updated
+    savePackagesLocked(updated)
+    Result.success(Unit)
   }
 
   fun createEmptyInstance(virtualPackageId: String, displayName: String? = null): VirtualInstanceRecord {
@@ -90,6 +107,9 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
   fun findPackage(virtualPackageId: String): VirtualPackageRecord? =
     _packages.value.firstOrNull { it.virtualPackageId == virtualPackageId }
 
+  fun findPackageByPackageName(packageName: String): VirtualPackageRecord? =
+    _packages.value.firstOrNull { it.packageName == packageName }
+
   fun findInstance(instanceId: String): VirtualInstanceRecord? =
     _instances.value.firstOrNull { it.instanceId == instanceId }
 
@@ -98,7 +118,6 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
       _packages.value = readPackagesLocked()
       _instances.value =
         readInstancesLocked().map { inst ->
-          // On cold Host startup, any previously running instance is now stopped
           if (inst.status == InstanceStatus.RUNNING) inst.copy(status = InstanceStatus.STOPPED) else inst
         }
       saveInstancesLocked(_instances.value)
@@ -112,6 +131,7 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
       buildList {
         for (i in 0 until arr.length()) {
           val o = arr.getJSONObject(i)
+          val importedAt = o.getLong("importedAtMillis")
           add(
             VirtualPackageRecord(
               virtualPackageId = o.getString("virtualPackageId"),
@@ -132,7 +152,12 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
               apkSha256 = o.getString("apkSha256"),
               apkSizeBytes = o.getLong("apkSizeBytes"),
               baseApkPath = o.getString("baseApkPath"),
-              importedAtMillis = o.getLong("importedAtMillis"),
+              splitNames = o.optJSONArray("splitNames").toStringList(),
+              splitApkPaths = o.optJSONArray("splitApkPaths").toStringList(),
+              requestedPermissions = o.optJSONArray("requestedPermissions").toStringList(),
+              compatibilityNotes = o.optJSONArray("compatibilityNotes").toStringList(),
+              importedAtMillis = importedAt,
+              updatedAtMillis = o.optLong("updatedAtMillis", importedAt),
             )
           )
         }
@@ -161,7 +186,12 @@ class VirtualRegistryRepository(private val storageManager: VirtualStorageManage
           put("apkSha256", p.apkSha256)
           put("apkSizeBytes", p.apkSizeBytes)
           put("baseApkPath", p.baseApkPath)
+          put("splitNames", JSONArray(p.splitNames))
+          put("splitApkPaths", JSONArray(p.splitApkPaths))
+          put("requestedPermissions", JSONArray(p.requestedPermissions))
+          put("compatibilityNotes", JSONArray(p.compatibilityNotes))
           put("importedAtMillis", p.importedAtMillis)
+          put("updatedAtMillis", p.updatedAtMillis)
         }
       )
     }

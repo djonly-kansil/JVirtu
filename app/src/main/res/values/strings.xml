@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">JVirtu</string>
-    <string name="poc_subtitle">Stage 2 Runtime Foundation</string>
-    <string name="import_apk_saf">Import APK (SAF)</string>
+    <string name="poc_subtitle">Stage 3 Package Registry &amp; Importer</string>
+    <string name="import_apk_saf">Import APK / Splits (SAF)</string>
     <string name="export_fixture_saf">Save Fixture APK (SAF)</string>
     <string name="export_logs_saf">Export Diagnostics</string>
     <string name="uid_warning">Guest code executes under Host UID (%1$d). Instance directories isolate data logically, not as an OS multi-user security sandbox.</string>

@@ -41,6 +41,10 @@ object GuestResourceLoader {
         packageName = pkg.packageName
         sourceDir = pkg.baseApkPath
         publicSourceDir = pkg.baseApkPath
+        if (pkg.splitApkPaths.isNotEmpty()) {
+          splitSourceDirs = pkg.splitApkPaths.toTypedArray()
+          splitPublicSourceDirs = pkg.splitApkPaths.toTypedArray()
+        }
         dataDir = instanceDataDir
         className = pkg.applicationClassName
       }

@@ -14,12 +14,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.PlayArrow
@@ -60,6 +64,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.diagnostics.LogLevel
+import com.example.registry.ImportConflictStatus
+import com.example.registry.ImportPreview
+import com.example.registry.InstalledAppCandidate
 import com.example.registry.InstanceStatus
 import com.example.registry.VirtualInstanceRecord
 import com.example.registry.VirtualPackageRecord
@@ -74,7 +81,7 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     setContent {
       MyApplicationTheme {
-        Stage1PocScreen()
+        Stage3HostScreen()
       }
     }
   }
@@ -84,11 +91,13 @@ private sealed interface PendingConfirmAction {
   data class ClearData(val instance: VirtualInstanceRecord) : PendingConfirmAction
 
   data class DeleteInstance(val instance: VirtualInstanceRecord) : PendingConfirmAction
+
+  data class DeletePackage(val pkg: VirtualPackageRecord) : PendingConfirmAction
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Stage1PocScreen(vm: PocViewModel = viewModel()) {
+fun Stage3HostScreen(vm: PocViewModel = viewModel()) {
   val context = LocalContext.current
   val profile by vm.deviceProfile.collectAsStateWithLifecycle()
   val packages by vm.packages.collectAsStateWithLifecycle()
@@ -97,13 +106,16 @@ fun Stage1PocScreen(vm: PocViewModel = viewModel()) {
   val sessionSnapshots by vm.sessionSnapshots.collectAsStateWithLifecycle()
   val osInstalledMap by vm.osInstalledByPackage.collectAsStateWithLifecycle()
   val statusBanner by vm.statusBanner.collectAsStateWithLifecycle()
-  val isBusy by vm.isBusy.collectAsStateWithLifecycle()
+  val importProgress by vm.importProgress.collectAsStateWithLifecycle()
+  val pendingPreview by vm.pendingPreview.collectAsStateWithLifecycle()
+  val installedApps by vm.installedApps.collectAsStateWithLifecycle()
+  val showInstalledScanner by vm.showInstalledScanner.collectAsStateWithLifecycle()
 
   var confirmAction by remember { mutableStateOf<PendingConfirmAction?>(null) }
 
-  val importApkLauncher =
-    rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-      if (uri != null) vm.importApkViaSaf(uri)
+  val importMultipleApksLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+      if (uris.isNotEmpty()) vm.inspectApksFromSaf(uris)
     }
 
   val exportFixtureLauncher =
@@ -149,8 +161,18 @@ fun Stage1PocScreen(vm: PocViewModel = viewModel()) {
         modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        if (isBusy) {
-          item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
+        importProgress?.let { prog ->
+          item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+              Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(prog.stageLabel, style = MaterialTheme.typography.labelMedium)
+                LinearProgressIndicator(
+                  progress = { prog.fraction.coerceIn(0f, 1f) },
+                  modifier = Modifier.fillMaxWidth(),
+                )
+              }
+            }
+          }
         }
 
         statusBanner?.let { msg ->
@@ -198,7 +220,7 @@ fun Stage1PocScreen(vm: PocViewModel = viewModel()) {
         item {
           Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-              Text("Stage 1 APK Import (SAF)", style = MaterialTheme.typography.titleMedium)
+              Text("Virtual APK Importer (SAF & Best-Effort Scan)", style = MaterialTheme.typography.titleMedium)
               Text(
                 text = stringResource(R.string.uid_warning, profile.hostUid),
                 style = MaterialTheme.typography.bodySmall,
@@ -210,7 +232,7 @@ fun Stage1PocScreen(vm: PocViewModel = viewModel()) {
               ) {
                 Button(
                   onClick = {
-                    importApkLauncher.launch(
+                    importMultipleApksLauncher.launch(
                       arrayOf("application/vnd.android.package-archive", "*/*")
                     )
                   },
@@ -229,6 +251,14 @@ fun Stage1PocScreen(vm: PocViewModel = viewModel()) {
                   Text(stringResource(R.string.export_fixture_saf))
                 }
               }
+              OutlinedButton(
+                onClick = { vm.scanInstalledLauncherApps() },
+                modifier = Modifier.fillMaxWidth().testTag("scan_installed_apps_button"),
+              ) {
+                Icon(Icons.Default.Apps, contentDescription = null)
+                Spacer(Modifier.padding(4.dp))
+                Text("Scan Installed Apps (Best-Effort / Non-Private)")
+              }
             }
           }
         }
@@ -238,7 +268,7 @@ fun Stage1PocScreen(vm: PocViewModel = viewModel()) {
             Card(modifier = Modifier.fillMaxWidth()) {
               Text(
                 text =
-                  "No Guest APK imported yet. Save the separate Guest Fixture APK via SAF, then import it via Import APK (SAF).",
+                  "No Guest APK registered yet. Select base APK (plus optional split APKs) via SAF, or save the built-in Guest Fixture APK first.",
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(16.dp),
               )
@@ -256,6 +286,7 @@ fun Stage1PocScreen(vm: PocViewModel = viewModel()) {
               storageKbProvider = { vm.instanceStorageKb(it) },
               crashProvider = { vm.readLastCrash(it) },
               onCreateEmptyInstance = { vm.createEmptyInstance(pkg.virtualPackageId) },
+              onDeletePackage = { confirmAction = PendingConfirmAction.DeletePackage(pkg) },
               onLaunchInstance = { inst -> vm.launchInstance(context, pkg, inst) },
               onRestartInstance = { inst -> vm.restartInstance(context, pkg, inst) },
               onStopInstance = { inst -> vm.stopInstance(inst.instanceId) },
@@ -316,6 +347,23 @@ fun Stage1PocScreen(vm: PocViewModel = viewModel()) {
     }
   }
 
+  pendingPreview?.let { preview ->
+    ImportPreviewDialog(
+      preview = preview,
+      hostUid = profile.hostUid,
+      onConfirm = { vm.confirmImportPreview() },
+      onCancel = { vm.cancelImportPreview() },
+    )
+  }
+
+  if (showInstalledScanner) {
+    InstalledAppsDialog(
+      candidates = installedApps,
+      onSelect = { vm.inspectInstalledAppCandidate(it) },
+      onDismiss = { vm.dismissInstalledScanner() },
+    )
+  }
+
   when (val action = confirmAction) {
     is PendingConfirmAction.ClearData -> {
       AlertDialog(
@@ -349,8 +397,142 @@ fun Stage1PocScreen(vm: PocViewModel = viewModel()) {
         dismissButton = { TextButton(onClick = { confirmAction = null }) { Text("Cancel") } },
       )
     }
+    is PendingConfirmAction.DeletePackage -> {
+      AlertDialog(
+        onDismissRequest = { confirmAction = null },
+        title = { Text("Delete Virtual Package") },
+        text = { Text("Remove ${action.pkg.label} (${action.pkg.packageName}) from JVirtu registry?") },
+        confirmButton = {
+          TextButton(
+            onClick = {
+              vm.deletePackageIfUnused(action.pkg.virtualPackageId)
+              confirmAction = null
+            }
+          ) { Text("Delete") }
+        },
+        dismissButton = { TextButton(onClick = { confirmAction = null }) { Text("Cancel") } },
+      )
+    }
     null -> Unit
   }
+}
+
+@Composable
+private fun ImportPreviewDialog(
+  preview: ImportPreview,
+  hostUid: Int,
+  onConfirm: () -> Unit,
+  onCancel: () -> Unit,
+) {
+  AlertDialog(
+    onDismissRequest = onCancel,
+    title = { Text("APK Inspection & Security Check") },
+    text = {
+      Column(
+        modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Text(
+          text = "${preview.label} (${preview.packageName})",
+          fontWeight = FontWeight.Bold,
+        )
+        Text(
+          text =
+            "Status: ${preview.conflictStatus.name}\n" +
+              "Version: ${preview.versionName} (${preview.versionCode})\n" +
+              "minSdk/targetSdk: ${preview.minSdk}/${preview.targetSdk}\n" +
+              "ABIs: ${preview.combinedAbis.joinToString()}\n" +
+              "Splits: ${if (preview.splits.isEmpty()) "None" else preview.splits.joinToString { it.splitName }}\n" +
+              "Signer SHA-256: ${preview.signerDigests.firstOrNull()?.take(32)}...\n" +
+              "APK SHA-256: ${preview.baseApkSha256.take(32)}...",
+          style = MaterialTheme.typography.bodySmall,
+          fontFamily = FontFamily.Monospace,
+        )
+        if (preview.blockingReasons.isNotEmpty()) {
+          Text(
+            text = "BLOCKED:\n" + preview.blockingReasons.joinToString("\n") { "• $it" },
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+          )
+        }
+        if (preview.warnings.isNotEmpty()) {
+          Text(
+            text = "WARNINGS:\n" + preview.warnings.joinToString("\n") { "• $it" },
+            color = MaterialTheme.colorScheme.tertiary,
+            style = MaterialTheme.typography.bodySmall,
+          )
+        }
+        Text(
+          text =
+            "Trust notice: Only import APKs you trust. Guest code runs inside Host UID $hostUid without an OS-level UID sandbox.",
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+    },
+    confirmButton = {
+      Button(
+        onClick = onConfirm,
+        enabled = preview.canCommit,
+        modifier = Modifier.testTag("confirm_import_button"),
+      ) {
+        Text(
+          when (preview.conflictStatus) {
+            ImportConflictStatus.VALID_UPDATE -> "Update Package"
+            ImportConflictStatus.VERSION_DOWNGRADE -> "Downgrade Anyway"
+            else -> "Register Package"
+          }
+        )
+      }
+    },
+    dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+  )
+}
+
+@Composable
+private fun InstalledAppsDialog(
+  candidates: List<InstalledAppCandidate>,
+  onSelect: (InstalledAppCandidate) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("Installed Launcher Apps (Best-Effort)") },
+    text = {
+      if (candidates.isEmpty()) {
+        Text("No other launcher apps visible to JVirtu. Use SAF Import to select APK files directly.")
+      } else {
+        LazyColumn(
+          modifier = Modifier.heightIn(max = 380.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          items(candidates, key = { it.packageName }) { app ->
+            Card(
+              modifier = Modifier.fillMaxWidth(),
+              onClick = { onSelect(app) },
+            ) {
+              Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(app.label, fontWeight = FontWeight.SemiBold)
+                Text(
+                  "${app.packageName} • v${app.versionName} • splits=${app.splitApkPaths.size}",
+                  style = MaterialTheme.typography.labelSmall,
+                )
+                Text(
+                  text = if (app.isBaseReadable) "APK readable -> Tap to inspect" else app.unreadableReason.orEmpty(),
+                  style = MaterialTheme.typography.labelSmall,
+                  color =
+                    if (app.isBaseReadable) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.error,
+                )
+              }
+            }
+          }
+        }
+      }
+    },
+    confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+  )
 }
 
 @Composable
@@ -362,6 +544,7 @@ private fun GuestPackageCard(
   storageKbProvider: (String) -> Long,
   crashProvider: (String) -> CrashRecord?,
   onCreateEmptyInstance: () -> Unit,
+  onDeletePackage: () -> Unit,
   onLaunchInstance: (VirtualInstanceRecord) -> Unit,
   onRestartInstance: (VirtualInstanceRecord) -> Unit,
   onStopInstance: (VirtualInstanceRecord) -> Unit,
@@ -379,26 +562,32 @@ private fun GuestPackageCard(
           Text(pkg.label, style = MaterialTheme.typography.titleMedium)
           Text(pkg.packageName, style = MaterialTheme.typography.bodySmall)
         }
-        Surface(
-          color =
-            if (osInstalled) MaterialTheme.colorScheme.errorContainer
-            else MaterialTheme.colorScheme.primaryContainer,
-          shape = MaterialTheme.shapes.small,
-        ) {
-          Text(
-            text = if (osInstalled) "OS INSTALLED" else "NOT IN OS PM",
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-          )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Surface(
+            color =
+              if (osInstalled) MaterialTheme.colorScheme.errorContainer
+              else MaterialTheme.colorScheme.primaryContainer,
+            shape = MaterialTheme.shapes.small,
+          ) {
+            Text(
+              text = if (osInstalled) "OS INSTALLED" else "NOT IN OS PM",
+              style = MaterialTheme.typography.labelSmall,
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+          }
+          if (instances.isEmpty()) {
+            IconButton(onClick = onDeletePackage) {
+              Icon(Icons.Default.Delete, contentDescription = "Delete unused package")
+            }
+          }
         }
       }
 
       Text(
         text =
           "Ver: ${pkg.versionName} (${pkg.versionCode}) | min/target SDK: ${pkg.minSdk}/${pkg.targetSdk}\n" +
-            "ABIs: ${pkg.supportedAbisInApk.joinToString()} | Size: ${pkg.apkSizeBytes / 1024} KB\n" +
-            "App: ${pkg.applicationClassName ?: "(default)"}\n" +
-            "Factory: ${pkg.appComponentFactoryClassName ?: "(default)"}\n" +
+            "ABIs: ${pkg.supportedAbisInApk.joinToString()} | Splits: ${pkg.splitNames.size} | Size: ${pkg.apkSizeBytes / 1024} KB\n" +
+            "App: ${pkg.applicationClassName ?: "(default)"} | Factory: ${pkg.appComponentFactoryClassName ?: "(default)"}\n" +
             "Launch Activity: ${pkg.launchActivityClassName ?: "(none)"}\n" +
             "Signer SHA-256: ${pkg.signerDigests.firstOrNull()?.take(24)}...",
         style = MaterialTheme.typography.bodySmall,

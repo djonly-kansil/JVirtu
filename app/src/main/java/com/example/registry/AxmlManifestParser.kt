@@ -5,17 +5,24 @@ import java.nio.ByteOrder
 
 data class ParsedAxmlManifest(
   val packageName: String?,
+  val versionCode: Long?,
+  val versionName: String?,
   val applicationClassName: String?,
   val appComponentFactoryClassName: String?,
   val launchActivityClassName: String?,
   val minSdkVersion: Int?,
   val targetSdkVersion: Int?,
   val splitName: String?,
+  val isSplitRequired: Boolean,
+  val requiredSplitTypes: List<String>,
+  val splitTypes: List<String>,
+  val usesSplits: List<String>,
+  val requestedPermissions: List<String>,
 )
 
 /**
  * Lightweight binary AndroidManifest.xml (AXML) parser for reading package metadata,
- * application class, uses-sdk, and MAIN/LAUNCHER activity without installing the APK.
+ * split declarations, application class, uses-sdk, permissions, and MAIN/LAUNCHER activity.
  */
 object AxmlManifestParser {
   private const val CHUNK_STRING_POOL = 0x0001
@@ -24,25 +31,33 @@ object AxmlManifestParser {
   private const val TYPE_STRING = 0x03
   private const val TYPE_INT_DEC = 0x10
   private const val TYPE_INT_HEX = 0x11
+  private const val TYPE_INT_BOOLEAN = 0x12
 
   fun parse(axmlBytes: ByteArray): ParsedAxmlManifest {
     val buf = ByteBuffer.wrap(axmlBytes).order(ByteOrder.LITTLE_ENDIAN)
     if (buf.remaining() < 8) {
-      return ParsedAxmlManifest(null, null, null, null, null, null, null)
+      return emptyManifest()
     }
     val fileType = buf.short.toInt() and 0xFFFF
     val fileHeaderSize = buf.short.toInt() and 0xFFFF
     buf.int // totalSize
     if (fileType != 0x0003) {
-      return ParsedAxmlManifest(null, null, null, null, null, null, null)
+      return emptyManifest()
     }
     buf.position(fileHeaderSize)
 
     var strings: List<String> = emptyList()
     var packageName: String? = null
+    var versionCode: Long? = null
+    var versionName: String? = null
     var applicationClassName: String? = null
     var appComponentFactoryClassName: String? = null
     var splitName: String? = null
+    var isSplitRequired = false
+    var requiredSplitTypes: List<String> = emptyList()
+    var splitTypes: List<String> = emptyList()
+    val usesSplits = mutableListOf<String>()
+    val requestedPermissions = mutableListOf<String>()
     var minSdk: Int? = null
     var targetSdk: Int? = null
     var launchActivity: String? = null
@@ -77,6 +92,7 @@ object AxmlManifestParser {
 
             val attrs = mutableMapOf<String, String>()
             val attrInts = mutableMapOf<String, Int>()
+            val attrBools = mutableMapOf<String, Boolean>()
             val attrsBase = chunkStart + 16 + attrStart
             for (i in 0 until attrCount) {
               val off = attrsBase + i * attrSize
@@ -95,6 +111,10 @@ object AxmlManifestParser {
                 strings.getOrNull(rawValueIdx)?.let { attrs[attrName] = it }
               } else if (dataType == TYPE_STRING && data >= 0) {
                 strings.getOrNull(data)?.let { attrs[attrName] = it }
+              } else if (dataType == TYPE_INT_BOOLEAN) {
+                val b = data != 0
+                attrs[attrName] = b.toString()
+                attrBools[attrName] = b
               } else if (dataType == TYPE_INT_DEC || dataType == TYPE_INT_HEX) {
                 attrs[attrName] = data.toString()
                 attrInts[attrName] = data
@@ -105,15 +125,38 @@ object AxmlManifestParser {
               "manifest" -> {
                 packageName = attrs["package"] ?: packageName
                 splitName = attrs["split"] ?: splitName
+                versionCode = attrInts["versionCode"]?.toLong() ?: versionCode
+                versionName = attrs["versionName"] ?: versionName
+                requiredSplitTypes =
+                  attrs["requiredSplitTypes"]
+                    ?.split(',')
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    ?: requiredSplitTypes
+                splitTypes =
+                  attrs["splitTypes"]
+                    ?.split(',')
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    ?: splitTypes
               }
               "uses-sdk" -> {
                 minSdk = attrInts["minSdkVersion"] ?: minSdk
                 targetSdk = attrInts["targetSdkVersion"] ?: targetSdk
               }
+              "uses-split" -> {
+                attrs["name"]?.takeIf { it.isNotBlank() }?.let { usesSplits.add(it) }
+              }
+              "uses-permission" -> {
+                attrs["name"]?.takeIf { it.isNotBlank() }?.let { requestedPermissions.add(it) }
+              }
               "application" -> {
                 applicationClassName = resolveClassName(packageName, attrs["name"])
                 appComponentFactoryClassName =
                   resolveClassName(packageName, attrs["appComponentFactory"])
+                if (attrBools["isSplitRequired"] == true) {
+                  isSplitRequired = true
+                }
               }
               "activity", "activity-alias" -> {
                 currentActivity = resolveClassName(packageName, attrs["name"])
@@ -162,14 +205,39 @@ object AxmlManifestParser {
 
     return ParsedAxmlManifest(
       packageName = packageName,
+      versionCode = versionCode,
+      versionName = versionName,
       applicationClassName = applicationClassName,
       appComponentFactoryClassName = appComponentFactoryClassName,
       launchActivityClassName = launchActivity,
       minSdkVersion = minSdk,
       targetSdkVersion = targetSdk,
       splitName = splitName,
+      isSplitRequired = isSplitRequired,
+      requiredSplitTypes = requiredSplitTypes,
+      splitTypes = splitTypes,
+      usesSplits = usesSplits.distinct(),
+      requestedPermissions = requestedPermissions.distinct(),
     )
   }
+
+  private fun emptyManifest() =
+    ParsedAxmlManifest(
+      packageName = null,
+      versionCode = null,
+      versionName = null,
+      applicationClassName = null,
+      appComponentFactoryClassName = null,
+      launchActivityClassName = null,
+      minSdkVersion = null,
+      targetSdkVersion = null,
+      splitName = null,
+      isSplitRequired = false,
+      requiredSplitTypes = emptyList(),
+      splitTypes = emptyList(),
+      usesSplits = emptyList(),
+      requestedPermissions = emptyList(),
+    )
 
   private fun parseStringPool(buf: ByteBuffer, chunkStart: Int): List<String> {
     buf.position(chunkStart + 8)
@@ -192,7 +260,7 @@ object AxmlManifestParser {
       }
       buf.position(pos)
       if (isUtf8) {
-        readUtf8Len(buf) // char len
+        readUtf8Len(buf)
         val byteLen = readUtf8Len(buf)
         if (byteLen <= 0 || buf.remaining() < byteLen) {
           result.add("")

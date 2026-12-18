@@ -1,4 +1,4 @@
-name: Build JVirtu APK
+name: Build JVirtu Release APK
 
 on:
   push:
@@ -31,42 +31,31 @@ jobs:
           --tests "com.example.ExampleUnitTest"
           --tests "com.example.Stage1CoreUnitTest"
           --tests "com.example.Stage2RuntimeUnitTest"
+          --tests "com.example.Stage3ImporterUnitTest"
 
-      - name: Build Debug APK
-        run: gradle assembleDebug
-
-      - name: Build Release APK (when keystore secrets are configured)
+      - name: Build Release APK signed with GitHub Secrets keystore
         env:
           ALIAS: ${{ secrets.ALIAS }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           PASSWORD: ${{ secrets.PASSWORD }}
         run: |
-          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ] && [ -n "${ALIAS:-}" ] && [ -n "${PASSWORD:-}" ]; then
-            KEYSTORE_FILE="${RUNNER_TEMP}/release-keystore.jks"
-            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "$KEYSTORE_FILE"
-            export KEYSTORE_PATH="$KEYSTORE_FILE"
-            gradle assembleRelease
-          else
-            echo "Release signing secrets are not all configured; skipping assembleRelease."
+          if [ -z "${KEYSTORE_BASE64:-}" ] || [ -z "${KEYSTORE_PASSWORD:-}" ] || [ -z "${ALIAS:-}" ] || [ -z "${PASSWORD:-}" ]; then
+            echo "Missing required keystore secrets (ALIAS, KEYSTORE_BASE64, KEYSTORE_PASSWORD, PASSWORD)."
+            exit 1
           fi
+          KEYSTORE_FILE="${RUNNER_TEMP}/release-keystore.jks"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "$KEYSTORE_FILE"
+          export KEYSTORE_PATH="$KEYSTORE_FILE"
+          gradle :app:assembleRelease
 
       - name: Clean up temporary decoded keystore
         if: always()
         run: rm -f "${RUNNER_TEMP}/release-keystore.jks"
 
-      - name: Upload Debug APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: jvirtu-debug-apk
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            guestfixture/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-
-      - name: Upload Release APK artifact (if built)
+      - name: Upload Release APK artifact
         uses: actions/upload-artifact@v7
         with:
           name: jvirtu-release-apk
           path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: ignore
+          if-no-files-found: error

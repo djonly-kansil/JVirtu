@@ -227,7 +227,7 @@ object VirtualRuntimeManager {
       GuestClassLoaderFactory.create(
         hostContext = appContext,
         baseApkPath = apkFile.absolutePath,
-        splitApkPaths = emptyList(),
+        splitApkPaths = pkg.splitApkPaths,
         optimizedCodeCacheDir = storagePaths.codeCacheDir,
         nativeLibraryDir = nativeLibDir,
       )
