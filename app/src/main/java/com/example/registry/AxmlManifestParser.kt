@@ -17,6 +17,8 @@ data class ParsedAxmlManifest(
   val minSdkVersion: Int?,
   val targetSdkVersion: Int?,
   val splitName: String?,
+  val configForSplit: String?,
+  val isFeatureSplit: Boolean,
   val isSplitRequired: Boolean,
   val requiredSplitTypes: List<String>,
   val splitTypes: List<String>,
@@ -26,8 +28,9 @@ data class ParsedAxmlManifest(
 
 /**
  * Lightweight binary AndroidManifest.xml (AXML) parser for reading package metadata,
- * split declarations, application class, uses-sdk, permissions, launchMode,
- * services, receivers, providers, and MAIN/LAUNCHER activity.
+ * split declarations (split, configForSplit, isFeatureSplit, uses-split, isSplitRequired),
+ * application class, uses-sdk, permissions, launchMode, services, receivers, providers,
+ * and MAIN/LAUNCHER activity.
  */
 object AxmlManifestParser {
   private const val CHUNK_STRING_POOL = 0x0001
@@ -53,11 +56,14 @@ object AxmlManifestParser {
 
     var strings: List<String> = emptyList()
     var packageName: String? = null
-    var versionCode: Long? = null
+    var versionCodeLow: Int? = null
+    var versionCodeMajor: Int? = null
     var versionName: String? = null
     var applicationClassName: String? = null
     var appComponentFactoryClassName: String? = null
     var splitName: String? = null
+    var configForSplit: String? = null
+    var isFeatureSplit = false
     var isSplitRequired = false
     var requiredSplitTypes: List<String> = emptyList()
     var splitTypes: List<String> = emptyList()
@@ -137,9 +143,17 @@ object AxmlManifestParser {
             when (tagName) {
               "manifest" -> {
                 packageName = attrs["package"] ?: packageName
-                splitName = attrs["split"] ?: splitName
-                versionCode = attrInts["versionCode"]?.toLong() ?: versionCode
+                splitName = attrs["split"]?.takeIf { it.isNotBlank() } ?: splitName
+                configForSplit = attrs["configForSplit"]?.takeIf { it.isNotBlank() } ?: configForSplit
+                if (attrBools["isFeatureSplit"] == true) {
+                  isFeatureSplit = true
+                }
+                versionCodeLow = attrInts["versionCode"] ?: attrs["versionCode"]?.toIntOrNull() ?: versionCodeLow
+                versionCodeMajor = attrInts["versionCodeMajor"] ?: attrs["versionCodeMajor"]?.toIntOrNull() ?: versionCodeMajor
                 versionName = attrs["versionName"] ?: versionName
+                if (attrBools["isSplitRequired"] == true) {
+                  isSplitRequired = true
+                }
                 requiredSplitTypes =
                   attrs["requiredSplitTypes"]
                     ?.split(',')
@@ -154,8 +168,8 @@ object AxmlManifestParser {
                     ?: splitTypes
               }
               "uses-sdk" -> {
-                minSdk = attrInts["minSdkVersion"] ?: minSdk
-                targetSdk = attrInts["targetSdkVersion"] ?: targetSdk
+                minSdk = attrInts["minSdkVersion"] ?: attrs["minSdkVersion"]?.toIntOrNull() ?: minSdk
+                targetSdk = attrInts["targetSdkVersion"] ?: attrs["targetSdkVersion"]?.toIntOrNull() ?: targetSdk
               }
               "uses-split" -> {
                 attrs["name"]?.takeIf { it.isNotBlank() }?.let { usesSplits.add(it) }
@@ -271,9 +285,17 @@ object AxmlManifestParser {
       if (headerSize < 8) break
     }
 
+    val combinedVersionCode =
+      when {
+        versionCodeLow != null && versionCodeMajor != null ->
+          (versionCodeMajor.toLong() shl 32) or (versionCodeLow.toLong() and 0xFFFFFFFFL)
+        versionCodeLow != null -> versionCodeLow.toLong() and 0xFFFFFFFFL
+        else -> null
+      }
+
     return ParsedAxmlManifest(
       packageName = packageName,
-      versionCode = versionCode,
+      versionCode = combinedVersionCode,
       versionName = versionName,
       applicationClassName = applicationClassName,
       appComponentFactoryClassName = appComponentFactoryClassName,
@@ -285,6 +307,8 @@ object AxmlManifestParser {
       minSdkVersion = minSdk,
       targetSdkVersion = targetSdk,
       splitName = splitName,
+      configForSplit = configForSplit,
+      isFeatureSplit = isFeatureSplit,
       isSplitRequired = isSplitRequired,
       requiredSplitTypes = requiredSplitTypes,
       splitTypes = splitTypes,
@@ -308,6 +332,8 @@ object AxmlManifestParser {
       minSdkVersion = null,
       targetSdkVersion = null,
       splitName = null,
+      configForSplit = null,
+      isFeatureSplit = false,
       isSplitRequired = false,
       requiredSplitTypes = emptyList(),
       splitTypes = emptyList(),

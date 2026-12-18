@@ -1,0 +1,6 @@
+{
+  "summary":  "Implementation plan for JVirtu split-APK apksig verification, tiered signer policy (VERIFIED / MIXED_SIGNERS / REJECTED), DualSpace-style virtual PackageManager certificate hooks, multi-container (APK/APKS/APKM/XAPK) parsing and atomic staging, per-file diagnostics, separate-window instance launching, and real-fixture automated tests.",
+  "updatedAt":  "2026-12-18T03:28:49.583072219Z",
+  "requestFeedback":  true,
+  "userFacing":  true
+}

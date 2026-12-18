@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.content.ContextWrapper
 import android.content.Intent
+import android.os.Build
 import android.view.ContextThemeWrapper
 import com.example.diagnostics.LogLevel
 import com.example.diagnostics.RuntimeLogStore
@@ -89,6 +90,23 @@ object VirtualActivityAdapter {
           status = CompatibilityStatus.WORKING,
           detail = "Restored Guest Intent extras",
         )
+    }
+
+    runCatching {
+      val taskLabel = "${session.packageRecord.label} (${session.instanceRecord.displayName})"
+      val paletteColors = intArrayOf(0xFF0061A4.toInt(), 0xFF006874.toInt(), 0xFF984061.toInt(), 0xFF4D6705.toInt(), 0xFF8B5000.toInt(), 0xFF5D5392.toInt())
+      val accentColor = paletteColors[session.instanceRecord.badgeColorIndex.mod(paletteColors.size)]
+      val desc =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          android.app.ActivityManager.TaskDescription.Builder()
+            .setLabel(taskLabel)
+            .setPrimaryColor(accentColor)
+            .build()
+        } else {
+          @Suppress("DEPRECATION")
+          android.app.ActivityManager.TaskDescription(taskLabel, null, accentColor)
+        }
+      activity.setTaskDescription(desc)
     }
 
     probes.forEach { session.recordProbe(it) }

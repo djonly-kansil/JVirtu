@@ -60,6 +60,7 @@ class GuestRuntimeSession(
 
   val activeActivities: MutableList<WeakReference<Activity>> =
     Collections.synchronizedList(mutableListOf())
+  val activeTaskIds: MutableSet<Int> = Collections.synchronizedSet(mutableSetOf())
   private val probes = ConcurrentHashMap<String, AdapterProbeResult>()
 
   fun recordProbe(probe: AdapterProbeResult) {
@@ -194,9 +195,12 @@ object VirtualRuntimeManager {
       val stubIntent =
         Intent(launcherContext, stubClass).apply {
           putExtra(EXTRA_LAUNCH_TOKEN, token)
-          if (launcherContext !is Activity) {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-          }
+          // Open cloned instance in a separate OS window/task distinct from JVirtu Host
+          addFlags(
+            Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
+              Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+              Intent.FLAG_ACTIVITY_NEW_TASK
+          )
         }
 
       registryRepository.updateInstanceState(
@@ -285,6 +289,8 @@ object VirtualRuntimeManager {
         splitApkPaths = pkg.splitApkPaths,
         optimizedCodeCacheDir = storagePaths.codeCacheDir,
         nativeLibraryDir = nativeExtraction.extractedDir,
+        splitNames = pkg.splitNames,
+        splitDependencies = pkg.splitDependencies,
       )
 
     val loadedRes =
@@ -410,6 +416,9 @@ object VirtualRuntimeManager {
   fun bindActivityInstance(activity: Activity, record: PendingLaunchRecord) {
     boundActivities[activity] = record
     record.session.activeActivities.add(WeakReference(activity))
+    runCatching {
+      if (activity.taskId != -1) record.session.activeTaskIds.add(activity.taskId)
+    }
     taskStackManager.push(
       TaskStackEntry(
         instanceId = record.session.instanceId,
@@ -435,6 +444,9 @@ object VirtualRuntimeManager {
 
   fun markActivityCreated(activity: Activity) {
     val record = boundActivities[activity] ?: return
+    runCatching {
+      if (activity.taskId != -1) record.session.activeTaskIds.add(activity.taskId)
+    }
     record.session.state = RuntimeSessionState.ACTIVE
     publishSnapshots()
   }
@@ -458,9 +470,23 @@ object VirtualRuntimeManager {
     if (session != null) {
       session.state = RuntimeSessionState.STOPPING
       val toFinish = synchronized(session.activeActivities) { session.activeActivities.mapNotNull { it.get() } }
+      val taskIds = session.activeTaskIds.toSet()
+      if (::appContext.isInitialized && taskIds.isNotEmpty()) {
+        runCatching {
+          val am = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+          am?.appTasks?.forEach { appTask ->
+            val tId =
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) appTask.taskInfo.taskId
+              else @Suppress("DEPRECATION") appTask.taskInfo.id
+            if (tId in taskIds) {
+              appTask.finishAndRemoveTask()
+            }
+          }
+        }
+      }
       toFinish.forEach { act ->
         runCatching {
-          if (!act.isFinishing) act.finish()
+          if (!act.isFinishing) act.finishAndRemoveTask()
         }
       }
       pendingLaunches.entries.removeIf { it.value.session.instanceId == instanceId }
@@ -472,7 +498,7 @@ object VirtualRuntimeManager {
         sessionId = session.sessionId,
         component = "VirtualRuntimeManager",
         event = "INSTANCE_STOPPED",
-        detail = "Closed ${toFinish.size} active Guest activities",
+        detail = "Closed ${toFinish.size} active Guest activities and ${taskIds.size} task window(s)",
       )
     }
     registryRepository.updateInstanceState(instanceId = instanceId, status = InstanceStatus.STOPPED)

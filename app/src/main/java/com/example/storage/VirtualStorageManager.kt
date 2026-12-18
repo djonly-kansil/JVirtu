@@ -31,6 +31,9 @@ class VirtualStorageManager(rootFilesDir: File) {
 
   fun guestsDir(): File = guestsRoot
 
+  fun guestPackageRoot(virtualPackageId: String): File =
+    resolveChildSafe(guestsRoot, sanitizeSegment(virtualPackageId)).apply { mkdirs() }
+
   fun guestApkDir(virtualPackageId: String): File =
     resolveChildSafe(guestsRoot, "${sanitizeSegment(virtualPackageId)}/apk").apply { mkdirs() }
 
@@ -39,6 +42,26 @@ class VirtualStorageManager(rootFilesDir: File) {
 
   fun guestNativeDir(virtualPackageId: String): File =
     resolveChildSafe(guestsRoot, "${sanitizeSegment(virtualPackageId)}/lib").apply { mkdirs() }
+
+  fun cleanupStaleGuestTransactions() {
+    guestsRoot.listFiles()?.forEach { pkgRoot ->
+      if (!pkgRoot.isDirectory) return@forEach
+      val liveApk = File(pkgRoot, "apk")
+      val backups = pkgRoot.listFiles { f -> f.isDirectory && f.name.startsWith("apk_backup_") } ?: emptyArray()
+      val stagings = pkgRoot.listFiles { f -> f.isDirectory && f.name.startsWith("apk_staging_") } ?: emptyArray()
+      if (!liveApk.exists() && backups.isNotEmpty()) {
+        backups.first().renameTo(liveApk)
+      }
+      backups.forEach { dir ->
+        dir.walkTopDown().forEach { it.setWritable(true) }
+        dir.deleteRecursively()
+      }
+      stagings.forEach { dir ->
+        dir.walkTopDown().forEach { it.setWritable(true) }
+        dir.deleteRecursively()
+      }
+    }
+  }
 
   fun deleteVirtualPackageStorage(virtualPackageId: String) {
     val pkgRoot = resolveChildSafe(guestsRoot, sanitizeSegment(virtualPackageId))

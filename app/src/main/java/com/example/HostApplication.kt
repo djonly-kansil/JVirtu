@@ -38,6 +38,7 @@ class HostApplication : Application() {
     super.onCreate()
     RuntimeLogStore.init(this)
     storageManager = VirtualStorageManager(this)
+    com.example.registry.ApkInspector(this, storageManager).cleanupStaleStaging()
     registryRepository = VirtualRegistryRepository(storageManager)
     permissionBroker = PermissionBroker(storageManager)
     packageManagerFacade = VirtualPackageManagerFacade(this, registryRepository, permissionBroker)

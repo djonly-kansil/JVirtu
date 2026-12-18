@@ -17,6 +17,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.view.LayoutInflater
+import android.content.pm.PackageManager
+import com.example.compat.VirtualGuestPackageManager
 import com.example.compat.VirtualPackageManagerFacade
 import com.example.storage.VirtualStorageManager
 import java.io.File
@@ -24,8 +26,8 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 
 /**
- * ContextWrapper isolating Guest package identity (at Context level), Resources, ClassLoader,
- * filesDir, cacheDir, SharedPreferences, SQLite databases, Services, Receivers, and Providers.
+ * ContextWrapper isolating Guest package identity (at Context level), PackageManager, Resources,
+ * ClassLoader, filesDir, cacheDir, SharedPreferences, SQLite databases, Services, Receivers, and Providers.
  */
 class VirtualGuestContext(
   base: Context,
@@ -34,9 +36,19 @@ class VirtualGuestContext(
 ) : ContextWrapper(base) {
 
   private var layoutInflater: LayoutInflater? = null
+  private val guestPackageManager: PackageManager by lazy {
+    VirtualGuestPackageManager(
+      base = baseContext.packageManager,
+      facade = VirtualRuntimeManager.packageManagerFacade,
+      session = session,
+    )
+  }
 
   fun virtualPackageManager(): VirtualPackageManagerFacade =
     VirtualRuntimeManager.packageManagerFacade
+
+  override fun getPackageManager(): PackageManager =
+    if (VirtualRuntimeManager.isInitialized()) guestPackageManager else super.getPackageManager()
 
   override fun getPackageName(): String = session.packageRecord.packageName
 

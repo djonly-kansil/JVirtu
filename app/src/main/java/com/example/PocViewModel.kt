@@ -238,26 +238,60 @@ class PocViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  fun setMixedSignersConfirmed(confirmed: Boolean) {
+    val current = _pendingPreview.value ?: return
+    _pendingPreview.value = current.copy(mixedSignersConfirmed = confirmed)
+  }
+
+  fun saveInspectionReportToLogs(preview: ImportPreview) {
+    RuntimeLogStore.log(
+      level =
+        when (preview.diagnosticReport.overallStatus) {
+          com.example.registry.DiagnosticStatus.REJECTED -> LogLevel.ERROR
+          com.example.registry.DiagnosticStatus.MIXED_SIGNERS -> LogLevel.WARN
+          com.example.registry.DiagnosticStatus.VERIFIED -> LogLevel.INFO
+        },
+      packageId = preview.virtualPackageId,
+      component = "DiagnosticReport",
+      event = "INSPECTION_REPORT_SAVED",
+      detail = "\n" + preview.diagnosticReport.summaryText,
+    )
+    _statusBanner.value = "Saved APK inspection report to Backup & Logs"
+  }
+
   fun confirmImportPreview() {
     val preview = _pendingPreview.value ?: return
     if (!preview.canCommit) return
     viewModelScope.launch {
       _importProgress.value = ImportProgress("Committing virtual package...", 0.85f)
+      if (preview.isMixedSigners && preview.mixedSignersConfirmed) {
+        RuntimeLogStore.log(
+          level = LogLevel.WARN,
+          packageId = preview.virtualPackageId,
+          component = "SignerPolicy",
+          event = "MIXED_SIGNERS_USER_CONFIRMED",
+          detail =
+            "pkg=${preview.packageName} baseSigner=${preview.signerDigests.firstOrNull()?.take(16)} " +
+              "splits=${preview.splits.joinToString { "${it.splitName}:${it.signerSha256s.firstOrNull()?.take(12)}" }}",
+        )
+      }
       val result =
         withContext(Dispatchers.IO) {
           instances.value
             .filter { it.virtualPackageId == preview.virtualPackageId }
             .forEach { VirtualRuntimeManager.stopInstance(it.instanceId) }
-          apkInspector.commitImport(preview)
+          apkInspector.commitImport(preview) { pkg ->
+            registryRepository.upsertPackage(pkg)
+          }
         }
       _importProgress.value = null
       _pendingPreview.value = null
       result
         .onSuccess { pkg ->
-          registryRepository.upsertPackage(pkg)
           refreshEnvironment()
           _statusBanner.value =
-            "Registered ${pkg.label} v${pkg.versionName} (${pkg.splitNames.size} splits)"
+            "Registered ${pkg.label} v${pkg.versionName} (${pkg.splitNames.size} splits)" +
+              if (pkg.mixedSigners) " [MIXED SIGNERS]" else ""
         }
         .onFailure { err -> _statusBanner.value = "Import commit failed: ${err.message}" }
     }

@@ -328,6 +328,8 @@ fun JVirtuHostScreen(vm: PocViewModel = viewModel()) {
     ImportPreviewDialog(
       preview = preview,
       hostUid = profile.hostUid,
+      onMixedSignersConfirmChange = { confirmed -> vm.setMixedSignersConfirmed(confirmed) },
+      onSaveReportToLogs = { vm.saveInspectionReportToLogs(preview) },
       onConfirm = { vm.confirmImportPreview() },
       onCancel = { vm.cancelImportPreview() },
     )

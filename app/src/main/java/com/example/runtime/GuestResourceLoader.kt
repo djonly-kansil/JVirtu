@@ -3,6 +3,7 @@ package com.example.runtime
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.content.res.AssetManager
 import android.content.res.Resources
 import android.os.Build
@@ -24,17 +25,19 @@ object GuestResourceLoader {
     instanceDataDir: String,
     sessionId: String,
   ): LoadedGuestResources {
-    val flags = android.content.pm.PackageManager.GET_META_DATA
+    val flags = PackageManager.GET_META_DATA
     val pkgInfo =
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        hostContext.packageManager.getPackageArchiveInfo(
-          pkg.baseApkPath,
-          android.content.pm.PackageManager.PackageInfoFlags.of(flags.toLong()),
-        )
-      } else {
-        @Suppress("DEPRECATION")
-        hostContext.packageManager.getPackageArchiveInfo(pkg.baseApkPath, flags)
-      }
+      runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          hostContext.packageManager.getPackageArchiveInfo(
+            pkg.baseApkPath,
+            PackageManager.PackageInfoFlags.of(flags.toLong()),
+          )
+        } else {
+          @Suppress("DEPRECATION")
+          hostContext.packageManager.getPackageArchiveInfo(pkg.baseApkPath, flags)
+        }
+      }.getOrNull()
 
     val appInfo =
       ApplicationInfo(pkgInfo?.applicationInfo ?: ApplicationInfo()).apply {
@@ -58,7 +61,7 @@ object GuestResourceLoader {
         sessionId = sessionId,
         component = "GuestResourceLoader",
         event = "RESOURCES_LOADED",
-        detail = "strategy=PUBLIC_SDK_GET_RESOURCES_FOR_APP",
+        detail = "strategy=PUBLIC_SDK_GET_RESOURCES_FOR_APP splits=${pkg.splitApkPaths.size}",
       )
       return LoadedGuestResources(
         resources = res,
@@ -72,19 +75,20 @@ object GuestResourceLoader {
         sessionId = sessionId,
         component = "GuestResourceLoader",
         event = "PUBLIC_RESOURCES_FAILED",
-        detail = "Falling back to experimental AssetManager adapter: ${err.message}",
+        detail = "Falling back to multi-path AssetManager adapter: ${err.message}",
       )
     }
 
-    // Strategy 2 (Experimental fallback): isolated AssetManager.addAssetPath
-    val res = loadViaAssetManagerAdapter(hostContext, pkg.baseApkPath)
+    // Strategy 2 (Fallback across base + ALL split paths with Android 13+ vs legacy handling)
+    val allPaths = (listOf(pkg.baseApkPath) + pkg.splitApkPaths).filter { it.isNotBlank() }.distinct()
+    val res = loadViaAssetManagerAdapter(hostContext, allPaths)
     RuntimeLogStore.log(
       level = LogLevel.WARN,
       packageId = pkg.virtualPackageId,
       sessionId = sessionId,
       component = "GuestResourceLoader",
       event = "RESOURCES_LOADED",
-      detail = "strategy=EXPERIMENTAL_ASSET_MANAGER_ADAPTER",
+      detail = "strategy=EXPERIMENTAL_ASSET_MANAGER_ADAPTER paths=${allPaths.size}",
     )
     return LoadedGuestResources(
       resources = res,
@@ -95,12 +99,26 @@ object GuestResourceLoader {
 
   @SuppressLint("DiscouragedPrivateApi")
   @Suppress("DEPRECATION")
-  private fun loadViaAssetManagerAdapter(hostContext: Context, apkPath: String): Resources {
+  private fun loadViaAssetManagerAdapter(hostContext: Context, apkPaths: List<String>): Resources {
     val assetManager = AssetManager::class.java.getDeclaredConstructor().newInstance()
-    val addAssetPath = AssetManager::class.java.getDeclaredMethod("addAssetPath", String::class.java)
-    addAssetPath.isAccessible = true
-    val cookie = addAssetPath.invoke(assetManager, apkPath) as Int
-    check(cookie != 0) { "AssetManager.addAssetPath returned 0 for $apkPath" }
+    val addAssetPath =
+      runCatching {
+        AssetManager::class.java.getDeclaredMethod("addAssetPath", String::class.java).apply {
+          isAccessible = true
+        }
+      }.getOrElse { err ->
+        throw IllegalStateException(
+          "Android ${Build.VERSION.SDK_INT} blocked AssetManager.addAssetPath fallback: ${err.message}",
+          err,
+        )
+      }
+
+    apkPaths.forEachIndexed { idx, path ->
+      val cookie = addAssetPath.invoke(assetManager, path) as Int
+      check(cookie != 0) {
+        "AssetManager.addAssetPath returned 0 for ${if (idx == 0) "base" else "split"} APK: $path"
+      }
+    }
     val hostRes = hostContext.resources
     return Resources(assetManager, hostRes.displayMetrics, hostRes.configuration)
   }

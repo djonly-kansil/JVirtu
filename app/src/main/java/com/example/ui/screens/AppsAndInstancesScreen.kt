@@ -162,7 +162,22 @@ fun AppsAndInstancesScreen(
                 Text(pkg.label, style = MaterialTheme.typography.titleMedium)
                 Text(pkg.packageName, style = MaterialTheme.typography.bodySmall)
               }
-              Row(verticalAlignment = Alignment.CenterVertically) {
+              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (pkg.mixedSigners) {
+                  Surface(
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.testTag("mixed_signers_badge_${pkg.virtualPackageId}"),
+                  ) {
+                    Text(
+                      text = "MIXED SIGNERS",
+                      color = MaterialTheme.colorScheme.onTertiaryContainer,
+                      style = MaterialTheme.typography.labelSmall,
+                      fontWeight = FontWeight.Bold,
+                      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                  }
+                }
                 Surface(
                   color =
                     if (osInstalled) MaterialTheme.colorScheme.errorContainer
@@ -183,15 +198,28 @@ fun AppsAndInstancesScreen(
               }
             }
 
+            val hostIs64Bit = profile.processAbi.contains("64")
+            val abisOnly32Bit =
+              pkg.supportedAbisInApk.any { it == "armeabi-v7a" || it == "armeabi" || it == "x86" } &&
+                pkg.supportedAbisInApk.none { it == "arm64-v8a" || it == "x86_64" || it == "riscv64" }
+
             Text(
               text =
                 "Ver: ${pkg.versionName} (${pkg.versionCode}) | min/target SDK: ${pkg.minSdk}/${pkg.targetSdk}\n" +
                   "ABIs: ${pkg.supportedAbisInApk.joinToString()} | Splits: ${pkg.splitNames.size} | Size: ${pkg.apkSizeBytes / 1024} KB\n" +
                   "Components: Acts=${pkg.declaredActivities.size} Svc=${pkg.declaredServices.size} Rx=${pkg.declaredReceivers.size} Prov=${pkg.declaredProviders.size}\n" +
-                  "Signer: ${pkg.signerDigests.firstOrNull()?.take(24)}...",
+                  "Signer (${pkg.signatureSchemes.joinToString("/").ifEmpty { "signed" }}): ${pkg.signerDigests.firstOrNull()?.take(24)}...",
               style = MaterialTheme.typography.bodySmall,
               fontFamily = FontFamily.Monospace,
             )
+
+            if (hostIs64Bit && abisOnly32Bit) {
+              Text(
+                text = "32-bit-only native ABI on 64-bit Host (${profile.processAbi}): native libraries may require a 32-bit helper.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.tertiary,
+              )
+            }
 
             Button(
               onClick = { onCreateEmptyInstance(pkg) },
