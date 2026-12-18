@@ -1,5 +1,4 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
-import java.util.Base64
 
 plugins {
   alias(libs.plugins.android.application)
@@ -9,39 +8,59 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+val androidSdkRoot = System.getenv("ANDROID_SDK_ROOT") ?: System.getenv("ANDROID_HOME")
+val hasLocalNdkAndCmake = androidSdkRoot != null &&
+  file("$androidSdkRoot/ndk").listFiles()?.isNotEmpty() == true &&
+  file("$androidSdkRoot/cmake").listFiles()?.isNotEmpty() == true
+val enableNativeBuild = providers.gradleProperty("enableNativeBuild")
+  .map { it.toBoolean() }
+  .getOrElse(false) || hasLocalNdkAndCmake
+
 android {
   namespace = "com.example"
-  compileSdk { version = release(36) { minorApiLevel = 1 } }
+  compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
     applicationId = "com.jvirtu.virtual"
     minSdk = 24
-    targetSdk = 36
+    targetSdk = 37
     versionCode = 1
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    ndk {
+      abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+    }
+
+    if (enableNativeBuild) {
+      externalNativeBuild {
+        cmake {
+          cppFlags += listOf("-std=c++17")
+          arguments += listOf("-DANDROID_STL=c++_static")
+        }
+      }
+    }
+  }
+
+  if (enableNativeBuild) {
+    externalNativeBuild {
+      cmake {
+        path = file("src/main/cpp/CMakeLists.txt")
+        version = "3.22.1"
+      }
+    }
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
   // and updating Android apps in AI Studio.
   signingConfigs {
     create("release") {
-      val base64Keystore = System.getenv("KEYSTORE_BASE64")
-      val keystoreFile =
-        if (!base64Keystore.isNullOrBlank()) {
-          val decodedFile = layout.buildDirectory.file("tmp/release-keystore.jks").get().asFile
-          decodedFile.parentFile.mkdirs()
-          decodedFile.writeBytes(Base64.getMimeDecoder().decode(base64Keystore.trim()))
-          decodedFile
-        } else {
-          val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-          file(keystorePath)
-        }
-      storeFile = keystoreFile
-      storePassword = System.getenv("KEYSTORE_PASSWORD") ?: System.getenv("STORE_PASSWORD")
-      keyAlias = System.getenv("ALIAS") ?: "upload"
-      keyPassword = System.getenv("PASSWORD") ?: System.getenv("KEY_PASSWORD")
+      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
+      storeFile = file(keystorePath)
+      storePassword = System.getenv("STORE_PASSWORD")
+      keyAlias = "upload"
+      keyPassword = System.getenv("KEY_PASSWORD")
     }
     create("debugConfig") {
       storeFile = file("${rootDir}/debug.keystore")
@@ -91,45 +110,11 @@ secrets {
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
-abstract class BundleGuestFixtureApkTask : DefaultTask() {
-  @get:InputDirectory
-  @get:PathSensitive(PathSensitivity.RELATIVE)
-  abstract val inputApkDir: DirectoryProperty
-
-  @get:OutputDirectory abstract val outputAssetsDir: DirectoryProperty
-
-  @TaskAction
-  fun copyFixtureApk() {
-    val outDir = outputAssetsDir.get().asFile.resolve("fixtures")
-    outDir.mkdirs()
-    val apkFile =
-      inputApkDir.get().asFile.walkTopDown().firstOrNull { it.isFile && it.extension == "apk" }
-        ?: error("Guest fixture APK not found in ${inputApkDir.get().asFile}")
-    apkFile.copyTo(outDir.resolve("guest_fixture_poc.apk"), overwrite = true)
-  }
-}
-
-val bundleGuestFixtureApk by
-  tasks.registering(BundleGuestFixtureApkTask::class) {
-    dependsOn(":guestfixture:assembleDebug")
-    inputApkDir.set(project(":guestfixture").layout.buildDirectory.dir("outputs/apk/debug"))
-    outputAssetsDir.set(layout.buildDirectory.dir("generated/guestFixtureAssets"))
-  }
-
-androidComponents {
-  onVariants { variant ->
-    variant.sources.assets?.addGeneratedSourceDirectory(
-      bundleGuestFixtureApk,
-      BundleGuestFixtureApkTask::outputAssetsDir,
-    )
-  }
-}
-
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
-  implementation(platform(libs.firebase.bom))
+  // implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
   // implementation(libs.androidx.camera.camera2)
@@ -143,17 +128,16 @@ dependencies {
   implementation(libs.androidx.compose.ui.graphics)
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
-  implementation(libs.apksig)
   // implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
-  // implementation(libs.androidx.navigation.compose)
-  implementation(libs.androidx.room.ktx)
-  implementation(libs.androidx.room.runtime)
+  implementation(libs.androidx.navigation.compose)
+  // implementation(libs.androidx.room.ktx)
+  // implementation(libs.androidx.room.runtime)
   // implementation(libs.coil.compose)
-  implementation(libs.converter.moshi)
-  implementation(libs.firebase.ai)
+  // implementation(libs.converter.moshi)
+  // implementation(libs.firebase.ai)
   // Uncomment to use Firestore:
   // implementation(libs.firebase.firestore)
 
@@ -163,15 +147,15 @@ dependencies {
   // implementation(libs.androidx.credentials)
   // implementation(libs.androidx.credentials.play.services)
   // implementation(libs.googleid)
-  implementation(libs.firebase.appcheck.recaptcha)
-  implementation(libs.firebase.appcheck.debug)
+  // implementation(libs.firebase.appcheck.recaptcha)
+  // implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
-  implementation(libs.logging.interceptor)
-  implementation(libs.moshi.kotlin)
-  implementation(libs.okhttp)
+  // implementation(libs.logging.interceptor)
+  // implementation(libs.moshi.kotlin)
+  // implementation(libs.okhttp)
   // implementation(libs.play.services.location)
-  implementation(libs.retrofit)
+  // implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
@@ -185,6 +169,6 @@ dependencies {
   androidTestImplementation(libs.androidx.runner)
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
-  "ksp"(libs.androidx.room.compiler)
-  "ksp"(libs.moshi.kotlin.codegen)
+  // "ksp"(libs.androidx.room.compiler)
+  // "ksp"(libs.moshi.kotlin.codegen)
 }

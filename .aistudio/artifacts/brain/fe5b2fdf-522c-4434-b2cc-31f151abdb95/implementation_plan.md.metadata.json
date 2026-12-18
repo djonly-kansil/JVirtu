@@ -1,0 +1,6 @@
+{
+  "summary":  "Rencana implementasi Tahap 7 JVirtu memfokuskan Core Virtualization Engine pada kompatibilitas multi-instance dan Split APK (base + split APK host maupun impor SAF), isolasi ketat broadcast/Alarm/JobScheduler per slot, penguncian SharedPreferences dan identitas antar-slot, serta kontrol ringkas Rename Ruang, Instal APK/Split APK, Stop Slot, dan Pintasan di tab Ruang.",
+  "updatedAt":  "2026-12-18T12:25:51.729023380Z",
+  "requestFeedback":  true,
+  "userFacing":  true
+}
