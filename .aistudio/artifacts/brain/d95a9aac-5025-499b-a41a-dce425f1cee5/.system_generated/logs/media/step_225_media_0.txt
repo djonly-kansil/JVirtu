@@ -1,0 +1,1229 @@
+➜  ~ adb logcat -d | grep -E "FATAL EXCEPTIO
+N|AndroidRuntime|Caused by|aimp|virtual|Acti
+vityManager"
+12-19 16:14:31.223  1714  4118 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:14:31.225  1714 30647 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:14:38.955  1714  1740 I ActivityMan
+ager: updateOomAdj start time is before than
+ pendingPid added, don't delete it
+12-19 16:14:39.001  1714  4118 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:14:39.004  1714  4890 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:14:45.604  1714 30647 D ActivityTas
+kManager: getStartingWindowType: newTask=fal
+se, taskSwitch=true, processRunning=true, al
+lowTaskSnapshot=true, activityCreated=true, 
+snapshot=TaskSnapshot{ mId=1797667980736 mTo
+pActivityComponent=io.va.exposed64/io.virtua
+lapp.home.NewHomeActivity mSnapshot=android.
+hardware.HardwareBuffer@554ee15 (1080x2412) 
+mColorSpace=sRGB IEC61966-2.1 (id=0, model=R
+GB) mOrientation=1 mRotation=0 mTaskSize=Poi
+nt(1080, 2412) mContentInsets=[0,120][0,0] m
+LetterboxInsets=[0,0][0,0] mIsLowResolution=
+false mIsRealSnapshot=true mWindowingMode=1 
+mAppearance=0 mIsTranslucent=false mHasImeSu
+rface=false, record:ActivityRecord{78929c5 u
+0 io.va.exposed64/io.virtualapp.home.NewHome
+Activity} t197}
+12-19 16:14:45.645  1714  4118 V WindowManag
+er: Relayout Window{6fe78be u0 io.va.exposed
+64/io.virtualapp.home.NewHomeActivity}: view
+Visibility=0, oldvis=8, req=1080x2412
+12-19 16:14:45.646  1714  4118 I WindowManag
+er: Window{6fe78be u0 io.va.exposed64/io.vir
+tualapp.home.NewHomeActivity} state from NO_
+SURFACE to DRAW_PENDING; reason: resetDrawSt
+ate
+12-19 16:14:45.649  1714  4118 V WindowManag
+er: Changing focus from null to Window{6fe78
+be u0 io.va.exposed64/io.virtualapp.home.New
+HomeActivity},diplayid=0
+12-19 16:14:45.677  1714  1727 I WindowManag
+er: Window{6fe78be u0 io.va.exposed64/io.vir
+tualapp.home.NewHomeActivity} state from DRA
+W_PENDING to COMMIT_DRAW_PENDING; reason: fi
+nishDrawingLocked
+12-19 16:14:45.679  1714  1741 I WindowManag
+er: Window{6fe78be u0 io.va.exposed64/io.vir
+tualapp.home.NewHomeActivity} state from COM
+MIT_DRAW_PENDING to READY_TO_SHOW; reason: c
+ommitFinishDrawingLocked
+12-19 16:14:45.686  1714  1741 I WindowManag
+er: Window{6fe78be u0 io.va.exposed64/io.vir
+tualapp.home.NewHomeActivity} state from REA
+DY_TO_SHOW to HAS_DRAWN; reason: performShow
+Locked
+12-19 16:14:45.987  1714  2497 V OplusZoomWi
+ndowManagerService: onAnimationFinished:  r 
+= ActivityRecord{78929c5 u0 io.va.exposed64/
+io.virtualapp.home.NewHomeActivity} t197}
+12-19 16:14:45.988  1714  2497 I OplusAppSwi
+tchManagerService:  handleAppVisible , r = A
+ctivityRecord{78929c5 u0 io.va.exposed64/iov
+irtualapp.home.NewHomeActivity} t197}
+12-19 16:14:46.191  1714  1754 I ActivityMan
+ager: Waited long enough for: ServiceRecord{
+758e075 u0 com.coloros.alarmclock/com.coloro
+s.widget.smallweather.ClockWidgetWeatherServ
+ice}
+12-19 16:14:47.031  1714  4118 I ActivityMan
+ager: Killing 19854:com.oplus.uxdesign/u0a11
+4 (adj 985): empty #17
+12-19 16:14:47.185  1714  5135 D OplusZoomWi
+ndowRUSConfigManager: isSupportZoomModeWithP
+olicyLocked: target = io.va.exposed64/io.vir
+tualapp.splash.SplashActivity
+12-19 16:14:47.185  1714  5135 D OplusZoomWi
+ndowRUSConfigManager: isSupportZoomModeWithP
+olicyLocked: target = io.va.exposed64/io.vir
+tualapp.home.NewHomeActivity
+12-19 16:14:47.196  1714  1740 I ActivityMan
+ager: updateOomAdj start time is before than
+ pendingPid added, don't delete it
+12-19 16:14:47.268  1714  2497 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:14:47.270  1714  2541 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:14:47.998  1714  2497 V WindowManag
+er: Changing focus from Window{6fe78be u0 io
+.va.exposed64/io.virtualapp.home.NewHomeActi
+vity} to Window{cb17c88 u0 com.android.launc
+her/com.android.launcher.Launcher},diplayid=
+0
+12-19 16:14:48.026  1714  2497 V OplusZoomWi
+ndowManagerService: onAnimationFinished:  r 
+= ActivityRecord{78929c5 u0 io.va.exposed64/
+io.virtualapp.home.NewHomeActivity} t197}
+12-19 16:14:48.054  1714 30647 V WindowManag
+er: Relayout Window{6fe78be u0 io.va.exposed
+64/io.virtualapp.home.NewHomeActivity}: view
+Visibility=8, oldvis=0, req=1080x2412
+12-19 16:14:48.076  1714  2213 V WindowManag
+er: Relayout Window{6fe78be u0 io.va.exposed
+64/io.virtualapp.home.NewHomeActivity}: view
+Visibility=8, oldvis=8, req=1080x2412
+12-19 16:14:48.084  1714  4890 I WindowManag
+er: Window{6fe78be u0 io.va.exposed64/io.vir
+tualapp.home.NewHomeActivity} state from HAS
+_DRAWN to NO_SURFACE; reason: destroySurface
+12-19 16:14:48.364  1714 30647 D OplusZoomWi
+ndowRUSConfigManager: isSupportZoomModeWithP
+olicyLocked: target = io.va.exposed64/io.vir
+tualapp.splash.SplashActivity
+12-19 16:14:48.364  1714 30647 D OplusZoomWi
+ndowRUSConfigManager: isSupportZoomModeWithP
+olicyLocked: target = io.va.exposed64/io.vir
+tualapp.home.NewHomeActivity
+12-19 16:14:49.261  1714 30647 D OplusZoomWi
+ndowRUSConfigManager: isSupportZoomModeWithP
+olicyLocked: target = io.va.exposed64/io.vir
+tualapp.home.NewHomeActivity
+12-19 16:14:49.306  1714 30647 D ActivityTas
+kManager: Checking to restart ActivityRecord
+{78929c5 u0 io.va.exposed64/io.virtualapp.ho
+me.NewHomeActivity} t197}: changed=0x = 400;
+ handles=0x3;
+12-19 16:14:49.309  1714 30647 D ActivityTas
+kManager: getStartingWindowType: newTask=fal
+se, taskSwitch=true, processRunning=true, al
+lowTaskSnapshot=false, activityCreated=true,
+ snapshot=TaskSnapshot{ mId=1797668087927 mT
+opActivityComponent=io.va.exposed64/io.virtu
+alapp.home.NewHomeActivity mSnapshot=android
+.hardware.HardwareBuffer@434ea5a (1080x2412)
+ mColorSpace=sRGB IEC61966-2.1 (id=0, model=
+RGB) mOrientation=1 mRotation=0 mTaskSize=Po
+int(1080, 2412) mContentInsets=[0,120][0,0] 
+mLetterboxInsets=[0,0][0,0] mIsLowResolution
+=false mIsRealSnapshot=true mWindowingMode=1
+ mAppearance=0 mIsTranslucent=false mHasImeS
+urface=false, record:ActivityRecord{78929c5 
+u0 io.va.exposed64/io.virtualapp.home.NewHom
+eActivity} t197}
+12-19 16:14:49.320  1714  4890 V OplusZoomWi
+ndowManagerService: notifyZoomActivityShown,
+ onWindowVisible changed ActivityRecord{7892
+9c5 u0 io.va.exposed64/io.virtualapp.home.Ne
+wHomeActivity} t197}
+12-19 16:14:49.329  1714  2194 V ActivityMan
+ager: Has totaly same connectionRecord, just
+ reuse it!
+12-19 16:14:49.346  1714  1755 I ActivityMan
+ager: Start proc 24181:com.oplus.exserviceui
+/u0a102 for service {com.oplus.exserviceui/c
+om.oplusos.exserviceui.OplusAppServicesManag
+erClient}
+12-19 16:14:49.382  1714 30647 I WindowManag
+er: addWindow: New client android.os.BinderP
+roxy@b924fb9 : window=Window{3ac7ffe u0 io.v
+a.exposed64/io.virtualapp.home.NewHomeActivi
+ty}
+12-19 16:14:49.387  1714  4890 D CoreBackPre
+view: Window{3ac7ffe u0 io.va.exposed64/io.v
+irtualapp.home.NewHomeActivity}: Setting bac
+k callback OnBackInvokedCallbackInfo{mCallba
+ck=android.window.IOnBackInvokedCallback$Stu
+b$Proxy@55761ac, mPriority=0}
+12-19 16:14:49.388  1714  2213 V WindowManag
+er: Relayout Window{3ac7ffe u0 io.va.exposed
+64/io.virtualapp.home.NewHomeActivity}: view
+Visibility=0, oldvis=4, req=1080x1800
+12-19 16:14:49.389  1714  2213 I WindowManag
+er: Window{3ac7ffe u0 io.va.exposed64/io.vir
+tualapp.home.NewHomeActivity} state from NO_
+SURFACE to DRAW_PENDING; reason: resetDrawSt
+ate
+12-19 16:14:49.393  1714  2213 V WindowManag
+er: Changing focus from null to Window{3ac7f
+fe u0 io.va.exposed64/io.virtualapp.home.New
+HomeActivity},diplayid=0
+12-19 16:14:49.426  1714  2213 I WindowManag
+er: finishDrawing of relaunch: Window{3ac7ff
+e u0 io.va.exposed64/io.virtualapp.home.NewH
+omeActivity} 119ms
+12-19 16:14:49.426  1714  2213 I WindowManag
+er: Window{3ac7ffe u0 io.va.exposed64/io.vir
+tualapp.home.NewHomeActivity} state from DRA
+W_PENDING to COMMIT_DRAW_PENDING; reason: fi
+nishDrawingLocked
+12-19 16:14:49.427  1714  1741 I WindowManag
+er: Window{3ac7ffe u0 io.va.exposed64/io.vir
+tualapp.home.NewHomeActivity} state from COM
+MIT_DRAW_PENDING to READY_TO_SHOW; reason: c
+ommitFinishDrawingLocked
+12-19 16:14:49.429  1714  1741 V OplusZoomWi
+ndowManagerService: Loaded zoom animation an
+droid.view.animation.AnimationSet@a1e90d6 fo
+r appToken=ActivityRecord{78929c5 u0 io.va.e
+xposed64/io.virtualapp.home.NewHomeActivity}
+ t197}   appFrame=Rect(0, 0 - 1080, 1800)   
+enter=true
+12-19 16:14:49.429  1714  1741 V OplusZoomSt
+ateManager: getZoomAnimationAdapter transit:
+ 100=appToken=ActivityRecord{78929c5 u0 io.v
+a.exposed64/io.virtualapp.home.NewHomeActivi
+ty} t197}=enter=true
+12-19 16:14:49.431  1714  1741 I WindowManag
+er: Window{3ac7ffe u0 io.va.exposed64/io.vir
+tualapp.home.NewHomeActivity} state from REA
+DY_TO_SHOW to HAS_DRAWN; reason: performShow
+Locked
+12-19 16:14:49.517  1714  1755 I ActivityMan
+ager: Start proc 24200:com.oplus.exserviceui
+:ZoomAppControlService/u0a102 for service {c
+om.oplus.exserviceui/com.oplusos.zoomwindow.
+ZoomAppControlService}
+12-19 16:14:49.719  1714  1741 V OplusZoomWi
+ndowManagerService: onAnimationFinished:  r 
+= ActivityRecord{78929c5 u0 io.va.exposed64/
+io.virtualapp.home.NewHomeActivity} t197}
+12-19 16:14:49.722  1714  1741 V OplusZoomWi
+ndowManagerService: notifyZoomActivityShown,
+ onWindowVisible changed ActivityRecord{7892
+9c5 u0 io.va.exposed64/io.virtualapp.home.Ne
+wHomeActivity} t197}
+12-19 16:14:49.722  1714  1741 I OplusAppSwi
+tchManagerService:  handleAppVisible , r = A
+ctivityRecord{78929c5 u0 io.va.exposed64/iov
+irtualapp.home.NewHomeActivity} t197}
+12-19 16:14:49.728  1714  2194 V ActivityMan
+ager: Has totaly same connectionRecord, just
+ reuse it!
+12-19 16:14:49.730  1714  2194 V ActivityMan
+ager: Has totaly same connectionRecord, just
+ reuse it!
+12-19 16:14:50.737  1714  2213 V WindowManag
+er: Changing focus from Window{3ac7ffe u0 io
+.va.exposed64/io.virtualapp.home.NewHomeActi
+vity} to Window{cb17c88 u0 com.android.launc
+her/com.android.launcher.Launcher},diplayid=
+0
+12-19 16:15:05.460  1714  4115 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:15:05.462  1714  4115 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:15:15.650  1714  1740 V OplusZoomAn
+imFramework: mini to zoom animation end, set
+Focused: ActivityRecord{78929c5 u0 io.va.exp
+osed64/io.virtualapp.home.NewHomeActivity} t
+197}
+12-19 16:15:15.654  1714  1740 V WindowManag
+er: Changing focus from Window{97cf016 u0 co
+m.termux/com.termux.app.TermuxActivity} to W
+indow{3ac7ffe u0 io.va.exposed64/io.virtuala
+pp.home.NewHomeActivity},diplayid=0
+12-19 16:15:15.666  1714  2213 V OplusZoomWi
+ndowManagerService: notifyZoomActivityShown,
+ onWindowVisible changed ActivityRecord{7892
+9c5 u0 io.va.exposed64/io.virtualapp.home.Ne
+wHomeActivity} t197}
+12-19 16:15:15.667  1714  2194 V ActivityMan
+ager: Has totaly same connectionRecord, just
+ reuse it!
+12-19 16:15:15.679  1714  2194 V ActivityMan
+ager: Has totaly same connectionRecord, just
+ reuse it!
+12-19 16:15:16.372  1714  1727 I ActivityTas
+kManager: START u0 {flg=0x18080000 cmp=io.va
+.exposed64/io.virtualapp.home.LoadingActivit
+y (has extras) mCallingUid=10302} from uid 1
+0302
+12-19 16:15:16.384  1714  1727 D TaskFragmen
+tExtImpl: add ActivityRecord{ab8ef84 u0 io.v
+a.exposed64/io.virtualapp.home.LoadingActivi
+ty} t210} to mActivityRecordSum = Counter{ i
+o.va.exposed64/io.virtualapp.home.LoadingAct
+ivity(1) }
+12-19 16:15:16.385  1714  1727 D ActivityTas
+kManager: getStartingWindowType: newTask=tru
+e, taskSwitch=true, processRunning=true, all
+owTaskSnapshot=true, activityCreated=false, 
+snapshot=null, record:ActivityRecord{ab8ef84
+ u0 io.va.exposed64/io.virtualapp.home.Loadi
+ngActivity} t210}
+12-19 16:15:16.385  1714  1727 D OplusZoomWi
+ndowRUSConfigManager: isSupportZoomModeWithP
+olicyLocked: target = io.va.exposed64/io.vir
+tualapp.home.LoadingActivity
+12-19 16:15:16.395  1714  1727 V WindowManag
+er: Changing focus from Window{3ac7ffe u0 io
+.va.exposed64/io.virtualapp.home.NewHomeActi
+vity} to null,diplayid=0
+12-19 16:15:16.418  1714  1727 V OplusZoomWi
+ndowManagerService: notifyZoomActivityShown,
+ onWindowVisible changed ActivityRecord{ab8e
+f84 u0 io.va.exposed64/io.virtualapp.home.Lo
+adingActivity} t210}
+12-19 16:15:16.419  1714  2194 V ActivityMan
+ager: Has totaly same connectionRecord, just
+ reuse it!
+12-19 16:15:16.422  1714  2194 V ActivityMan
+ager: Has totaly same connectionRecord, just
+ reuse it!
+12-19 16:15:16.447  1714  2213 I WindowManag
+er: addWindow: New client android.os.BinderP
+roxy@4e3cc23 : window=Window{342c520 u0 io.v
+a.exposed64/io.virtualapp.home.LoadingActivi
+ty}
+12-19 16:15:16.448  1714  2213 D CoreBackPre
+view: Window{342c520 u0 io.va.exposed64/io.v
+irtualapp.home.LoadingActivity}: Setting bac
+k callback OnBackInvokedCallbackInfo{mCallba
+ck=android.window.IOnBackInvokedCallback$Stu
+b$Proxy@314309e, mPriority=0}
+12-19 16:15:16.452  1714  1727 V WindowManag
+er: Relayout Window{342c520 u0 io.va.exposed
+64/io.virtualapp.home.LoadingActivity}: view
+Visibility=0, oldvis=4, req=1080x1800
+12-19 16:15:16.453  1714  1727 I WindowManag
+er: Window{342c520 u0 io.va.exposed64/io.vir
+tualapp.home.LoadingActivity} state from NO_
+SURFACE to DRAW_PENDING; reason: resetDrawSt
+ate
+12-19 16:15:16.459  1714  1727 V WindowManag
+er: Changing focus from null to Window{342c5
+20 u0 io.va.exposed64/io.virtualapp.home.Loa
+dingActivity},diplayid=0
+12-19 16:15:16.479  1714  1727 I WindowManag
+er: Window{342c520 u0 io.va.exposed64/io.vir
+tualapp.home.LoadingActivity} state from DRA
+W_PENDING to COMMIT_DRAW_PENDING; reason: fi
+nishDrawingLocked
+12-19 16:15:16.482  1714  1741 I WindowManag
+er: Window{342c520 u0 io.va.exposed64/io.vir
+tualapp.home.LoadingActivity} state from COM
+MIT_DRAW_PENDING to READY_TO_SHOW; reason: c
+ommitFinishDrawingLocked
+12-19 16:15:16.484  1714  1741 V OplusZoomSt
+ateManager: getZoomAnimationAdapter transit:
+ 24=appToken=ActivityRecord{ab8ef84 u0 io.va
+.exposed64/io.virtualapp.home.LoadingActivit
+y} t210}=enter=true
+12-19 16:15:16.484  1714  1741 V OplusZoomWi
+ndowManagerService: onAnimationFinished:  r 
+= ActivityRecord{ab8ef84 u0 io.va.exposed64/
+io.virtualapp.home.LoadingActivity} t210}
+12-19 16:15:16.484  1714  1741 I OplusAppSwi
+tchManagerService:  handleAppVisible , r = A
+ctivityRecord{ab8ef84 u0 io.va.exposed64/iov
+irtualapp.home.LoadingActivity} t210}
+12-19 16:15:16.485  1714  1741 I OplusAppSwi
+tchManagerService:  handleAppVisible , r = A
+ctivityRecord{ab8ef84 u0 io.va.exposed64/iov
+irtualapp.home.LoadingActivity} t210}
+12-19 16:15:16.485  1714  1741 I WindowManag
+er: Window{342c520 u0 io.va.exposed64/io.vir
+tualapp.home.LoadingActivity} state from REA
+DY_TO_SHOW to HAS_DRAWN; reason: performShow
+Locked
+12-19 16:15:16.486  1714  1741 I Quality : L
+aunchTime2.0: io.va.exposed64/io.virtualapp.
+home.LoadingActivity 2 86
+12-19 16:15:16.495  1714  1741 V OplusZoomWi
+ndowManagerService: notifyZoomActivityShown,
+ onWindowVisible changed ActivityRecord{ab8e
+f84 u0 io.va.exposed64/io.virtualapp.home.Lo
+adingActivity} t210}
+12-19 16:15:16.496  1714  2194 V ActivityMan
+ager: Has totaly same connectionRecord, just
+ reuse it!
+12-19 16:15:16.500  1714  2194 V ActivityMan
+ager: Has totaly same connectionRecord, just
+ reuse it!
+12-19 16:15:17.455  1714  4890 W ActivityMan
+ager: ProcessRecord{3473049 0:io.va.exposed6
+4:p0/u0a302}: ART verification disabled
+12-19 16:15:17.487  1714  1755 I ActivityMan
+ager: Start proc 24321:io.va.exposed64:p0/u0
+a302 for content provider {io.va.exposed64/c
+om.lody.virtual.client.stub.StubCP$C0}
+12-19 16:15:18.089  1714  4890 I ActivityTas
+kManager: START u0 {typ=com.aimp.player/coma
+imp.player.ui.activities.main.MainActivity f
+lg=0x18280000 cmp=io.va.exposed64/com.lody.v
+irtual.client.stub.StubActivity$C0 (has extr
+as) mCallingUid=10302} from uid 10302
+12-19 16:15:18.094  1714  4890 I OplusScreen
+SecurityMask: onStackAdded task = Task{63218
+03 #211 type=standard A=10302:com.lody.virtu
+al.vt.p0 U=0 visible=false visibleRequested=
+false mode=fullscreen translucent=true sz=0}
+ record = null displayId = 0
+12-19 16:15:18.096  1714  4890 D TaskFragmen
+tExtImpl: add ActivityRecord{9e5b2bd u0 io.v
+a.exposed64/com.lody.virtual.client.stub.Stu
+bActivity$C0} t211} to mActivityRecordSum = 
+Counter{ io.va.exposed64/com.lody.virtual.cl
+ient.stub.StubActivity$C0(1) }
+12-19 16:15:18.098  1714  4890 D ActivityTas
+kManager: getStartingWindowType: newTask=tru
+e, taskSwitch=true, processRunning=true, all
+owTaskSnapshot=true, activityCreated=false, 
+snapshot=null, record:ActivityRecord{9e5b2bd
+ u0 io.va.exposed64/com.lody.virtual.client.
+stub.StubActivity$C0} t211}
+12-19 16:15:18.098  1714  4890 D OplusZoomWi
+ndowRUSConfigManager: isSupportZoomModeWithP
+olicyLocked: target = io.va.exposed64/com.lo
+dy.virtual.client.stub.StubActivity$C0
+12-19 16:15:18.107 21169 21169 I Quality : S
+lowBinder: io.va.exposed64 to com.lody.virtu
+al.server.IActivityManager cost= 665 code= 2
+0
+12-19 16:15:18.110  1714  2213 D ActivityTas
+kManager: onWindowFocusChanged Task{6321803 
+#211 type=standard A=10302:com.lody.virtual.
+vt.p0 U=0 visible=true visibleRequested=true
+ mode=fullscreen translucent=false sz=1} wou
+ld transfer to compact
+12-19 16:15:18.111  1714  2213 V WindowManag
+er: Changing focus from Window{342c520 u0 io
+.va.exposed64/io.virtualapp.home.LoadingActi
+vity} to null,diplayid=0
+12-19 16:15:18.410  1714  2213 D OplusActivi
+tyManagerServiceEnhance: setGlThreads detect
+ 24321 24338
+12-19 16:15:18.511  1714  2213 V OplusZoomWi
+ndowManagerService: finishIfPossible: Activi
+tyRecord{ab8ef84 u0 io.va.exposed64/io.virtu
+alapp.home.LoadingActivity} t210 f}} show su
+rface next : Task{88e919a #197 type=standard
+ A=10302:io.va.exposed64 U=0 visible=true vi
+sibleRequested=true mode=100 translucent=fal
+se sz=1}
+12-19 16:15:18.511  1714  2213 V OplusZoomWi
+ndowManagerService: prepareZoomTransition: c
+urStack=Task{353bba2 #210 type=standard A=10
+302:va.task.loading U=0 visible=false visibl
+eRequested=true mode=100 translucent=true sz
+=1}   nextStackTask{6321803 #211 type=standa
+rd A=10302:com.lody.virtual.vt.p0 U=0 visibl
+e=true visibleRequested=true mode=fullscreen
+ translucent=false sz=1}
+12-19 16:15:18.516  1714  2213 V WindowManag
+er: Changing focus from null to Window{3ac7f
+fe u0 io.va.exposed64/io.virtualapp.home.New
+HomeActivity},diplayid=0
+12-19 16:15:18.518  1714  2213 V OplusZoomWi
+ndowManagerService: prepareZoomTransition: c
+urStack=Task{6321803 #211 type=standard A=10
+302:com.lody.virtual.vt.p0 U=0 visible=false
+ visibleRequested=true mode=fullscreen trans
+lucent=true sz=1}   nextStackTask{88e919a #1
+97 type=standard A=10302:io.va.exposed64 U=0
+ visible=true visibleRequested=true mode=100
+ translucent=false sz=1}
+12-19 16:15:18.522  1714  2213 V OplusZoomWi
+ndowManagerService: Loaded zoom animation an
+droid.view.animation.AnimationSet@e3f6ce5 fo
+r appToken=ActivityRecord{ab8ef84 u0 io.va.e
+xposed64/io.virtualapp.home.LoadingActivity}
+ t210 f}}   appFrame=Rect(0, 0 - 1080, 1800)
+   enter=false
+12-19 16:15:18.522  1714  2213 V OplusZoomSt
+ateManager: getZoomAnimationAdapter transit:
+ 101=appToken=ActivityRecord{ab8ef84 u0 io.v
+a.exposed64/io.virtualapp.home.LoadingActivi
+ty} t210 f}}=enter=false
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime: FATAL EXCEPTION: main
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime: Process: com.aimp.player, PID: 24321
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime: java.lang.NoClassDefFoundError: com.aim
+p.ui.utils.ColorUtils
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at bt1.a(r8-map-id-7a54b07485932fe00
+997dd3832c33a31e4e01859a744d91608c4975b635d6
+b3f:15)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at c9.a(r8-map-id-7a54b07485932fe009
+97dd3832c33a31e4e01859a744d91608c4975b635d6b
+3f:161)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at x4.onCreate(r8-map-id-7a54b074859
+32fe00997dd3832c33a31e4e01859a744d91608c4975
+b635d6b3f:111)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at com.aimp.player.ui.activities.mai
+n.MainActivity.onCreate(r8-map-id-7a54b07485
+932fe00997dd3832c33a31e4e01859a744d91608c497
+5b635d6b3f:14)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.app.Activity.performCreat
+e(Activity.java:8422)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.app.Activity.performCreat
+e(Activity.java:8395)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.app.Instrumentation.callA
+ctivityOnCreate(Instrumentation.java:1403)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at com.lody.virtual.client.hook.dele
+gate.InstrumentationDelegate.callActivityOnC
+reate(InstrumentationDelegate.java:244)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at com.lody.virtual.client.hook.dele
+gate.AppInstrumentation.callActivityOnCreate
+(AppInstrumentation.java:108)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.app.ActivityThread.perfor
+mLaunchActivity(ActivityThread.java:3840)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.app.ActivityThread.handle
+LaunchActivity(ActivityThread.java:4009)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.app.TransactionHandlerPro
+xy.handleLaunchActivity(TransactionHandlerPr
+oxy.java:309)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.app.TransactionHandlerPro
+xy.handleLaunchActivity(TransactionHandlerPr
+oxy.java:290)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.app.servertransaction.Lau
+nchActivityItem.execute(LaunchActivityItem.j
+ava:111)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.app.servertransaction.Tra
+nsactionExecutor.executeCallbacks(Transactio
+nExecutor.java:135)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.app.servertransaction.Tra
+nsactionExecutor.execute(TransactionExecutor
+.java:95)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.app.ActivityThread$H.hand
+leMessage(ActivityThread.java:2465)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.os.Handler.dispatchMessag
+e(Handler.java:106)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.os.Looper.loopOnce(Looper
+.java:240)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.os.Looper.loop(Looper.jav
+a:351)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at android.app.ActivityThread.main(A
+ctivityThread.java:8370)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at java.lang.reflect.Method.invoke(N
+ative Method)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at com.android.internal.os.RuntimeIn
+it$MethodAndArgsCaller.run(RuntimeInit.java:
+568)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at com.android.internal.os.ZygoteIni
+t.main(ZygoteInit.java:1013)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime: Caused by: java.lang.UnsatisfiedLinkErr
+or: dlopen failed: library "libcolorutils.so
+" not found
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at java.lang.Runtime.loadLibrary0(Ru
+ntime.java:1111)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at java.lang.Runtime.loadLibrary0(Ru
+ntime.java:1033)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at java.lang.System.loadLibrary(Syst
+em.java:1765)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at com.aimp.ui.utils.ColorUtils.<cli
+nit>(r8-map-id-7a54b07485932fe00997dd3832c33
+a31e4e01859a744d91608c4975b635d6b3f:18)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at e0.b(r8-map-id-7a54b07485932fe009
+97dd3832c33a31e4e01859a744d91608c4975b635d6b
+3f:5)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at ee1.s(r8-map-id-7a54b07485932fe00
+997dd3832c33a31e4e01859a744d91608c4975b635d6
+b3f:28)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at c9.b(r8-map-id-7a54b07485932fe009
+97dd3832c33a31e4e01859a744d91608c4975b635d6b
+3f:383)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    at c9.a(r8-map-id-7a54b07485932fe009
+97dd3832c33a31e4e01859a744d91608c4975b635d6b
+3f:62)
+12-19 16:15:18.554 24321 24321 E AndroidRunt
+ime:    ... 22 more
+12-19 16:15:18.593  1714  2541 D CoreBackPre
+view: Window{342c520 u0 io.va.exposed64/io.v
+irtualapp.home.LoadingActivity}: Setting bac
+k callback null
+12-19 16:15:18.595  1714  3866 I ActivityMan
+ager: Process io.va.exposed64:p0 (pid 24321)
+ has died: vis TOP
+12-19 16:15:18.607  1714  3866 I OplusScreen
+SecurityMask: onStackRemoved task = Task{632
+1803 #211 type=standard A=10302:com.lody.vir
+tual.vt.p0 U=0 visible=false visibleRequeste
+d=false mode=fullscreen translucent=true sz=
+0} record = null displayId = 0
+12-19 16:15:18.607  1714  3866 D TaskFragmen
+tExtImpl: remove ActivityRecord{9e5b2bd u0 i
+o.va.exposed64/com.lody.virtual.client.stub.
+StubActivity$C0} t-1 f}} to mActivityRecordS
+um = Counter{ }
+12-19 16:15:18.815  1714  1741 V OplusZoomWi
+ndowManagerService: onAnimationFinished:  r 
+= ActivityRecord{ab8ef84 u0 io.va.exposed64/
+io.virtualapp.home.LoadingActivity} t210 f} 
+isExiting}
+12-19 16:15:18.816  1714  1741 I WindowManag
+er: Window{342c520 u0 io.va.exposed64/io.vir
+tualapp.home.LoadingActivity EXITING} state 
+from HAS_DRAWN to NO_SURFACE; reason: destro
+ySurface
+12-19 16:15:18.835  1714  1740 V OplusZoomWi
+ndowManagerService: onAnimationFinished: exi
+t zoom mode  curStack = Task{353bba2 #210 ty
+pe=standard A=10302:va.task.loading U=0 visi
+ble=false visibleRequested=false mode=fullsc
+reen translucent=true sz=1}   r = ActivityRe
+cord{ab8ef84 u0 io.va.exposed64/io.virtualap
+p.home.LoadingActivity} t210 f} isExiting}
+12-19 16:15:18.838  1714  1741 D TaskFragmen
+tExtImpl: remove ActivityRecord{ab8ef84 u0 i
+o.va.exposed64/io.virtualapp.home.LoadingAct
+ivity} t-1 f}} to mActivityRecordSum = Count
+er{ }
+12-19 16:15:18.844  1714  1727 I ActivityMan
+ager: Killing 19963:com.android.externalstor
+age/u0a71 (adj 985): empty #17
+12-19 16:15:18.863  1714  1727 I ActivityMan
+ager: Killing 19424:com.heytap.mcs:msp_core/
+1000 (adj 935): empty #17
+12-19 16:15:19.016  1714  1740 W ActivityTas
+kManager: Activity top resumed state loss ti
+meout for ActivityRecord{9e5b2bd u0 io.va.ex
+posed64/com.lody.virtual.client.stub.StubAct
+ivity$C0} t-1 f}}
+12-19 16:15:19.024  1714  1740 V OplusZoomWi
+ndowManagerService: notifyZoomActivityShown,
+ onWindowVisible changed ActivityRecord{7892
+9c5 u0 io.va.exposed64/io.virtualapp.home.Ne
+wHomeActivity} t197}
+12-19 16:15:19.025  1714  2194 V ActivityMan
+ager: Has totaly same connectionRecord, just
+ reuse it!
+12-19 16:15:19.027  1714  2194 V ActivityMan
+ager: Has totaly same connectionRecord, just
+ reuse it!
+12-19 16:15:27.627  1714 30647 V WindowManag
+er: Changing focus from Window{3ac7ffe u0 io
+.va.exposed64/io.virtualapp.home.NewHomeActi
+vity} to null,diplayid=0
+12-19 16:15:27.805  1714  4115 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:15:27.808  1714  4115 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:15:31.773  1714  2915 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:15:31.775  1714 30647 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:15:41.196  1714  1755 I ActivityMan
+ager: Start proc 24393:android:ui/1000 for n
+ext-top-activity {android/com.android.intern
+al.app.ChooserActivity}
+12-19 16:15:42.001 24393 24393 I ResolverLis
+tAdapter: Add DisplayResolveInfo component: 
+ComponentInfo{com.aimp.player/com.aimp.playe
+r.ui.activities.main.MainActivity}, intent c
+omponent: ComponentInfo{com.aimp.player/coma
+imp.player.ui.activities.main.MainActivity}
+12-19 16:15:42.010 24393 24393 D OplusResolv
+eInfoHelper: start to resort : [ResolveInfo{
+d137c5a com.google.android.gms/.nearby.shari
+ng.main.MainActivity m=0x608000}, ResolveInf
+o{8cb8e8b com.android.chrome/com.google.andr
+oid.apps.chrome.IntentDispatcher m=0x608000}
+, ResolveInfo{e9c3b68 io.va.exposed64/io.vir
+tualapp.sys.ShareBridgeActivity m=0x608000},
+ ResolveInfo{d0f2b81 ru.zdevs.zarchiver/.ZAr
+chiver m=0x608000}, ResolveInfo{57d0426 bin.
+mt.plus/.OpenFileActivity m=0x608000}, Resol
+veInfo{8e28867 com.deepseek.chat/.ShareProxy
+Activity m=0x608000}, ResolveInfo{4ada614 co
+m.anthropic.claude/.deeplink.DeepLinkActivit
+y m=0x608000}, ResolveInfo{e01febd com.faceb
+ook.lite/.composer.activities.ShareIntentMul
+tiPhotoAlphabeticalAlias m=0x608000}, Resolv
+eInfo{5a53cb2 ai.x.grok/.main.GrokActivity m
+=0x608000}, ResolveInfo{3854403 com.github.a
+ndroid/.activities.ShareImageActivity m=0x60
+8000}, ResolveInfo{7c90f80 com.github.androi
+d/.main.MainActivity m=0x608000}, ResolveInf
+o{54c9b9 com.openai.chatgpt/.MainActivity m=
+0x608000}, ResolveInfo{7a671fe com.mycompany
+.app.soulbrowser/com.mycompany.app.web.WebLa
+uncher m=0x608000}, ResolveInfo{10e1d5f com.
+termux/.filepicker.TermuxFileReceiverActivit
+y m=0x608000}, ResolveInfo{66fa3ac com.mxtec
+h.videoplayer.ad/com.mxtech.videoplayer.tran
+sfer.bridge.ActionActivityProxy m=0x608000},
+ ResolveInfo{46f4875 org.telegram.messenger/
+org.telegram.ui.LaunchActivity m=0x608000}, 
+ResolveInfo{af3b00a com.google.android.googl
+equicksearchbox/com.google.android.apps.sear
+ch.googleapp.saves.savefeature.sharereceiver
+.SavesShareReceiver m=0x608000}, ResolveInfo
+{b21307b in.sunilpaulmathew.ashell/.activiti
+es.CommandPickerActivity m=0x608000}, Resolv
+eInfo{4094e98 com.aimp.player/.ui.activities
+.main.MainActivity m=0x608000}, ResolveInfo{
+f78f6f1 com.ghisler.android.TotalCommander/.
+DirBrowseActivity m=0x608000}, ResolveInfo{1
+24c2d6 com.google.android.gm/.ComposeActivit
+yGmailExternal m=0x608000}, ResolveInfo{7885
+957 idm.internet.download.manager/.UrlHandle
+rDownloader m=0x608000}, ResolveInfo{90bc44 
+idm.internet.download.manager/acr.browser.li
+ghtning.activity.BrowserLauncher m=0x608000}
+, ResolveInfo{795112d com.mixplorer/.activit
+ies.CodeEditorActivity m=0x608000}, ResolveI
+nfo{b823662 com.mixplorer/.activities.TextEd
+itorActivity m=0x608000}, ResolveInfo{4cf33f
+3 com.mixplorer/.activities.ArchiveActivity 
+m=0x608000}, ResolveInfo{eff58b0 com.mixplor
+er/.activities.ClipboardActivity m=0x608000}
+, ResolveInfo{7de9329 com.mixplorer/.activit
+ies.CopyActivity m=0x608000}, ResolveInfo{55
+156ae com.google.android.apps.bard/.shellapp
+.BardEntryPointActivity m=0x608000}, Resolve
+Info{49f1c4f rk.android.app.shortcutmaker/.a
+ctivities.features.website.LinkActivity m=0x
+608000}, ResolveInfo{6794fdc com.lonelycatga
+mes.Xplore/.ui.ShareOverAnyShareActivity m=0
+x608000}, ResolveInfo{82438e5 com.lbe.parall
+el.intl/parallel.share_remain.apps m=0x60800
+0}, ResolveInfo{6e02fba com.android.bluetoot
+h/.opp.BluetoothOppLauncherActivity m=0x6080
+00}, ResolveInfo{fdb2e6b com.chordbot/.AIRAp
+pEntry m=0x608000}, ResolveInfo{a398dc8 com.
+google.android.apps.docs/.common.shareitem.U
+ploadMenuActivity m=0x608000}, ResolveInfo{4
+647e61 com.iudesk.android.photo.editor/app.a
+ctivity.ToolWebCaptureActivity m=0x608000}, 
+ResolveInfo{d518d86 com.nexstreaming.app.kin
+emasterfree/com.kinemaster.app.screen.launch
+.shareintent.ShareIntentActivity m=0x608000}
+, ResolveInfo{7c4647 ru.maximoff.apktool/.Co
+nverter m=0x608000}, ResolveInfo{43dbe74 com
+.android.mms/.ui.conversationlist.ShareInten
+tActivity m=0x608000}, ResolveInfo{99f9d com
+.rarlab.rar/.MainActivity m=0x608000}, Resol
+veInfo{328fc12 com.coloros.oshare/.ui.ShareA
+ctivity m=0x0}, ResolveInfo{d2cffe3 com.lone
+lycatgames.Xplore/.ui.CopyToActivity m=0x608
+000}, ResolveInfo{eb24de0 me.zhanghai.androi
+d.files/.viewer.saveas.SaveAsActivity m=0x60
+8000}, ResolveInfo{e59899 mark.via.gp/mark.v
+ia.Trampoline m=0x608000}, ResolveInfo{596c7
+5e com.whatsapp/.contact.ui.picker.ExternalS
+hareAlias m=0x608000}]
+12-19 16:15:42.013 24393 24393 D OplusResolv
+eInfoHelper: Sort before apkSubContractProce
+ss: [ResolveInfo{d137c5a com.google.android.
+gms/.nearby.sharing.main.MainActivity m=0x60
+8000}, ResolveInfo{4ada614 com.anthropic.cla
+ude/.deeplink.DeepLinkActivity m=0x608000}, 
+ResolveInfo{8cb8e8b com.android.chrome/com.g
+oogle.android.apps.chrome.IntentDispatcher m
+=0x608000}, ResolveInfo{e9c3b68 io.va.expose
+d64/io.virtualapp.sys.ShareBridgeActivity m=
+0x608000}, ResolveInfo{d0f2b81 ru.zdevs.zarc
+hiver/.ZArchiver m=0x608000}, ResolveInfo{57
+d0426 bin.mt.plus/.OpenFileActivity m=0x6080
+00}, ResolveInfo{8e28867 com.deepseek.chat/.
+ShareProxyActivity m=0x608000}, ResolveInfo{
+e01febd com.facebook.lite/.composer.activiti
+es.ShareIntentMultiPhotoAlphabeticalAlias m=
+0x608000}, ResolveInfo{5a53cb2 ai.x.grok/.ma
+in.GrokActivity m=0x608000}, ResolveInfo{385
+4403 com.github.android/.activities.ShareIma
+geActivity m=0x608000}, ResolveInfo{7c90f80 
+com.github.android/.main.MainActivity m=0x60
+8000}, ResolveInfo{54c9b9 com.openai.chatgpt
+/.MainActivity m=0x608000}, ResolveInfo{7a67
+1fe com.mycompany.app.soulbrowser/com.mycomp
+any.app.web.WebLauncher m=0x608000}, Resolve
+Info{10e1d5f com.termux/.filepicker.TermuxFi
+leReceiverActivity m=0x608000}, ResolveInfo{
+66fa3ac com.mxtech.videoplayer.ad/com.mxtech
+.videoplayer.transfer.bridge.ActionActivityP
+roxy m=0x608000}, ResolveInfo{46f4875 org.te
+legram.messenger/org.telegram.ui.LaunchActiv
+ity m=0x608000}, ResolveInfo{af3b00a com.goo
+gle.android.googlequicksearchbox/com.google.
+android.apps.search.googleapp.saves.savefeat
+ure.sharereceiver.SavesShareReceiver m=0x608
+000}, ResolveInfo{b21307b in.sunilpaulmathew
+.ashell/.activities.CommandPickerActivity m=
+0x608000}, ResolveInfo{4094e98 com.aimp.play
+er/.ui.activities.main.MainActivity m=0x6080
+00}, ResolveInfo{f78f6f1 com.ghisler.android
+.TotalCommander/.DirBrowseActivity m=0x60800
+0}, ResolveInfo{124c2d6 com.google.android.g
+m/.ComposeActivityGmailExternal m=0x608000},
+ ResolveInfo{7885957 idm.internet.download.m
+anager/.UrlHandlerDownloader m=0x608000}, Re
+solveInfo{90bc44 idm.internet.download.manag
+er/acr.browser.lightning.activity.BrowserLau
+ncher m=0x608000}, ResolveInfo{795112d com.m
+ixplorer/.activities.CodeEditorActivity m=0x
+608000}, ResolveInfo{b823662 com.mixplorer/.
+activities.TextEditorActivity m=0x608000}, R
+esolveInfo{4cf33f3 com.mixplorer/.activities
+.ArchiveActivity m=0x608000}, ResolveInfo{ef
+f58b0 com.mixplorer/.activities.ClipboardAct
+ivity m=0x608000}, ResolveInfo{7de9329 com.m
+ixplorer/.activities.CopyActivity m=0x608000
+}, ResolveInfo{55156ae com.google.android.ap
+ps.bard/.shellapp.BardEntryPointActivity m=0
+x608000}, ResolveInfo{49f1c4f rk.android.app
+.shortcutmaker/.activities.features.website.
+LinkActivity m=0x608000}, ResolveInfo{6794fd
+c com.lonelycatgames.Xplore/.ui.ShareOverAny
+ShareActivity m=0x608000}, ResolveInfo{82438
+e5 com.lbe.parallel.intl/parallel.share_rema
+in.apps m=0x608000}, ResolveInfo{6e02fba com
+.android.bluetooth/.opp.BluetoothOppLauncher
+Activity m=0x608000}, ResolveInfo{fdb2e6b co
+m.chordbot/.AIRAppEntry m=0x608000}, Resolve
+Info{a398dc8 com.google.android.apps.docs/.c
+ommon.shareitem.UploadMenuActivity m=0x60800
+0}, ResolveInfo{4647e61 com.iudesk.android.p
+hoto.editor/app.activity.ToolWebCaptureActiv
+ity m=0x608000}, ResolveInfo{d518d86 com.nex
+streaming.app.kinemasterfree/com.kinemaster.
+app.screen.launch.shareintent.ShareIntentAct
+ivity m=0x608000}, ResolveInfo{7c4647 ru.max
+imoff.apktool/.Converter m=0x608000}, Resolv
+eInfo{43dbe74 com.android.mms/.ui.conversati
+onlist.ShareIntentActivity m=0x608000}, Reso
+lveInfo{99f9d com.rarlab.rar/.MainActivity m
+=0x608000}, ResolveInfo{328fc12 com.coloros.
+oshare/.ui.ShareActivity m=0x0}, ResolveInfo
+{d2cffe3 com.lonelycatgames.Xplore/.ui.CopyT
+oActivity m=0x608000}, ResolveInfo{eb24de0 m
+e.zhanghai.android.files/.viewer.saveas.Save
+AsActivity m=0x608000}, ResolveInfo{e59899 m
+ark.via.gp/mark.via.Trampoline m=0x608000}, 
+ResolveInfo{596c75e com.whatsapp/.contact.ui
+.picker.ExternalShareAlias m=0x608000}]
+12-19 16:15:42.013 24393 24393 D OplusResolv
+eInfoHelper: finish to resort : [ResolveInfo
+{d137c5a com.google.android.gms/.nearby.shar
+ing.main.MainActivity m=0x608000}, ResolveIn
+fo{4ada614 com.anthropic.claude/.deeplink.De
+epLinkActivity m=0x608000}, ResolveInfo{8cb8
+e8b com.android.chrome/com.google.android.ap
+ps.chrome.IntentDispatcher m=0x608000}, Reso
+lveInfo{e9c3b68 io.va.exposed64/io.virtualap
+p.sys.ShareBridgeActivity m=0x608000}, Resol
+veInfo{d0f2b81 ru.zdevs.zarchiver/.ZArchiver
+ m=0x608000}, ResolveInfo{57d0426 bin.mt.plu
+s/.OpenFileActivity m=0x608000}, ResolveInfo
+{8e28867 com.deepseek.chat/.ShareProxyActivi
+ty m=0x608000}, ResolveInfo{e01febd com.face
+book.lite/.composer.activities.ShareIntentMu
+ltiPhotoAlphabeticalAlias m=0x608000}, Resol
+veInfo{5a53cb2 ai.x.grok/.main.GrokActivity 
+m=0x608000}, ResolveInfo{3854403 com.github.
+android/.activities.ShareImageActivity m=0x6
+08000}, ResolveInfo{7c90f80 com.github.andro
+id/.main.MainActivity m=0x608000}, ResolveIn
+fo{54c9b9 com.openai.chatgpt/.MainActivity m
+=0x608000}, ResolveInfo{7a671fe com.mycompan
+y.app.soulbrowser/com.mycompany.app.web.WebL
+auncher m=0x608000}, ResolveInfo{10e1d5f com
+.termux/.filepicker.TermuxFileReceiverActivi
+ty m=0x608000}, ResolveInfo{66fa3ac com.mxte
+ch.videoplayer.ad/com.mxtech.videoplayer.tra
+nsfer.bridge.ActionActivityProxy m=0x608000}
+, ResolveInfo{46f4875 org.telegram.messenger
+/org.telegram.ui.LaunchActivity m=0x608000},
+ ResolveInfo{af3b00a com.google.android.goog
+lequicksearchbox/com.google.android.apps.sea
+rch.googleapp.saves.savefeature.sharereceive
+r.SavesShareReceiver m=0x608000}, ResolveInf
+o{b21307b in.sunilpaulmathew.ashell/.activit
+ies.CommandPickerActivity m=0x608000}, Resol
+veInfo{4094e98 com.aimp.player/.ui.activitie
+s.main.MainActivity m=0x608000}, ResolveInfo
+{f78f6f1 com.ghisler.android.TotalCommander/
+.DirBrowseActivity m=0x608000}, ResolveInfo{
+124c2d6 com.google.android.gm/.ComposeActivi
+tyGmailExternal m=0x608000}, ResolveInfo{788
+5957 idm.internet.download.manager/.UrlHandl
+erDownloader m=0x608000}, ResolveInfo{90bc44
+ idm.internet.download.manager/acr.browser.l
+ightning.activity.BrowserLauncher m=0x608000
+}, ResolveInfo{795112d com.mixplorer/.activi
+ties.CodeEditorActivity m=0x608000}, Resolve
+Info{b823662 com.mixplorer/.activities.TextE
+ditorActivity m=0x608000}, ResolveInfo{4cf33
+f3 com.mixplorer/.activities.ArchiveActivity
+ m=0x608000}, ResolveInfo{eff58b0 com.mixplo
+rer/.activities.ClipboardActivity m=0x608000
+}, ResolveInfo{7de9329 com.mixplorer/.activi
+ties.CopyActivity m=0x608000}, ResolveInfo{5
+5156ae com.google.android.apps.bard/.shellap
+p.BardEntryPointActivity m=0x608000}, Resolv
+eInfo{49f1c4f rk.android.app.shortcutmaker/.
+activities.features.website.LinkActivity m=0
+x608000}, ResolveInfo{6794fdc com.lonelycatg
+ames.Xplore/.ui.ShareOverAnyShareActivity m=
+0x608000}, ResolveInfo{82438e5 com.lbe.paral
+lel.intl/parallel.share_remain.apps m=0x6080
+00}, ResolveInfo{6e02fba com.android.bluetoo
+th/.opp.BluetoothOppLauncherActivity m=0x608
+000}, ResolveInfo{fdb2e6b com.chordbot/.AIRA
+ppEntry m=0x608000}, ResolveInfo{a398dc8 com
+.google.android.apps.docs/.common.shareitem.
+UploadMenuActivity m=0x608000}, ResolveInfo{
+4647e61 com.iudesk.android.photo.editor/app.
+activity.ToolWebCaptureActivity m=0x608000},
+ ResolveInfo{d518d86 com.nexstreaming.app.ki
+nemasterfree/com.kinemaster.app.screen.launc
+h.shareintent.ShareIntentActivity m=0x608000
+}, ResolveInfo{7c4647 ru.maximoff.apktool/.C
+onverter m=0x608000}, ResolveInfo{43dbe74 co
+m.android.mms/.ui.conversationlist.ShareInte
+ntActivity m=0x608000}, ResolveInfo{99f9d co
+m.rarlab.rar/.MainActivity m=0x608000}, Reso
+lveInfo{328fc12 com.coloros.oshare/.ui.Share
+Activity m=0x0}, ResolveInfo{d2cffe3 com.lon
+elycatgames.Xplore/.ui.CopyToActivity m=0x60
+8000}, ResolveInfo{eb24de0 me.zhanghai.andro
+id.files/.viewer.saveas.SaveAsActivity m=0x6
+08000}, ResolveInfo{e59899 mark.via.gp/mark.
+via.Trampoline m=0x608000}, ResolveInfo{596c
+75e com.whatsapp/.contact.ui.picker.External
+ShareAlias m=0x608000}]
+12-19 16:15:42.013 24393 24393 D OplusResolv
+erDialogHelper: sort [ResolveInfo{d137c5a co
+m.google.android.gms/.nearby.sharing.main.Ma
+inActivity m=0x608000}, ResolveInfo{4ada614 
+com.anthropic.claude/.deeplink.DeepLinkActiv
+ity m=0x608000}, ResolveInfo{8cb8e8b com.and
+roid.chrome/com.google.android.apps.chrome.I
+ntentDispatcher m=0x608000}, ResolveInfo{e9c
+3b68 io.va.exposed64/io.virtualapp.sys.Share
+BridgeActivity m=0x608000}, ResolveInfo{d0f2
+b81 ru.zdevs.zarchiver/.ZArchiver m=0x608000
+}, ResolveInfo{57d0426 bin.mt.plus/.OpenFile
+Activity m=0x608000}, ResolveInfo{8e28867 co
+m.deepseek.chat/.ShareProxyActivity m=0x6080
+00}, ResolveInfo{e01febd com.facebook.lite/.
+composer.activities.ShareIntentMultiPhotoAlp
+habeticalAlias m=0x608000}, ResolveInfo{5a53
+cb2 ai.x.grok/.main.GrokActivity m=0x608000}
+, ResolveInfo{3854403 com.github.android/.ac
+tivities.ShareImageActivity m=0x608000}, Res
+olveInfo{7c90f80 com.github.android/.main.Ma
+inActivity m=0x608000}, ResolveInfo{54c9b9 c
+om.openai.chatgpt/.MainActivity m=0x608000},
+ ResolveInfo{7a671fe com.mycompany.app.soulb
+rowser/com.mycompany.app.web.WebLauncher m=0
+x608000}, ResolveInfo{10e1d5f com.termux/.fi
+lepicker.TermuxFileReceiverActivity m=0x6080
+00}, ResolveInfo{66fa3ac com.mxtech.videopla
+yer.ad/com.mxtech.videoplayer.transfer.bridg
+e.ActionActivityProxy m=0x608000}, ResolveIn
+fo{46f4875 org.telegram.messenger/org.telegr
+am.ui.LaunchActivity m=0x608000}, ResolveInf
+o{af3b00a com.google.android.googlequicksear
+chbox/com.google.android.apps.search.googlea
+pp.saves.savefeature.sharereceiver.SavesShar
+eReceiver m=0x608000}, ResolveInfo{b21307b i
+n.sunilpaulmathew.ashell/.activities.Command
+PickerActivity m=0x608000}, ResolveInfo{4094
+e98 com.aimp.player/.ui.activities.main.Main
+Activity m=0x608000}, ResolveInfo{f78f6f1 co
+m.ghisler.android.TotalCommander/.DirBrowseA
+ctivity m=0x608000}, ResolveInfo{124c2d6 com
+.google.android.gm/.ComposeActivityGmailExte
+rnal m=0x608000}, ResolveInfo{7885957 idm.in
+ternet.download.manager/.UrlHandlerDownloade
+r m=0x608000}, ResolveInfo{90bc44 idm.intern
+et.download.manager/acr.browser.lightning.ac
+tivity.BrowserLauncher m=0x608000}, ResolveI
+nfo{795112d com.mixplorer/.activities.CodeEd
+itorActivity m=0x608000}, ResolveInfo{b82366
+2 com.mixplorer/.activities.TextEditorActivi
+ty m=0x608000}, ResolveInfo{4cf33f3 com.mixp
+lorer/.activities.ArchiveActivity m=0x608000
+}, ResolveInfo{eff58b0 com.mixplorer/.activi
+ties.ClipboardActivity m=0x608000}, ResolveI
+nfo{7de9329 com.mixplorer/.activities.CopyAc
+tivity m=0x608000}, ResolveInfo{55156ae com.
+google.android.apps.bard/.shellapp.BardEntry
+PointActivity m=0x608000}, ResolveInfo{49f1c
+4f rk.android.app.shortcutmaker/.activities.
+features.website.LinkActivity m=0x608000}, R
+esolveInfo{6794fdc com.lonelycatgames.Xplore
+/.ui.ShareOverAnyShareActivity m=0x608000}, 
+ResolveInfo{82438e5 com.lbe.parallel.intl/pa
+rallel.share_remain.apps m=0x608000}, Resolv
+eInfo{6e02fba com.android.bluetooth/.opp.Blu
+etoothOppLauncherActivity m=0x608000}, Resol
+veInfo{fdb2e6b com.chordbot/.AIRAppEntry m=0
+x608000}, ResolveInfo{a398dc8 com.google.and
+roid.apps.docs/.common.shareitem.UploadMenuA
+ctivity m=0x608000}, ResolveInfo{4647e61 com
+.iudesk.android.photo.editor/app.activity.To
+olWebCaptureActivity m=0x608000}, ResolveInf
+o{d518d86 com.nexstreaming.app.kinemasterfre
+e/com.kinemaster.app.screen.launch.shareinte
+nt.ShareIntentActivity m=0x608000}, ResolveI
+nfo{7c4647 ru.maximoff.apktool/.Converter m=
+0x608000}, ResolveInfo{43dbe74 com.android.m
+ms/.ui.conversationlist.ShareIntentActivity 
+m=0x608000}, ResolveInfo{99f9d com.rarlab.ra
+r/.MainActivity m=0x608000}, ResolveInfo{328
+fc12 com.coloros.oshare/.ui.ShareActivity m=
+0x0}, ResolveInfo{d2cffe3 com.lonelycatgames
+.Xplore/.ui.CopyToActivity m=0x608000}, Reso
+lveInfo{eb24de0 me.zhanghai.android.files/.v
+iewer.saveas.SaveAsActivity m=0x608000}, Res
+olveInfo{e59899 mark.via.gp/mark.via.Trampol
+ine m=0x608000}, ResolveInfo{596c75e com.wha
+tsapp/.contact.ui.picker.ExternalShareAlias 
+m=0x608000}], Intent { act=android.intent.ac
+tion.SEND typ=text/plain flg=0x8080001 clip=
+{text/plain {T(44061)}} (has extras) }
+12-19 16:15:43.429  1714  4877 E OplusTrack-
+ApkInfoUtil: java.lang.NullPointerException:
+ Attempt to invoke virtual method 'java.lang
+.Object android.os.Bundle.get(java.lang.Stri
+ng)' on a null object reference
+12-19 16:15:43.429  1714  4877 W System.err:
+ java.lang.NullPointerException: Attempt to 
+invoke virtual method 'java.lang.Object andr
+oid.os.Bundle.get(java.lang.String)' on a nu
+ll object reference
+12-19 16:15:44.657  2481  2811 D ActivityMan
+agerWrapper: startRecentsActivity()--onAnima
+tionStart()
+12-19 16:15:44.842  1714  2915 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:15:44.843  1714  2915 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:15:45.410  1714  4877 E OplusTrack-
+ApkInfoUtil: java.lang.NullPointerException:
+ Attempt to invoke virtual method 'java.lang
+.Object android.os.Bundle.get(java.lang.Stri
+ng)' on a null object reference
+12-19 16:15:45.410  1714  4877 W System.err:
+ java.lang.NullPointerException: Attempt to 
+invoke virtual method 'java.lang.Object andr
+oid.os.Bundle.get(java.lang.String)' on a nu
+ll object reference
+12-19 16:15:46.888  2481  2481 D OplusBaseAc
+tivityManagerWrapper: startActivityFromRecen
+ts: taskId = 209, caller=com.android.systemu
+i.shared.system.ActivityManagerWrapper.start
+ActivityFromRecents:1 com.android.systemui.s
+hared.system.ActivityManagerWrapper.startAct
+ivityFromRecentsAsync:1 com.android.quickste
+p.views.OplusTaskViewImpl.launchTaskAnimated
+Async:10
+12-19 16:17:02.647  2481 23324 D ActivityMan
+agerWrapper: startRecentsActivity()--onAnima
+tionStart()
+12-19 16:17:02.738  1714 30647 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:17:02.740  1714 30647 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:17:03.478  1714  4877 E OplusTrack-
+ApkInfoUtil: java.lang.NullPointerException:
+ Attempt to invoke virtual method 'java.lang
+.Object android.os.Bundle.get(java.lang.Stri
+ng)' on a null object reference
+12-19 16:17:03.478  1714  4877 W System.err:
+ java.lang.NullPointerException: Attempt to 
+invoke virtual method 'java.lang.Object andr
+oid.os.Bundle.get(java.lang.String)' on a nu
+ll object reference
+12-19 16:17:04.664  2481  2481 D OplusBaseAc
+tivityManagerWrapper: startActivityFromRecen
+ts: taskId = 206, caller=com.android.systemu
+i.shared.system.ActivityManagerWrapper.start
+ActivityFromRecents:1 com.android.systemui.s
+hared.system.ActivityManagerWrapper.startAct
+ivityFromRecentsAsync:1 com.android.quickste
+p.views.OplusTaskViewImpl.launchTaskAnimated
+Async:10
+12-19 16:17:14.890  2481  2811 D ActivityMan
+agerWrapper: startRecentsActivity()--onAnima
+tionStart()
+12-19 16:17:15.019  1714  4115 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:17:15.022  1714  4115 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:17:15.676  1714  4877 E OplusTrack-
+ApkInfoUtil: java.lang.NullPointerException:
+ Attempt to invoke virtual method 'java.lang
+.Object android.os.Bundle.get(java.lang.Stri
+ng)' on a null object reference
+12-19 16:17:15.676  1714  4877 W System.err:
+ java.lang.NullPointerException: Attempt to 
+invoke virtual method 'java.lang.Object andr
+oid.os.Bundle.get(java.lang.String)' on a nu
+ll object reference
+12-19 16:17:17.752  1714  1727 D OplusActivi
+tyManagerServiceEnhance: setGlThreads detect
+ 23412 24563
+12-19 16:17:20.708  1714  1755 I ActivityMan
+ager: Start proc 24572:com.heytap.mcs.biz.me
+ssage/1000 for service {com.heytap.mcs/com.h
+eytap.mcs.biz.message.MessageDealService}
+12-19 16:17:20.778 24572 24572 D OplusActivi
+tyManager: get AMS extension: android.os.Bin
+derProxy@75f7df
+12-19 16:17:20.853  1714  1755 I ActivityMan
+ager: Start proc 24593:com.heytap.mcs.statis
+tics/1000 for content provider {com.heytap.m
+cs/com.heytap.mcs.biz.statistics.provider.St
+atisticsContentProvider}
+12-19 16:17:20.916 24593 24593 D OplusActivi
+tyManager: get AMS extension: android.os.Bin
+derProxy@75f7df
+12-19 16:17:21.315  1714  4877 E OplusTrack-
+ApkInfoUtil: java.lang.NullPointerException:
+ Attempt to invoke virtual method 'java.lang
+.Object android.os.Bundle.get(java.lang.Stri
+ng)' on a null object reference
+12-19 16:17:21.316  1714  4877 W System.err:
+ java.lang.NullPointerException: Attempt to 
+invoke virtual method 'java.lang.Object andr
+oid.os.Bundle.get(java.lang.String)' on a nu
+ll object reference
+12-19 16:17:21.430  1714  1956 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:17:21.432  1714  2497 W ActivityMan
+ager: Unable to start service Intent { act=c
+om.oppo.weather.external.weather_common_serv
+ice pkg=com.coloros.weather.service } U=0: n
+ot found
+12-19 16:17:21.880  1714  4034 W ActivityMan
+ager: Unbind failed: could not find connecti
+on for android.os.BinderProxy@50cbfd1
+12-19 16:17:23.264  1714  1956 D OplusActivi
+tyManagerServiceEnhance: setGlThreads detect
+ 23412 24672
+12-19 16:17:29.397  1714  3797 I ActivityMan
+ager: Process com.heytap.mcs.statistics (pid
+ 24593) has died: vis IMPF
+12-19 16:17:30.887  1714  3866 I ActivityMan
+ager: Process com.heytap.mcs.biz.message (pi
+d 24572) has died: fg  SVC
+➜  ~

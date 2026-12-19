@@ -5,7 +5,9 @@ import android.os.Build;
 
 import com.lody.virtual.client.VClientImpl;
 import com.lody.virtual.client.hook.base.MethodProxy;
+import com.lody.virtual.helper.utils.VLog;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 /**
@@ -22,6 +24,19 @@ class MethodProxies {
 
         @Override
         public boolean beforeCall(Object who, Method method, Object... args) {
+            if (args == null) {
+                return super.beforeCall(who, method, args);
+            }
+            // Replace guest package name if passed as callingPackage on Android 11+
+            for (int i = 0; i < args.length; i++) {
+                Object obj = args[i];
+                if (obj instanceof String) {
+                    String pkg = (String) obj;
+                    if (isAppPkg(pkg)) {
+                        args[i] = getHostPkg();
+                    }
+                }
+            }
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
                 return super.beforeCall(who, method, args);
             }
@@ -31,10 +46,9 @@ class MethodProxies {
             }
             int targetSdkVersion = currentApplicationInfo.targetSdkVersion;
 
-            int length = args.length;
             int index = -1;
-            for (int i = 0; i < length; i++) {
-                Object obj = args[length - 1];
+            for (int i = 0; i < args.length; i++) {
+                Object obj = args[i];
                 if (obj != null && obj.getClass() == Integer.class) {
                     if ((int) obj == targetSdkVersion) {
                         index = i;
@@ -62,6 +76,23 @@ class MethodProxies {
             }
 
             return super.beforeCall(who, method, args);
+        }
+
+        @Override
+        public Object call(Object who, Method method, Object... args) throws Throwable {
+            try {
+                return super.call(who, method, args);
+            } catch (Throwable e) {
+                Throwable cause = e;
+                if (e instanceof InvocationTargetException && e.getCause() != null) {
+                    cause = e.getCause();
+                }
+                if (cause instanceof SecurityException) {
+                    VLog.w("ContentServiceStub", "Ignoring SecurityException in notifyChange: %s", cause.getMessage());
+                    return null;
+                }
+                throw cause;
+            }
         }
 
         @Override

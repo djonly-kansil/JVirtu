@@ -45,6 +45,7 @@ import com.lody.virtual.client.stub.VASettings;
 import com.lody.virtual.helper.compat.BuildCompat;
 import com.lody.virtual.helper.compat.NativeLibraryHelperCompat;
 import com.lody.virtual.helper.compat.StorageManagerCompat;
+import com.lody.virtual.helper.utils.FileUtils;
 import com.lody.virtual.helper.utils.Reflect;
 import com.lody.virtual.helper.utils.VLog;
 import com.lody.virtual.os.VEnvironment;
@@ -311,6 +312,7 @@ public final class VClientImpl extends IVClient.Stub {
             mirror.android.os.Message.updateCheckRecycle.call(targetSdkVersion);
         }
         ensureNativeLibraries(data.appInfo, packageName);
+        ensureCodeReadOnly(data.appInfo, packageName);
         if (VASettings.ENABLE_IO_REDIRECT) {
             startIOUniformer();
         }
@@ -558,6 +560,60 @@ public final class VClientImpl extends IVClient.Stub {
             }
         } catch (Throwable e) {
             VLog.w(TAG, "ensureNativeLibraries failed for " + packageName, e);
+        }
+    }
+
+    /**
+     * Hardens already-installed virtual APK files (0444) and extracted native libraries (0555)
+     * so Android 13/14 ART stops rejecting them as writable code. Skips host-linked system apps.
+     */
+    private void ensureCodeReadOnly(ApplicationInfo appInfo, String packageName) {
+        if (appInfo == null || packageName == null) {
+            return;
+        }
+        try {
+            File virtualDataAppDir = VEnvironment.getDataAppDirectory();
+            String virtualPrefix = virtualDataAppDir.getAbsolutePath() + File.separator;
+            File appDir = VEnvironment.getDataAppPackageDirectory(packageName);
+            if (appDir.isDirectory() && appDir.getAbsolutePath().startsWith(virtualPrefix)) {
+                File[] apks = appDir.listFiles((dir, name) -> name != null && name.toLowerCase().endsWith(".apk"));
+                if (apks != null) {
+                    for (File apk : apks) {
+                        if (apk.isFile() && apk.canWrite() && !FileUtils.isSymlink(apk)) {
+                            //noinspection ResultOfMethodCallIgnored
+                            apk.setWritable(false, false);
+                            //noinspection ResultOfMethodCallIgnored
+                            apk.setReadable(true, false);
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                                FileUtils.chmod(apk.getAbsolutePath(), 0444);
+                            }
+                        }
+                    }
+                }
+            }
+            if (appInfo.nativeLibraryDir != null && appInfo.nativeLibraryDir.startsWith(virtualPrefix)) {
+                File libDir = new File(appInfo.nativeLibraryDir);
+                if (libDir.isDirectory()) {
+                    File[] libs = libDir.listFiles((dir, name) -> name != null && name.endsWith(".so"));
+                    if (libs != null) {
+                        for (File so : libs) {
+                            if (so.isFile() && so.canWrite() && !FileUtils.isSymlink(so)) {
+                                //noinspection ResultOfMethodCallIgnored
+                                so.setWritable(false, false);
+                                //noinspection ResultOfMethodCallIgnored
+                                so.setReadable(true, false);
+                                //noinspection ResultOfMethodCallIgnored
+                                so.setExecutable(true, false);
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                                    FileUtils.chmod(so.getAbsolutePath(), 0555);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable e) {
+            VLog.w(TAG, "ensureCodeReadOnly failed for " + packageName, e);
         }
     }
 

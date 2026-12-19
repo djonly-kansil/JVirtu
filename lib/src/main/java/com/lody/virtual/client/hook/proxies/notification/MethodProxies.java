@@ -7,10 +7,14 @@ import com.lody.virtual.client.core.VirtualCore;
 import com.lody.virtual.client.hook.base.MethodProxy;
 import com.lody.virtual.client.hook.utils.MethodParameterUtils;
 import com.lody.virtual.client.ipc.VNotificationManager;
+import com.lody.virtual.helper.compat.ParceledListSliceCompat;
 import com.lody.virtual.helper.utils.ArrayUtils;
 import com.lody.virtual.helper.utils.VLog;
 
+import java.lang.reflect.Array;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Collections;
 
 /**
  * @author Lody
@@ -179,6 +183,45 @@ class MethodProxies {
             boolean enable = (boolean) args[enableIndex];
             VNotificationManager.get().setNotificationsEnabledForPackage(pkg, enable, getAppUserId());
             return 0;
+        }
+    }
+
+    static class GetAppActiveNotifications extends MethodProxy {
+        @Override
+        public String getMethodName() {
+            return "getAppActiveNotifications";
+        }
+
+        @Override
+        public Object call(Object who, Method method, Object... args) throws Throwable {
+            String pkg = MethodParameterUtils.replaceFirstAppPkg(args);
+            if (!getHostPkg().equals(pkg)) {
+                return createEmptyResult(method);
+            }
+            try {
+                return method.invoke(who, args);
+            } catch (Throwable e) {
+                Throwable cause = e;
+                if (e instanceof InvocationTargetException && e.getCause() != null) {
+                    cause = e.getCause();
+                }
+                if (cause instanceof SecurityException) {
+                    VLog.w("NotificationManagerStub", "Ignoring SecurityException in getAppActiveNotifications: %s", cause.getMessage());
+                    return createEmptyResult(method);
+                }
+                throw cause;
+            }
+        }
+
+        private static Object createEmptyResult(Method method) {
+            if (ParceledListSliceCompat.isReturnParceledListSlice(method)) {
+                return ParceledListSliceCompat.create(Collections.emptyList());
+            }
+            Class<?> returnType = method != null ? method.getReturnType() : null;
+            if (returnType != null && returnType.isArray()) {
+                return Array.newInstance(returnType.getComponentType(), 0);
+            }
+            return null;
         }
     }
 }

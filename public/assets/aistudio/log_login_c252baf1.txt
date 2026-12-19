@@ -1,0 +1,553 @@
+12-19 18:36:35.955 W/va.exposed64:p1( 7809): Couldn't lock the profile file /data/misc/profiles/cur/0/com.google.android.gms/primary.prof: Failed to open file '/data/misc/profiles/cur/0/com.google.android.gms/primary.prof': No such file or directory
+12-19 18:36:35.955 W/va.exposed64:p1( 7809): Could not save profiling info to /data/misc/profiles/cur/0/com.google.android.gms/primary.prof
+12-19 18:36:38.818 E/NativeEngine(10216): launchEngine failed (non-fatal): java.lang.UnsatisfiedLinkError: No implementation found for void com.lody.virtual.client.NativeEngine.nativeLaunchEngine(java.lang.Object[], java.lang.String, boolean, int, int) (tried Java_com_lody_virtual_client_NativeEngine_nativeLaunchEngine and Java_com_lody_virtual_client_NativeEngine_nativeLaunchEngine___3Ljava_lang_Object_2Ljava_lang_String_2ZII) - is the library loaded, e.g. System.loadLibrary?
+12-19 18:36:38.833 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/base.apk
+12-19 18:36:38.839 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/blokscamera.apk
+12-19 18:36:38.839 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/boost.apk
+12-19 18:36:38.840 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/fizz.apk
+12-19 18:36:38.840 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/heroplayer.apk
+12-19 18:36:38.841 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/inappbrowser.apk
+12-19 18:36:38.841 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/mediastreaming.apk
+12-19 18:36:38.842 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/mnshttp.apk
+12-19 18:36:38.842 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/msys.apk
+12-19 18:36:38.843 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/msysinfra.apk
+12-19 18:36:38.844 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/multisignalanrdetector.apk
+12-19 18:36:38.844 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/rtc.apk
+12-19 18:36:38.845 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_272232193.apk
+12-19 18:36:38.845 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_blokscamera_boost_idcapture_selfiecapture.apk
+12-19 18:36:38.846 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_blokscamera_camera.apk
+12-19 18:36:38.846 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_blokscamera_heroplayer_idcapture.apk
+12-19 18:36:38.847 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_blokscamera_idcapture_rtc_selfiecapture.apk
+12-19 18:36:38.847 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_blokscamera_idcapture_selfiecapture.apk
+12-19 18:36:38.848 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_boost_msys.apk
+12-19 18:36:38.848 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_boost_msysinfra.apk
+12-19 18:36:38.849 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_fizz_mnshttp_msys.apk
+12-19 18:36:38.849 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_heroplayer_rtc.apk
+12-19 18:36:38.850 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_idcapture_mediastreaming_rtc_selfiecapture.apk
+12-19 18:36:38.850 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_idcapture_rtc_selfiecapture.apk
+12-19 18:36:38.851 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_mediastreaming_msys_rtc.apk
+12-19 18:36:38.851 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_mediastreaming_msysinfra.apk
+12-19 18:36:38.852 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_mediastreaming_rtc.apk
+12-19 18:36:38.852 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_mnshttp_msys_rtc.apk
+12-19 18:36:38.853 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_msys_rtc.apk
+12-19 18:36:38.854 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/s_multisignalanrdetector_profilo.apk
+12-19 18:36:38.854 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/shared_fizz_ms_profilo.apk
+12-19 18:36:38.905 W/EarlyErrorReporting(10216): Lacrima init done in EarlyErrorReporting for: com.facebook.lite
+12-19 18:36:38.906 E/MQD     (10216): Failed to resolve method MessageQueue.isIdling: java.lang.NoSuchMethodException: android.os.MessageQueue.isIdling []
+12-19 18:36:38.911 W/SoLoader(10216): context.getApplicationContext returned null, holding reference to original context.ApplicationSoSource fallbacks to: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/lib
+12-19 18:36:38.950 W/EarlyErrorReporting(10216): Lacrima init executor done in EarlyErrorReporting for: com.facebook.lite
+12-19 18:36:39.039 W/SoLoader(10216): Prepending SoSource lib-compressed: SuperpackSoSource[root = /data/data/io.va.exposed64/virtual/data/user/0/com.facebook.lite/lib-compressed flags = 1 split = dynamic split:base compressedPath = assets/lib/libs.spk.xz identity = base]
+12-19 18:36:39.047 E/EarlySoftErrorReporting(10216): java.io.IOException: Failed to open dex files from /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/blokscamera.apk because: Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:39.041 W/Lacrima_startup(10216): type=1400 audit(0.0:18968): avc: granted { execute } for path="/data/data/io.va.exposed64/virtual/data/user/0/com.facebook.lite/lib-compressed/libc++_shared.so" dev="dm-48" ino=1132909 scontext=u:r:untrusted_app:s0:c63,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c63,c257,c512,c768 tclass=file app=io.va.exposed64
+12-19 18:36:39.049 E/va.exposed64:p4(10216): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/base.apk
+12-19 18:36:39.045 W/Lacrima_startup(10216): type=1400 audit(0.0:18969): avc: granted { execute } for path="/data/data/io.va.exposed64/virtual/data/user/0/com.facebook.lite/lib-compressed/libbreakpad.so" dev="dm-48" ino=1133523 scontext=u:r:untrusted_app:s0:c63,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c63,c257,c512,c768 tclass=file app=io.va.exposed64
+12-19 18:36:39.054 W/va.exposed64:p4(10216): hiddenapi: DexFile /data/user/0/io.va.exposed64/virtual/data/app/com.facebook.lite/base.apk is in boot class path but is not in a known location
+12-19 18:36:39.113 W/ErrorReportingUtils(10216): Lacrima init done in ErrorReportingUtils for: com.facebook.lite
+12-19 18:36:39.116 W/System  (10216): Attempt to load writable file: /data/data/io.va.exposed64/virtual/data/app/com.facebook.lite/lib/libbreakpad_cpp_helper.so. This will throw on a future Android version. Current sdk version: 33
+12-19 18:36:39.113 W/Lacrima_startup(10216): type=1400 audit(0.0:18970): avc: granted { execute } for path="/data/data/io.va.exposed64/virtual/data/app/com.facebook.lite/lib/libbreakpad_cpp_helper.so" dev="dm-48" ino=767332 scontext=u:r:untrusted_app:s0:c63,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c63,c257,c512,c768 tclass=file app=io.va.exposed64
+12-19 18:36:39.116 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.117 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.119 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.123 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.125 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.128 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.128 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.132 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.134 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.139 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.141 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.141 E/va.exposed64:p4(10216): No implementation found for void com.facebook.quicklog.QuickPerformanceLoggerNativeProvider.nativeUpdateQPLInstance() (tried Java_com_facebook_quicklog_QuickPerformanceLoggerNativeProvider_nativeUpdateQPLInstance and Java_com_facebook_quicklog_QuickPerformanceLoggerNativeProvider_nativeUpdateQPLInstance__) - is the library loaded, e.g. System.loadLibrary?
+12-19 18:36:39.145 W/ErrorReportingUtils(10216): Lacrima later init done in ErrorReportingUtils for: com.facebook.lite
+12-19 18:36:39.146 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.149 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.152 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.149 W/Thread-8(10216): type=1400 audit(0.0:18971): avc: granted { execute } for path="/data/data/io.va.exposed64/virtual/data/user/0/com.facebook.lite/lib-compressed/libeverythingmerged.so" dev="dm-48" ino=1100458 scontext=u:r:untrusted_app:s0:c63,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c63,c257,c512,c768 tclass=file app=io.va.exposed64
+12-19 18:36:39.157 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.158 E/StorageManagerService( 1714): Asked to fixup an app dir without a userId: /storage/71A0-121F/Android/data/com.facebook.lite/cache
+12-19 18:36:39.198 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.200 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.202 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.205 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.208 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.209 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.213 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.215 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.218 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.220 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.225 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.226 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.228 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.234 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.facebook.lite: Success
+12-19 18:36:39.237 E/StorageManagerService( 1714): Asked to fixup an app dir without a userId: /storage/71A0-121F/Android/data/com.facebook.lite/cache
+12-19 18:36:39.302 E/DatabaseUtils( 9360): java.lang.SecurityException: Component access not allowed for com.facebook.lite.diode.IgLiteUserValuesProvider. Called by: io.va.exposed64
+12-19 18:36:39.313 W/com.facebook.lite.deviceid.FbLitePhoneIdStore(10216): is phone id synced: true
+12-19 18:36:39.315 W/com.facebook.lite.deviceid.FbLitePhoneIdStore(10216): get Phone ID: 49f0e589-b616-4f87-b1ea-1be0713a0c16 : 1797674605396 : 275254692598279
+12-19 18:36:39.316 W/com.facebook.lite.deviceid.FbLitePhoneIdStore(10216): get stable Phone ID: 49f0e589-b616-4f87-b1ea-1be0713a0c16 : 1797674605396 : 275254692598279
+12-19 18:36:39.326 W/PackageUtil(10216): No appinfo found for com.facebook.orca
+12-19 18:36:39.328 W/PackageUtil(10216): No appinfo found for com.facebook.mlite
+12-19 18:36:39.330 W/PackageUtil(10216): No appinfo found for com.facebook.katana
+12-19 18:36:39.436 W/TimeSpentBackgroundListener(10216): java.lang.SecurityException: Package com.facebook.lite is not owned by uid 10319
+12-19 18:36:39.436 W/TimeSpentBackgroundListener(10216): 	at com.facebook.lite.background.DelayedBackgroundDetector.onActivityResumed(:70)
+12-19 18:36:39.436 W/TimeSpentBackgroundListener(10216): 	at com.facebook.lite.MainActivity.onResume(:2)
+12-19 18:36:39.674 E/AndroidRuntime(10216): FATAL EXCEPTION: event_thread
+12-19 18:36:39.674 E/AndroidRuntime(10216): Process: com.facebook.lite, PID: 10216
+12-19 18:36:39.674 E/AndroidRuntime(10216): java.lang.SecurityException: Package com.facebook.lite is not owned by uid 10319
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3040)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at android.os.Parcel.createException(Parcel.java:3024)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at android.os.Parcel.readException(Parcel.java:3007)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at android.os.Parcel.readException(Parcel.java:2949)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at android.app.INotificationManager$Stub$Proxy.getAppActiveNotifications(INotificationManager.java:5326)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at java.lang.reflect.Method.invoke(Native Method)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at com.lody.virtual.client.hook.base.MethodInvocationStub$HookInvocationHandler.invoke(MethodInvocationStub.java:189)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at java.lang.reflect.Proxy.invoke(Proxy.java:1009)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at $Proxy12.getAppActiveNotifications(Unknown Source)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at android.app.NotificationManager.getActiveNotifications(NotificationManager.java:2536)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at X.0K5.AeZ(:3085)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at X.0bY.AeZ(:0)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at X.0K5.A1E(:22)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at X.0bY.A1E(:9)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at X.1FB.run(:2)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at X.0H8.handleMessage(:1280)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at X.0h0.run(:4)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at X.0HA.handleMessage(:11)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at android.os.Looper.loopOnce(Looper.java:240)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at android.os.Looper.loop(Looper.java:351)
+12-19 18:36:39.674 E/AndroidRuntime(10216): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-19 18:36:43.145 W/ProcessAnrErrorMonitor(10216): Starting process monitor checks for process 'com.facebook.lite'
+12-19 18:36:43.935 W/ActivityManager( 1714): Unable to start service Intent { act=com.google.android.gms.gservices.START pkg=com.google.android.gms } U=0: not found
+12-19 18:36:43.938 E/GmsClient(30012): unable to connect to service: com.google.android.gms.gservices.START on com.google.android.gms
+12-19 18:36:44.590 W/ChimeraCfgMgr( 9983): Failed to read module config: java.io.FileNotFoundException: /data/data/io.va.exposed64/virtual/data/user/0/com.google.android.gms/app_chimera/current_config.fb: open failed: ENOENT (No such file or directory)
+12-19 18:36:44.612 W/ChimeraCfgMgr( 9983): Failed to read module config: java.io.FileNotFoundException: /data/data/io.va.exposed64/virtual/data/user/0/com.google.android.gms/app_chimera/current_config.fb: open failed: ENOENT (No such file or directory)
+12-19 18:36:44.737 W/ActivityManager( 1714): Unable to start service Intent { act=com.google.android.gms.gservices.START pkg=com.google.android.gms } U=0: not found
+12-19 18:36:44.739 E/GmsClient(30012): unable to connect to service: com.google.android.gms.gservices.START on com.google.android.gms
+12-19 18:36:45.309 E/AndroidRuntime(10216): FATAL EXCEPTION: main
+12-19 18:36:45.309 E/AndroidRuntime(10216): Process: com.facebook.lite, PID: 10216
+12-19 18:36:45.309 E/AndroidRuntime(10216): java.lang.RuntimeException: Unable to pause activity {com.facebook.lite/com.facebook.lite.MainActivity}: java.lang.IllegalArgumentException: Given thread 10246 does not exist
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.app.ActivityThread.performPauseActivityIfNeeded(ActivityThread.java:5395)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.app.ActivityThread.performPauseActivity(ActivityThread.java:5346)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.app.ActivityThread.handlePauseActivity(ActivityThread.java:5293)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.app.TransactionHandlerProxy.handlePauseActivity(TransactionHandlerProxy.java:91)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.app.servertransaction.PauseActivityItem.execute(PauseActivityItem.java:53)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.app.servertransaction.ActivityTransactionItem.execute(ActivityTransactionItem.java:45)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.app.servertransaction.TransactionExecutor.executeLifecycleState(TransactionExecutor.java:176)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:97)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2465)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.os.Looper.loopOnce(Looper.java:240)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.os.Looper.loop(Looper.java:351)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.app.ActivityThread.main(ActivityThread.java:8370)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at java.lang.reflect.Method.invoke(Native Method)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:568)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1013)
+12-19 18:36:45.309 E/AndroidRuntime(10216): Caused by: java.lang.IllegalArgumentException: Given thread 10246 does not exist
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.os.Process.setThreadPriority(Native Method)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at X.0HS.AiI(:181)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at X.0GE.A01(:172)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at X.0EK.A05(:662)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at X.0EK.A02(:122)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at com.facebook.lite.MainActivity.onPause(:461)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.app.Activity.performPause(Activity.java:8609)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.app.Instrumentation.callActivityOnPause(Instrumentation.java:1604)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at com.lody.virtual.client.hook.delegate.InstrumentationDelegate.callActivityOnPause(InstrumentationDelegate.java:321)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at com.lody.virtual.client.hook.delegate.AppInstrumentation.callActivityOnPause(AppInstrumentation.java:178)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	at android.app.ActivityThread.performPauseActivityIfNeeded(ActivityThread.java:5385)
+12-19 18:36:45.309 E/AndroidRuntime(10216): 	... 15 more
+12-19 18:36:45.372 W/InputManager-JNI( 1714): Input channel object 'ff0ed7b com.facebook.lite/com.facebook.lite.MainActivity (client)' was disposed without first being removed with the input manager!
+12-19 18:36:49.629 E/NativeEngine(10339): launchEngine failed (non-fatal): java.lang.UnsatisfiedLinkError: No implementation found for void com.lody.virtual.client.NativeEngine.nativeLaunchEngine(java.lang.Object[], java.lang.String, boolean, int, int) (tried Java_com_lody_virtual_client_NativeEngine_nativeLaunchEngine and Java_com_lody_virtual_client_NativeEngine_nativeLaunchEngine___3Ljava_lang_Object_2Ljava_lang_String_2ZII) - is the library loaded, e.g. System.loadLibrary?
+12-19 18:36:49.642 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/base.apk
+12-19 18:36:49.647 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/fizz.apk
+12-19 18:36:49.648 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/mnshttp.apk
+12-19 18:36:49.648 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/msysinfra.apk
+12-19 18:36:49.649 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/rtc.apk
+12-19 18:36:49.650 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/s_boost_msysinfra.apk
+12-19 18:36:49.650 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/s_fizz_mnshttp_msys.apk
+12-19 18:36:49.651 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/s_idcapture_rtc.apk
+12-19 18:36:49.651 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/s_mediastreaming_msys_rtc.apk
+12-19 18:36:49.652 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/s_mediastreaming_msysinfra.apk
+12-19 18:36:49.652 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/s_mediastreaming_rtc.apk
+12-19 18:36:49.653 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/s_mnshttp_msys_rtc.apk
+12-19 18:36:49.653 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/s_msys_rtc.apk
+12-19 18:36:49.654 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/shared_fizz_ms_profilo.apk
+12-19 18:36:49.703 W/EarlyErrorReporting(10339): Lacrima init done in EarlyErrorReporting for: com.instagram.lite
+12-19 18:36:49.704 E/MQD     (10339): Failed to resolve method MessageQueue.isIdling: java.lang.NoSuchMethodException: android.os.MessageQueue.isIdling []
+12-19 18:36:49.708 W/SoLoader(10339): context.getApplicationContext returned null, holding reference to original context.ApplicationSoSource fallbacks to: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/lib
+12-19 18:36:49.744 W/SoLoader(10339): Prepending SoSource lib-compressed: SuperpackSoSource[root = /data/data/io.va.exposed64/virtual/data/user/0/com.instagram.lite/lib-compressed flags = 1 split = dynamic split:base compressedPath = assets/lib/libs.spk.xz identity = base]
+12-19 18:36:49.747 W/EarlyErrorReporting(10339): Lacrima init executor done in EarlyErrorReporting for: com.instagram.lite
+12-19 18:36:49.745 W/Lacrima_startup(10339): type=1400 audit(0.0:18972): avc: granted { execute } for path="/data/data/io.va.exposed64/virtual/data/user/0/com.instagram.lite/lib-compressed/libc++_shared.so" dev="dm-48" ino=694339 scontext=u:r:untrusted_app:s0:c63,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c63,c257,c512,c768 tclass=file app=io.va.exposed64
+12-19 18:36:49.745 W/Lacrima_startup(10339): type=1400 audit(0.0:18973): avc: granted { execute } for path="/data/data/io.va.exposed64/virtual/data/user/0/com.instagram.lite/lib-compressed/libbreakpad.so" dev="dm-48" ino=697738 scontext=u:r:untrusted_app:s0:c63,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c63,c257,c512,c768 tclass=file app=io.va.exposed64
+12-19 18:36:49.752 E/EarlySoftErrorReporting(10339): java.io.IOException: Failed to open dex files from /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/fizz.apk because: Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:49.754 E/va.exposed64:p4(10339): Attempt to load writable dex file: /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/base.apk
+12-19 18:36:49.759 W/va.exposed64:p4(10339): hiddenapi: DexFile /data/user/0/io.va.exposed64/virtual/data/app/com.instagram.lite/base.apk is in boot class path but is not in a known location
+12-19 18:36:49.818 W/ErrorReportingUtils(10339): Lacrima init done in ErrorReportingUtils for: com.instagram.lite
+12-19 18:36:49.820 W/System  (10339): Attempt to load writable file: /data/data/io.va.exposed64/virtual/data/app/com.instagram.lite/lib/libbreakpad_cpp_helper.so. This will throw on a future Android version. Current sdk version: 33
+12-19 18:36:49.823 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.817 W/Lacrima_startup(10339): type=1400 audit(0.0:18974): avc: granted { execute } for path="/data/data/io.va.exposed64/virtual/data/app/com.instagram.lite/lib/libbreakpad_cpp_helper.so" dev="dm-48" ino=1134271 scontext=u:r:untrusted_app:s0:c63,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c63,c257,c512,c768 tclass=file app=io.va.exposed64
+12-19 18:36:49.827 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.830 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.832 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.835 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.836 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.838 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.840 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.843 W/ErrorReportingUtils(10339): Lacrima later init done in ErrorReportingUtils for: com.instagram.lite
+12-19 18:36:49.845 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.848 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.851 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.852 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.853 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.849 W/Thread-6(10339): type=1400 audit(0.0:18975): avc: granted { execute } for path="/data/data/io.va.exposed64/virtual/data/user/0/com.instagram.lite/lib-compressed/libeverythingmerged.so" dev="dm-48" ino=694349 scontext=u:r:untrusted_app:s0:c63,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c63,c257,c512,c768 tclass=file app=io.va.exposed64
+12-19 18:36:49.855 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.856 E/StorageManagerService( 1714): Asked to fixup an app dir without a userId: /storage/71A0-121F/Android/data/com.instagram.lite/cache
+12-19 18:36:49.890 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.894 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.897 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.899 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.901 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.902 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.904 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.905 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.911 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.914 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.918 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.920 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.923 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.927 W/FuseDaemon( 4237): Invalid other package file access from 10319(: /storage/71A0-121F/Android/data/com.instagram.lite: Success
+12-19 18:36:49.929 E/StorageManagerService( 1714): Asked to fixup an app dir without a userId: /storage/71A0-121F/Android/data/com.instagram.lite/cache
+12-19 18:36:49.942 E/va.exposed64:p4(10339): No implementation found for void com.facebook.quicklog.QuickPerformanceLoggerNativeProvider.nativeUpdateQPLInstance() (tried Java_com_facebook_quicklog_QuickPerformanceLoggerNativeProvider_nativeUpdateQPLInstance and Java_com_facebook_quicklog_QuickPerformanceLoggerNativeProvider_nativeUpdateQPLInstance__) - is the library loaded, e.g. System.loadLibrary?
+12-19 18:36:50.032 E/m.facebook.lite(10393): Unknown bits set in runtime_flags: 0x40000000
+12-19 18:36:50.056 E/m.facebook.lite(10393): Could not write anonymous vdex /system/framework/oat/arm64/mediatek-framework.vdex: Could not open /system/framework/oat/arm64/mediatek-framework.vdex for writing
+12-19 18:36:50.112 W/TimeSpentBackgroundListener(10339): java.lang.SecurityException: Package com.instagram.lite is not owned by uid 10319
+12-19 18:36:50.112 W/TimeSpentBackgroundListener(10339): 	at com.facebook.lite.background.DelayedBackgroundDetector.onActivityResumed(:70)
+12-19 18:36:50.112 W/TimeSpentBackgroundListener(10339): 	at com.facebook.lite.MainActivity.onResume(:2)
+12-19 18:36:50.115 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.115 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.116 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.116 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.117 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.117 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.117 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.118 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.119 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.121 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.122 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.122 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.122 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.124 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.124 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.125 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.125 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.126 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.126 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.126 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.129 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.129 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.130 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.130 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.130 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.131 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.131 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.132 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.132 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.132 W/m.facebook.lite(10393): Failed to find entry 'classes.dex': Entry not found
+12-19 18:36:50.183 W/EarlyErrorReporting(10393): Lacrima init done in EarlyErrorReporting for: com.facebook.lite
+12-19 18:36:50.184 E/m.facebook.lite(10393): hiddenapi: Accessing hidden method Landroid/os/MessageQueue;->isPolling()Z (runtime_flags=0, domain=platform, api=max-target-o) from LX/06V; (domain=app, TargetSdkVersion=36) using reflection: denied
+12-19 18:36:50.184 E/MQD     (10393): Failed to resolve method MessageQueue.isPolling: java.lang.NoSuchMethodException: android.os.MessageQueue.isPolling []
+12-19 18:36:50.185 E/MQD     (10393): Failed to resolve method MessageQueue.isIdling: java.lang.NoSuchMethodException: android.os.MessageQueue.isIdling []
+12-19 18:36:50.185 E/m.facebook.lite(10393): hiddenapi: Accessing hidden method Landroid/os/MessageQueue;-><init>(Z)V (runtime_flags=0, domain=platform, api=max-target-o) from LX/06V; (domain=app, TargetSdkVersion=36) using reflection: denied
+12-19 18:36:50.185 E/MQD     (10393): Failed to resolve MessageQueue(boolean) constructor: java.lang.NoSuchMethodException: android.os.MessageQueue.<init> [boolean]
+12-19 18:36:50.185 E/m.facebook.lite(10393): hiddenapi: Accessing hidden field Landroid/os/Handler;->mQueue:Landroid/os/MessageQueue; (runtime_flags=0, domain=platform, api=max-target-o) from LX/06V; (domain=app, TargetSdkVersion=36) using reflection: denied
+12-19 18:36:50.188 W/SoLoader(10393): context.getApplicationContext returned null, holding reference to original context.ApplicationSoSource fallbacks to: /data/app/~~HqohXUZCVFH6FaYXw-Vw5Q==/com.facebook.lite-YBXApOxgIyvADI28jzj7qQ==/lib/arm64
+12-19 18:36:50.200 W/EarlyErrorReporting(10393): Lacrima init executor done in EarlyErrorReporting for: com.facebook.lite
+12-19 18:36:50.215 W/SoLoader(10393): Prepending SoSource lib-compressed: SuperpackSoSource[root = /data/data/com.facebook.lite/lib-compressed flags = 1 split = dynamic split:base compressedPath = assets/lib/libs.spk.xz identity = base]
+12-19 18:36:50.213 W/m.facebook.lite(10393): type=1400 audit(0.0:18976): avc: granted { execute } for path="/data/data/com.facebook.lite/lib-compressed/libc++_shared.so" dev="dm-48" ino=720445 scontext=u:r:untrusted_app:s0:c10,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c10,c257,c512,c768 tclass=file app=com.facebook.lite
+12-19 18:36:50.213 W/m.facebook.lite(10393): type=1400 audit(0.0:18977): avc: granted { execute } for path="/data/data/com.facebook.lite/lib-compressed/libbreakpad.so" dev="dm-48" ino=720706 scontext=u:r:untrusted_app:s0:c10,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c10,c257,c512,c768 tclass=file app=com.facebook.lite
+12-19 18:36:50.230 W/m.facebook.lite(10393): Opening an oat file without a class loader. Are you using the deprecated DexFile APIs?
+12-19 18:36:50.239 W/m.facebook.lite(10393): hiddenapi: DexFile /data/app/~~HqohXUZCVFH6FaYXw-Vw5Q==/com.facebook.lite-YBXApOxgIyvADI28jzj7qQ==/base.apk is in boot class path but is not in a known location
+12-19 18:36:50.342 E/DatabaseUtils(10393): java.lang.SecurityException: Signatures did not match! not like this
+12-19 18:36:50.342 E/DatabaseUtils(10393): 	at com.facebook.lite.diode.UserValuesProvider.A00(:168)
+12-19 18:36:50.342 E/DatabaseUtils(10393): 	at com.facebook.lite.diode.UserValuesProvider.query(:33)
+12-19 18:36:50.359 W/com.facebook.lite.deviceid.FbLitePhoneIdStore(10339): is phone id synced: true
+12-19 18:36:50.361 W/com.facebook.lite.deviceid.FbLitePhoneIdStore(10339): get Phone ID: 52facfcc-c523-429d-8b00-0d7c7267111a : 1797674383193 : com.instagram.lite
+12-19 18:36:50.362 W/com.facebook.lite.deviceid.FbLitePhoneIdStore(10339): get stable Phone ID: 52facfcc-c523-429d-8b00-0d7c7267111a : 1797674383193 : com.instagram.lite
+12-19 18:36:50.373 W/ErrorReportingUtils(10393): Lacrima init done in ErrorReportingUtils for: com.facebook.lite
+12-19 18:36:50.383 W/ErrorReportingUtils(10393): Lacrima later init done in ErrorReportingUtils for: com.facebook.lite
+12-19 18:36:50.390 W/PackageUtil(10339): No appinfo found for com.facebook.orca
+12-19 18:36:50.397 W/PackageUtil(10339): No appinfo found for com.facebook.mlite
+12-19 18:36:50.401 W/PackageUtil(10339): No appinfo found for com.facebook.katana
+12-19 18:36:50.418 W/SoLoader(10393): Prepending SoSource s_fizz_mnshttp_msys-asset-libs: SuperpackSoSource[root = /data/data/com.facebook.lite/app_modules/s_fizz_mnshttp_msys_f8d7339c0c2afcefd58b1eec5c8192ca1c2da1797a742b1781b445fa2f33acb9/download/libs/arm64-v8a/1137258454/asset-libs flags = 1 split = dynamic split:s_fizz_mnshttp_msys compressedPath = assets/s_fizz_mnshttp_msys/libs.spk.xz identity = s_fizz_mnshttp_msys]
+12-19 18:36:50.419 E/m.facebook.lite(10393): Attempt to load writable dex file: /data/data/com.facebook.lite/app_modules/shared_fizz_ms_profilo_8dd150bf7ec545a24c0529ab179158f18875bbd122f3af2ec544f51850f201fb/dex/prog-837edabed3cdca31fb960b30412a85fb93260b64.dex
+12-19 18:36:50.420 W/m.facebook.lite(10393): Opening an oat file without a class loader. Are you using the deprecated DexFile APIs?
+12-19 18:36:50.420 W/com.facebook.lite.deviceid.FbLitePhoneIdStore(10393): is phone id synced: true
+12-19 18:36:50.421 W/com.facebook.lite.deviceid.FbLitePhoneIdStore(10393): get Phone ID: 3eb50c97-9807-4f36-b96f-a0b2f60df358 : 1771588708679 : 275254692598279
+12-19 18:36:50.421 W/com.facebook.lite.deviceid.FbLitePhoneIdStore(10393): get stable Phone ID: 3eb50c97-9807-4f36-b96f-a0b2f60df358 : 1771588708679 : 275254692598279
+12-19 18:36:50.421 W/SoLoader(10393): Prepending SoSource shared_fizz_ms_profilo-asset-libs: SuperpackSoSource[root = /data/data/com.facebook.lite/app_modules/shared_fizz_ms_profilo_8dd150bf7ec545a24c0529ab179158f18875bbd122f3af2ec544f51850f201fb/download/libs/arm64-v8a/1137258454/asset-libs flags = 1 split = dynamic split:shared_fizz_ms_profilo compressedPath = assets/shared_fizz_ms_profilo/libs.spk.xz identity = shared_fizz_ms_profilo]
+12-19 18:36:50.422 E/m.facebook.lite(10393): Attempt to load writable dex file: /data/data/com.facebook.lite/app_modules/fizz_88ee3cbe3c56dc1471169e6731c50eafb54cad1133d94e331e3a37772bd99fbf/dex/prog-a38f666a1457e34e2dd9c8b553d709620e8887d1.dex
+12-19 18:36:50.422 W/m.facebook.lite(10393): Opening an oat file without a class loader. Are you using the deprecated DexFile APIs?
+12-19 18:36:50.423 W/SoLoader(10393): Prepending SoSource fizz-asset-libs: SuperpackSoSource[root = /data/data/com.facebook.lite/app_modules/fizz_88ee3cbe3c56dc1471169e6731c50eafb54cad1133d94e331e3a37772bd99fbf/download/libs/arm64-v8a/1137258454/asset-libs flags = 1 split = dynamic split:fizz compressedPath = assets/fizz/libs.spk.xz identity = fizz]
+12-19 18:36:50.424 W/PackageUtil(10393): No appinfo found for com.facebook.orca
+12-19 18:36:50.424 W/PackageUtil(10393): No appinfo found for com.facebook.mlite
+12-19 18:36:50.425 W/PackageUtil(10393): No appinfo found for com.facebook.katana
+12-19 18:36:50.490 W/m.facebook.lite(10393): Opening an oat file without a class loader. Are you using the deprecated DexFile APIs?
+12-19 18:36:50.499 W/m.facebook.lite(10393): hiddenapi: DexFile /data/app/~~HqohXUZCVFH6FaYXw-Vw5Q==/com.facebook.lite-YBXApOxgIyvADI28jzj7qQ==/base.apk is in boot class path but is not in a known location
+12-19 18:36:50.500 W/m.facebook.lite(10393): Opening an oat file without a class loader. Are you using the deprecated DexFile APIs?
+12-19 18:36:50.506 E/m.facebook.lite(10393): No implementation found for void com.facebook.quicklog.QuickPerformanceLoggerNativeProvider.nativeUpdateQPLInstance() (tried Java_com_facebook_quicklog_QuickPerformanceLoggerNativeProvider_nativeUpdateQPLInstance and Java_com_facebook_quicklog_QuickPerformanceLoggerNativeProvider_nativeUpdateQPLInstance__) - is the library loaded, e.g. System.loadLibrary?
+12-19 18:36:50.509 W/m.facebook.lite(10393): hiddenapi: DexFile /data/app/~~HqohXUZCVFH6FaYXw-Vw5Q==/com.facebook.lite-YBXApOxgIyvADI28jzj7qQ==/base.apk is in boot class path but is not in a known location
+12-19 18:36:50.510 W/m.facebook.lite(10393): Opening an oat file without a class loader. Are you using the deprecated DexFile APIs?
+12-19 18:36:50.519 W/m.facebook.lite(10393): hiddenapi: DexFile /data/app/~~HqohXUZCVFH6FaYXw-Vw5Q==/com.facebook.lite-YBXApOxgIyvADI28jzj7qQ==/base.apk is in boot class path but is not in a known location
+12-19 18:36:50.519 W/m.facebook.lite(10393): Opening an oat file without a class loader. Are you using the deprecated DexFile APIs?
+12-19 18:36:50.529 E/AndroidRuntime(10339): FATAL EXCEPTION: event_thread
+12-19 18:36:50.529 E/AndroidRuntime(10339): Process: com.instagram.lite, PID: 10339
+12-19 18:36:50.529 E/AndroidRuntime(10339): java.lang.SecurityException: Package com.instagram.lite is not owned by uid 10319
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3040)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at android.os.Parcel.createException(Parcel.java:3024)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at android.os.Parcel.readException(Parcel.java:3007)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at android.os.Parcel.readException(Parcel.java:2949)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at android.app.INotificationManager$Stub$Proxy.getAppActiveNotifications(INotificationManager.java:5326)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at java.lang.reflect.Method.invoke(Native Method)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at com.lody.virtual.client.hook.base.MethodInvocationStub$HookInvocationHandler.invoke(MethodInvocationStub.java:189)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at java.lang.reflect.Proxy.invoke(Proxy.java:1009)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at $Proxy12.getAppActiveNotifications(Unknown Source)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at android.app.NotificationManager.getActiveNotifications(NotificationManager.java:2536)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at X.0Jl.AYB(:3122)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at X.0b3.AYB(:0)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at X.0Jl.A11(:22)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at X.0b3.A11(:9)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at X.1DW.run(:2)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at X.0Gz.handleMessage(:858)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at X.0gE.run(:4)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at X.0H1.handleMessage(:11)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at android.os.Looper.loopOnce(Looper.java:240)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at android.os.Looper.loop(Looper.java:351)
+12-19 18:36:50.529 E/AndroidRuntime(10339): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-19 18:36:50.531 W/m.facebook.lite(10393): hiddenapi: DexFile /data/app/~~HqohXUZCVFH6FaYXw-Vw5Q==/com.facebook.lite-YBXApOxgIyvADI28jzj7qQ==/base.apk is in boot class path but is not in a known location
+12-19 18:36:50.543 E/fbandroid/java/com/facebook/lite/fizz/wrapper/jni/LiteFizzClient.cpp(10393): [#0] Failed to connect: AsyncSocketException: connect failed, type = Socket not open, errno = 111 (Connection refused)
+12-19 18:36:50.543 E/fbandroid/java/com/facebook/lite/fizz/wrapper/jni/FizzSocket.cpp(10393): [#0] Fizz-client failed to connect: AsyncSocketException: connect failed, type = Socket not open, errno = 111 (Connection refused)
+12-19 18:36:50.546 W/FizzSocket(10393): 	at com.facebook.lite.fizz.wrapper.FizzSocket.nativeConnect(Native Method)
+12-19 18:36:50.546 W/FizzSocket(10393): 	at com.facebook.lite.fizz.wrapper.FizzSocket.<init>(:620475)
+12-19 18:36:50.546 W/FizzSocket(10393): 	at com.facebook.lite.fizz.wrapper.FizzSocketConnector.call(:620868)
+12-19 18:36:53.848 W/ProcessAnrErrorMonitor(10339): Starting process monitor checks for process 'com.instagram.lite'
+12-19 18:36:54.387 W/ProcessAnrErrorMonitor(10393): Starting process monitor checks for process 'com.facebook.lite'
+12-19 18:36:55.630 E/AndroidRuntime(10339): FATAL EXCEPTION: main
+12-19 18:36:55.630 E/AndroidRuntime(10339): Process: com.instagram.lite, PID: 10339
+12-19 18:36:55.630 E/AndroidRuntime(10339): java.lang.RuntimeException: Unable to pause activity {com.instagram.lite/com.facebook.lite.MainActivity}: java.lang.IllegalArgumentException: Given thread 10369 does not exist
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.app.ActivityThread.performPauseActivityIfNeeded(ActivityThread.java:5395)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.app.ActivityThread.performPauseActivity(ActivityThread.java:5346)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.app.ActivityThread.handlePauseActivity(ActivityThread.java:5293)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.app.TransactionHandlerProxy.handlePauseActivity(TransactionHandlerProxy.java:91)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.app.servertransaction.PauseActivityItem.execute(PauseActivityItem.java:53)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.app.servertransaction.ActivityTransactionItem.execute(ActivityTransactionItem.java:45)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.app.servertransaction.TransactionExecutor.executeLifecycleState(TransactionExecutor.java:176)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:97)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2465)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.os.Looper.loopOnce(Looper.java:240)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.os.Looper.loop(Looper.java:351)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.app.ActivityThread.main(ActivityThread.java:8370)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at java.lang.reflect.Method.invoke(Native Method)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:568)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1013)
+12-19 18:36:55.630 E/AndroidRuntime(10339): Caused by: java.lang.IllegalArgumentException: Given thread 10369 does not exist
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.os.Process.setThreadPriority(Native Method)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at X.0HJ.Abc(:163)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at X.0G5.A01(:172)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at X.0EF.A05(:668)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at X.0EF.A02(:122)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at com.facebook.lite.MainActivity.onPause(:433)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.app.Activity.performPause(Activity.java:8609)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.app.Instrumentation.callActivityOnPause(Instrumentation.java:1604)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at com.lody.virtual.client.hook.delegate.InstrumentationDelegate.callActivityOnPause(InstrumentationDelegate.java:321)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at com.lody.virtual.client.hook.delegate.AppInstrumentation.callActivityOnPause(AppInstrumentation.java:178)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	at android.app.ActivityThread.performPauseActivityIfNeeded(ActivityThread.java:5385)
+12-19 18:36:55.630 E/AndroidRuntime(10339): 	... 15 more
+12-19 18:36:55.691 W/InputManager-JNI( 1714): Input channel object 'f8ec348 com.instagram.lite/com.facebook.lite.MainActivity (client)' was disposed without first being removed with the input manager!
+12-19 18:37:00.135 W/ContextImpl( 2444): Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1964 android.content.ContextWrapper.bindService:863 com.google.android.gms.common.stats.a.d:4 com.google.android.gms.common.stats.a.a:1 com.google.firebase.iid.s0.e:17 
+12-19 18:37:02.171 E/NativeEngine(10633): launchEngine failed (non-fatal): java.lang.UnsatisfiedLinkError: No implementation found for void com.lody.virtual.client.NativeEngine.nativeLaunchEngine(java.lang.Object[], java.lang.String, boolean, int, int) (tried Java_com_lody_virtual_client_NativeEngine_nativeLaunchEngine and Java_com_lody_virtual_client_NativeEngine_nativeLaunchEngine___3Ljava_lang_Object_2Ljava_lang_String_2ZII) - is the library loaded, e.g. System.loadLibrary?
+12-19 18:37:02.367 E/DatabaseUtils( 7809): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.368 E/Auth    (10633): [GoogleAuthUtil] Exception when getting accounts
+12-19 18:37:02.368 E/Auth    (10633): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.375 E/DatabaseUtils( 7809): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.376 E/Auth    (10633): [GoogleAuthUtil] Exception when getting accounts
+12-19 18:37:02.376 E/Auth    (10633): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.385 E/DatabaseUtils( 7809): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.385 E/Auth    (10633): [GoogleAuthUtil] Exception when getting accounts
+12-19 18:37:02.385 E/Auth    (10633): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.474 E/DatabaseUtils( 7809): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.476 E/Auth    (10633): [GoogleAuthUtil] Exception when getting accounts
+12-19 18:37:02.476 E/Auth    (10633): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.483 E/DatabaseUtils( 7809): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.488 E/Auth    (10633): [GoogleAuthUtil] Exception when getting accounts
+12-19 18:37:02.488 E/Auth    (10633): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.512 E/DatabaseUtils( 7809): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.513 E/DatabaseUtils( 7809): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.520 E/Auth    (10633): [GoogleAuthUtil] Exception when getting accounts
+12-19 18:37:02.520 E/Auth    (10633): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.532 E/DatabaseUtils( 7809): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.535 E/Auth    (10633): [GoogleAuthUtil] Exception when getting accounts
+12-19 18:37:02.535 E/Auth    (10633): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.541 E/DatabaseUtils( 7809): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.544 E/Auth    (10633): [GoogleAuthUtil] Exception when getting accounts
+12-19 18:37:02.544 E/Auth    (10633): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.545 W/DynamiteModule(10633): Local module descriptor class for com.google.android.gms.providerinstaller.dynamite not found.
+12-19 18:37:02.547 E/DatabaseUtils( 7809): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.550 E/Auth    (10633): [GoogleAuthUtil] Exception when getting accounts
+12-19 18:37:02.550 E/Auth    (10633): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.550 W/ActivityManager( 1714): Unable to start service Intent { act=com.google.android.gms.gservices.START pkg=com.google.android.gms } U=0: not found
+12-19 18:37:02.560 E/DatabaseUtils( 7809): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.562 E/GmsClient(30012): unable to connect to service: com.google.android.gms.gservices.START on com.google.android.gms
+12-19 18:37:02.563 E/Auth    (10633): [GoogleAuthUtil] Exception when getting accounts
+12-19 18:37:02.563 E/Auth    (10633): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.611 E/DatabaseUtils( 7809): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.615 E/DynamiteLoaderImpl(10633): java.lang.SecurityException: Calling uid: 10319 doesn't match source uid: 10013
+12-19 18:37:02.615 E/DynamiteLoaderImpl(10633): 	at cegd.c(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):65)
+12-19 18:37:02.615 E/DynamiteLoaderImpl(10633): 	at com.google.android.gms.chimera.container.DynamiteLoaderImpl.queryForDynamiteModule(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):3)
+12-19 18:37:02.615 E/DynamiteLoaderImpl(10633): 	at com.google.android.gms.chimera.container.DynamiteLoaderImpl.queryForDynamiteModuleNoCrashUtils(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):27)
+12-19 18:37:02.615 E/DynamiteLoaderImpl(10633): 	at cegg.dispatchTransaction(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):125)
+12-19 18:37:02.615 E/DynamiteLoaderImpl(10633): 	at adaf.onTransact(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):13)
+12-19 18:37:02.615 E/DynamiteLoaderImpl(10633): 	at com.google.android.gms.dynamite.DynamiteModule.e(PG:58)
+12-19 18:37:02.615 E/DynamiteLoaderImpl(10633): 	at com.google.android.gms.dynamite.DynamiteModule.b(PG:257)
+12-19 18:37:02.615 E/DynamiteLoaderImpl(10633): 	at com.google.android.gms.dynamite.DynamiteModule.c(PG:56)
+12-19 18:37:02.617 W/ProviderInstaller(10633): Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+12-19 18:37:02.637 W/AccountAuthenticator( 7809): java.lang.SecurityException: Only 0p apps are allowed to call this API.
+12-19 18:37:02.637 W/AccountAuthenticator( 7809): 	at asuh.i(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):23)
+12-19 18:37:02.637 W/AccountAuthenticator( 7809): 	at asuh.a(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):3)
+12-19 18:37:02.637 W/AccountAuthenticator( 7809): 	at amgf.a(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):3)
+12-19 18:37:02.637 W/AccountAuthenticator( 7809): 	at amgq.i(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):26)
+12-19 18:37:02.637 W/AccountAuthenticator( 7809): 	at amgq.h(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):13)
+12-19 18:37:02.637 W/AccountAuthenticator( 7809): 	at amgq.a(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):6)
+12-19 18:37:02.637 W/AccountAuthenticator( 7809): 	at amgb.addAccount(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):1503)
+12-19 18:37:02.637 W/AccountAuthenticator( 7809): 	at desy.onTransact(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):8)
+12-19 18:37:02.637 W/AccountAuthenticator( 7809): 	at cpeu.onTransact(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):168)
+12-19 18:37:02.685 E/AndroidRuntime(10633): FATAL EXCEPTION: main
+12-19 18:37:02.685 E/AndroidRuntime(10633): Process: com.google.android.apps.docs, PID: 10633
+12-19 18:37:02.685 E/AndroidRuntime(10633): java.lang.SecurityException: Permission Denial: opening provider com.google.android.apps.docs.common.storagebackend.provider.StorageBackendContentProvider from ProcessRecord{a1e735c 10633:io.va.exposed64:p4/u0a319} (pid=10633, uid=10319) requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3040)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.os.Parcel.createException(Parcel.java:3024)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.os.Parcel.readException(Parcel.java:3007)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.os.Parcel.readException(Parcel.java:2949)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.content.IContentService$Stub$Proxy.notifyChange(IContentService.java:1060)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at java.lang.reflect.Method.invoke(Native Method)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at com.lody.virtual.client.hook.base.MethodProxy.call(MethodProxy.java:92)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at com.lody.virtual.client.hook.base.MethodInvocationStub$HookInvocationHandler.invoke(MethodInvocationStub.java:186)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at java.lang.reflect.Proxy.invoke(Proxy.java:1009)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at $Proxy27.notifyChange(Unknown Source)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.content.ContentResolver.notifyChange(ContentResolver.java:2957)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.content.ContentResolver.notifyChange(ContentResolver.java:2946)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.content.ContentResolver.notifyChange(ContentResolver.java:2865)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.content.ContentResolver.notifyChange(ContentResolver.java:2835)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.content.ContentResolver.notifyChange(ContentResolver.java:2801)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at nbg.onAccountsUpdated(PG:41)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.accounts.AccountManager$18.run(AccountManager.java:2331)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.os.Looper.loopOnce(Looper.java:240)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.os.Looper.loop(Looper.java:351)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at android.app.ActivityThread.main(ActivityThread.java:8370)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at java.lang.reflect.Method.invoke(Native Method)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:568)
+12-19 18:37:02.685 E/AndroidRuntime(10633): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1013)
+12-19 18:37:03.953 W/AsyncOperation( 7809): 	at bqvo.f(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):280)
+12-19 18:37:03.953 W/AsyncOperation( 7809): 	at dojo.fF(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):1)
+12-19 18:37:03.953 W/AsyncOperation( 7809): 	at dojz.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):103)
+12-19 18:37:03.953 W/AsyncOperation( 7809): 	at ifhb.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):23)
+12-19 18:37:03.953 W/AsyncOperation( 7809): 	at btiz.d(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):50)
+12-19 18:37:03.953 W/AsyncOperation( 7809): 	at btiz.c(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):5)
+12-19 18:37:03.953 W/AsyncOperation( 7809): 	at btiz.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):32)
+12-19 18:37:03.953 W/AsyncOperation( 7809): 	at btpc.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):8)
+12-19 18:37:04.524 E/DatabaseUtils( 7809): java.lang.SecurityException: GoogleCertificatesRslt: not allowed: pkg=com.google.android.gsf, sha256=[], atk=false, ver=264832029.true (go/gsrlt)
+12-19 18:37:04.524 E/DatabaseUtils( 7809): 	at brkt.b(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):40)
+12-19 18:37:04.524 E/DatabaseUtils( 7809): 	at brkz.e(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):14)
+12-19 18:37:04.524 E/DatabaseUtils( 7809): 	at com.google.android.gms.auth.account.be.legacy.AccountChimeraContentProvider.call(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):15)
+12-19 18:37:04.524 E/DatabaseUtils( 7809): 	at blmz.call(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):19)
+12-19 18:37:04.525 E/Auth    (29938): [GoogleAuthUtil] Exception when getting accounts
+12-19 18:37:04.525 E/Auth    (29938): java.lang.SecurityException: GoogleCertificatesRslt: not allowed: pkg=com.google.android.gsf, sha256=[], atk=false, ver=264832029.true (go/gsrlt)
+12-19 18:37:04.529 E/DatabaseUtils( 7809): java.lang.SecurityException: GoogleCertificatesRslt: not allowed: pkg=com.google.android.gsf, sha256=[], atk=false, ver=264832029.true (go/gsrlt)
+12-19 18:37:04.529 E/DatabaseUtils( 7809): 	at brkt.b(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):40)
+12-19 18:37:04.529 E/DatabaseUtils( 7809): 	at brkz.e(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):14)
+12-19 18:37:04.529 E/DatabaseUtils( 7809): 	at com.google.android.gms.auth.account.be.legacy.AccountChimeraContentProvider.call(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):15)
+12-19 18:37:04.529 E/DatabaseUtils( 7809): 	at blmz.call(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):19)
+12-19 18:37:04.531 E/Auth    (29938): [GoogleAuthUtil] Exception when getting accounts
+12-19 18:37:04.531 E/Auth    (29938): java.lang.SecurityException: GoogleCertificatesRslt: not allowed: pkg=com.google.android.gsf, sha256=[], atk=false, ver=264832029.true (go/gsrlt)
+12-19 18:37:04.576 W/va.exposed64:p3( 9983): Couldn't lock the profile file /data/misc/profiles/cur/0/com.google.android.gms/primary.prof: Failed to open file '/data/misc/profiles/cur/0/com.google.android.gms/primary.prof': No such file or directory
+12-19 18:37:04.576 W/va.exposed64:p3( 9983): Could not save profiling info to /data/misc/profiles/cur/0/com.google.android.gms/primary.prof
+12-19 18:37:04.747 W/ChimeraCfgMgr( 9983): Failed to read module config: java.io.FileNotFoundException: /data/data/io.va.exposed64/virtual/data/user/0/com.google.android.gms/app_chimera/current_config.fb: open failed: ENOENT (No such file or directory)
+12-19 18:37:04.811 W/ActivityManager( 1714): Unable to start service Intent { act=com.google.android.gms.gservices.START pkg=com.google.android.gms } U=0: not found
+12-19 18:37:04.812 E/GmsClient(30012): unable to connect to service: com.google.android.gms.gservices.START on com.google.android.gms
+12-19 18:37:05.562 W/AccountAuthenticator( 7809): java.lang.SecurityException: Only 0p apps are allowed to call this API.
+12-19 18:37:05.562 W/AccountAuthenticator( 7809): 	at asuh.i(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):23)
+12-19 18:37:05.562 W/AccountAuthenticator( 7809): 	at asuh.a(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):3)
+12-19 18:37:05.562 W/AccountAuthenticator( 7809): 	at amgf.a(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):3)
+12-19 18:37:05.562 W/AccountAuthenticator( 7809): 	at amgq.i(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):26)
+12-19 18:37:05.562 W/AccountAuthenticator( 7809): 	at amgq.h(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):13)
+12-19 18:37:05.562 W/AccountAuthenticator( 7809): 	at amgq.a(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):6)
+12-19 18:37:05.562 W/AccountAuthenticator( 7809): 	at amgb.addAccount(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):1503)
+12-19 18:37:05.562 W/AccountAuthenticator( 7809): 	at desy.onTransact(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):8)
+12-19 18:37:05.562 W/AccountAuthenticator( 7809): 	at cpeu.onTransact(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):168)
+12-19 18:37:05.578 W/AsyncOperation( 7809): 	at bqvo.f(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):280)
+12-19 18:37:05.578 W/AsyncOperation( 7809): 	at dojo.fF(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):1)
+12-19 18:37:05.578 W/AsyncOperation( 7809): 	at dojz.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):103)
+12-19 18:37:05.578 W/AsyncOperation( 7809): 	at ifhb.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):23)
+12-19 18:37:05.578 W/AsyncOperation( 7809): 	at btiz.d(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):50)
+12-19 18:37:05.578 W/AsyncOperation( 7809): 	at btiz.c(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):5)
+12-19 18:37:05.578 W/AsyncOperation( 7809): 	at btiz.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):32)
+12-19 18:37:05.578 W/AsyncOperation( 7809): 	at btpc.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):8)
+12-19 18:37:08.715 W/AsyncOperation( 7809): 	at bqvo.f(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):280)
+12-19 18:37:08.715 W/AsyncOperation( 7809): 	at dojo.fF(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):1)
+12-19 18:37:08.715 W/AsyncOperation( 7809): 	at dojz.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):103)
+12-19 18:37:08.715 W/AsyncOperation( 7809): 	at ifhb.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):23)
+12-19 18:37:08.715 W/AsyncOperation( 7809): 	at btiz.d(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):50)
+12-19 18:37:08.715 W/AsyncOperation( 7809): 	at btiz.c(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):5)
+12-19 18:37:08.715 W/AsyncOperation( 7809): 	at btiz.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):32)
+12-19 18:37:08.715 W/AsyncOperation( 7809): 	at btpc.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):8)
+12-19 18:37:08.756 W/AccountAuthenticator( 7809): java.lang.SecurityException: Only 0p apps are allowed to call this API.
+12-19 18:37:08.756 W/AccountAuthenticator( 7809): 	at asuh.i(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):23)
+12-19 18:37:08.756 W/AccountAuthenticator( 7809): 	at asuh.a(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):3)
+12-19 18:37:08.756 W/AccountAuthenticator( 7809): 	at amgf.a(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):3)
+12-19 18:37:08.756 W/AccountAuthenticator( 7809): 	at amgq.i(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):26)
+12-19 18:37:08.756 W/AccountAuthenticator( 7809): 	at amgq.h(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):13)
+12-19 18:37:08.756 W/AccountAuthenticator( 7809): 	at amgq.a(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):6)
+12-19 18:37:08.756 W/AccountAuthenticator( 7809): 	at amgb.addAccount(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):1503)
+12-19 18:37:08.756 W/AccountAuthenticator( 7809): 	at desy.onTransact(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):8)
+12-19 18:37:08.756 W/AccountAuthenticator( 7809): 	at cpeu.onTransact(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):168)
+12-19 18:37:11.464 W/AsyncOperation( 7809): 	at bqvo.f(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):280)
+12-19 18:37:11.464 W/AsyncOperation( 7809): 	at dojo.fF(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):1)
+12-19 18:37:11.464 W/AsyncOperation( 7809): 	at dojz.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):103)
+12-19 18:37:11.464 W/AsyncOperation( 7809): 	at ifhb.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):23)
+12-19 18:37:11.464 W/AsyncOperation( 7809): 	at btiz.d(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):50)
+12-19 18:37:11.464 W/AsyncOperation( 7809): 	at btiz.c(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):5)
+12-19 18:37:11.464 W/AsyncOperation( 7809): 	at btiz.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):32)
+12-19 18:37:11.464 W/AsyncOperation( 7809): 	at btpc.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):8)
+12-19 18:37:11.501 W/AccountAuthenticator( 7809): java.lang.SecurityException: Only 0p apps are allowed to call this API.
+12-19 18:37:11.501 W/AccountAuthenticator( 7809): 	at asuh.i(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):23)
+12-19 18:37:11.501 W/AccountAuthenticator( 7809): 	at asuh.a(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):3)
+12-19 18:37:11.501 W/AccountAuthenticator( 7809): 	at amgf.a(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):3)
+12-19 18:37:11.501 W/AccountAuthenticator( 7809): 	at amgq.i(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):26)
+12-19 18:37:11.501 W/AccountAuthenticator( 7809): 	at amgq.h(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):13)
+12-19 18:37:11.501 W/AccountAuthenticator( 7809): 	at amgq.a(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):6)
+12-19 18:37:11.501 W/AccountAuthenticator( 7809): 	at amgb.addAccount(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):1503)
+12-19 18:37:11.501 W/AccountAuthenticator( 7809): 	at desy.onTransact(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):8)
+12-19 18:37:11.501 W/AccountAuthenticator( 7809): 	at cpeu.onTransact(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):168)
+12-19 18:37:13.194 W/AsyncOperation( 7809): 	at bqvo.f(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):280)
+12-19 18:37:13.194 W/AsyncOperation( 7809): 	at dojo.fF(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):1)
+12-19 18:37:13.194 W/AsyncOperation( 7809): 	at dojz.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):103)
+12-19 18:37:13.194 W/AsyncOperation( 7809): 	at ifhb.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):23)
+12-19 18:37:13.194 W/AsyncOperation( 7809): 	at btiz.d(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):50)
+12-19 18:37:13.194 W/AsyncOperation( 7809): 	at btiz.c(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):5)
+12-19 18:37:13.194 W/AsyncOperation( 7809): 	at btiz.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):32)
+12-19 18:37:13.194 W/AsyncOperation( 7809): 	at btpc.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):8)
+12-19 18:37:13.197 W/AsyncOperation( 7809): 	at bqvo.f(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):280)
+12-19 18:37:13.197 W/AsyncOperation( 7809): 	at dojo.fF(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):1)
+12-19 18:37:13.197 W/AsyncOperation( 7809): 	at dojz.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):103)
+12-19 18:37:13.197 W/AsyncOperation( 7809): 	at ifhb.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):23)
+12-19 18:37:13.197 W/AsyncOperation( 7809): 	at btiz.d(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):50)
+12-19 18:37:13.197 W/AsyncOperation( 7809): 	at btiz.c(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):27)
+12-19 18:37:13.197 W/AsyncOperation( 7809): 	at btiz.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):32)
+12-19 18:37:13.197 W/AsyncOperation( 7809): 	at btpc.run(:com.google.android.gms@264832029@26.48.32 (190400-1038320082):8)
+12-19 18:37:13.298 W/NetworkScheduler( 3138): The Firebase Job Dispatcher and GmsTaskScheduler are deprecated for apps targeting API 30 or newer. Application io.va.exposed64 has targetSdkVersion 33. Please migrate to the WorkManager or JobScheduler. [CONTEXT service_id=218 ]
+12-19 18:37:13.299 W/NetworkScheduler( 3138): Running in whitelist mode. Ignoring task: io.va.exposed64/com.google.android.gms.measurement.PackageMeasurementTaskService{u=0 tag="Measurement.PackageMeasurementTaskService.UPLOAD_TASK_TAG" trigger=window{start=0s,end=2s,earliest=0s,latest=2s} requirements=[NET_CONNECTED,PREFERRED_NET_UNMETERED,PREFERRED_CHARGING] attributes=[PERSISTED] scheduled=0s last_run=N/A exec_window_multiplier=1.0000 jid=N/A status=UNKNOWN retries=0 client_lib=GMS_TASK_SCHEDULER-264832000} [CONTEXT service_id=218 ]
+12-19 18:37:13.839 W/FA-SVC  ( 7809): Gms url request failed, app: com.google.android.apps.paidtasks, CONFIG, m1.hu: Exception in CronetUrlRequest: net::ERR_CONNECTION_REFUSED, ErrorCode=7, InternalErrorCode=-102, Retryable=false
+12-19 18:37:13.857 W/NetworkScheduler( 3138): The Firebase Job Dispatcher and GmsTaskScheduler are deprecated for apps targeting API 30 or newer. Application io.va.exposed64 has targetSdkVersion 33. Please migrate to the WorkManager or JobScheduler. [CONTEXT service_id=218 ]
+12-19 18:37:13.857 W/NetworkScheduler( 3138): Running in whitelist mode. Ignoring task: io.va.exposed64/com.google.android.gms.measurement.PackageMeasurementTaskService{u=0 tag="Measurement.PackageMeasurementTaskService.UPLOAD_TASK_TAG" trigger=window{start=1809s,end=3620s,earliest=1809s,latest=3620s} requirements=[NET_CONNECTED,PREFERRED_NET_UNMETERED,PREFERRED_CHARGING] attributes=[PERSISTED] scheduled=0s last_run=N/A exec_window_multiplier=1.0000 jid=N/A status=UNKNOWN retries=0 client_lib=GMS_TASK_SCHEDULER-264832000} [CONTEXT service_id=218 ]
+12-19 18:37:15.970 W/va.exposed64:p1( 7809): Couldn't lock the profile file /data/misc/profiles/cur/0/com.google.android.gms/primary.prof: Failed to open file '/data/misc/profiles/cur/0/com.google.android.gms/primary.prof': No such file or directory
+12-19 18:37:15.971 W/va.exposed64:p1( 7809): Could not save profiling info to /data/misc/profiles/cur/0/com.google.android.gms/primary.prof

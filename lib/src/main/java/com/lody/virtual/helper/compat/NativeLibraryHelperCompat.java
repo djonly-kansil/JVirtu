@@ -311,11 +311,13 @@ public class NativeLibraryHelperCompat {
 			return;
 		}
 		//noinspection ResultOfMethodCallIgnored
+		libFile.setWritable(false, false);
+		//noinspection ResultOfMethodCallIgnored
 		libFile.setReadable(true, false);
 		//noinspection ResultOfMethodCallIgnored
 		libFile.setExecutable(true, false);
 		try {
-			FileUtils.chmod(libFile.getAbsolutePath(), FileUtils.FileMode.MODE_755);
+			FileUtils.chmod(libFile.getAbsolutePath(), 0555);
 		} catch (Throwable ignored) {
 		}
 	}

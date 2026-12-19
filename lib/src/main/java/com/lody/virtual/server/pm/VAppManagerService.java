@@ -260,6 +260,10 @@ public class VAppManagerService extends IAppManager.Stub {
                     String splitName = pkg.splitNames[i];
                     File srcSplitFile = new File(pkg.splitCodePaths[i]);
                     File privateSplitFile = new File(appDir, splitName + ".apk");
+                    if (privateSplitFile.exists() && !privateSplitFile.delete()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        privateSplitFile.setWritable(true, true);
+                    }
                     try {
                         FileUtils.copyFile(srcSplitFile, privateSplitFile);
                         // copy lib in split apk
@@ -283,6 +287,10 @@ public class VAppManagerService extends IAppManager.Stub {
                             continue;
                         }
                         File privateSplitFile = new File(appDir, extraApk.getName());
+                        if (privateSplitFile.exists() && !privateSplitFile.delete()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            privateSplitFile.setWritable(true, true);
+                        }
                         try {
                             FileUtils.copyFile(extraApk, privateSplitFile);
                             NativeLibraryHelperCompat.copyNativeBinaries(privateSplitFile, libDir);
@@ -357,7 +365,7 @@ public class VAppManagerService extends IAppManager.Stub {
             PackageCacheManager.remove(pkg.packageName);
         }
         if (!dependSystem) {
-            chmodPackageDictionary(packageFile);
+            setApksReadOnly(appDir);
         }
         PackageSetting ps;
         if (existSetting != null) {
@@ -422,6 +430,39 @@ public class VAppManagerService extends IAppManager.Stub {
             }
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    /**
+     * Marks cloned APK files read-only (0444) while keeping the containing directory
+     * at 0755 so Android 13/14 ART accepts them without writable-dex errors and
+     * updates/uninstalls can still unlink them.
+     */
+    private void setApksReadOnly(File appDir) {
+        if (appDir == null || !appDir.isDirectory()) {
+            return;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && !FileUtils.isSymlink(appDir)) {
+                FileUtils.chmod(appDir.getAbsolutePath(), FileUtils.FileMode.MODE_755);
+            }
+            File[] apks = appDir.listFiles((dir, name) -> name != null && name.toLowerCase().endsWith(".apk"));
+            if (apks != null) {
+                for (File apk : apks) {
+                    if (!apk.isFile() || FileUtils.isSymlink(apk)) {
+                        continue;
+                    }
+                    //noinspection ResultOfMethodCallIgnored
+                    apk.setWritable(false, false);
+                    //noinspection ResultOfMethodCallIgnored
+                    apk.setReadable(true, false);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        FileUtils.chmod(apk.getAbsolutePath(), 0444);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            VLog.w(TAG, "Failed to mark APKs read-only in %s: %s", appDir.getPath(), e.getMessage());
         }
     }
 
