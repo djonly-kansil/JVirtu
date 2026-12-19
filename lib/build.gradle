@@ -1,12 +1,65 @@
 apply plugin: 'com.android.library'
 
+def findSdkRoot = {
+    def envRoot = System.getenv("ANDROID_SDK_ROOT") ?: System.getenv("ANDROID_HOME")
+    if (envRoot) {
+        return new File(envRoot)
+    }
+    def propsFile = rootProject.file("local.properties")
+    if (propsFile.exists()) {
+        def props = new Properties()
+        propsFile.withInputStream { props.load(it) }
+        def sdkDir = props.getProperty("sdk.dir")
+        if (sdkDir) {
+            return new File(sdkDir)
+        }
+    }
+    return null
+}
+
+def sdkRoot = findSdkRoot()
+def hasNdk = sdkRoot != null && new File(sdkRoot, "ndk").isDirectory() &&
+        (new File(sdkRoot, "ndk").listFiles()?.any { new File(it, "source.properties").exists() } ?: false)
+def hasCmake = sdkRoot != null && new File(sdkRoot, "cmake").isDirectory() &&
+        (new File(sdkRoot, "cmake").listFiles()?.any { it.isDirectory() } ?: false)
+def enableNativeBuild = project.hasProperty("enableNativeBuild")
+        ? project.property("enableNativeBuild").toString().toBoolean()
+        : (hasNdk && hasCmake)
+
 android {
     namespace "com.lody.virtual"
     compileSdk 36
 
+    if (enableNativeBuild) {
+        ndkVersion "27.2.12479018"
+    }
+
     defaultConfig {
         minSdk 24
         targetSdk 24
+
+        if (enableNativeBuild) {
+            ndk {
+                abiFilters 'arm64-v8a', 'armeabi-v7a'
+            }
+            externalNativeBuild {
+                cmake {
+                    cppFlags '-std=c++17'
+                    arguments '-DANDROID_STL=c++_static'
+                }
+            }
+        }
+    }
+
+    if (enableNativeBuild) {
+        externalNativeBuild {
+            cmake {
+                path file('src/main/cpp/CMakeLists.txt')
+                version '3.22.1'
+            }
+        }
+    } else {
+        logger.lifecycle(":lib: Native build skipped (NDK/CMake not installed). Pass -PenableNativeBuild=true in CI to compile libva++.so.")
     }
 
     buildFeatures {

@@ -482,7 +482,7 @@ class MethodProxies {
                 if (Build.VERSION.SDK_INT >= 30) {
                     args[1] = VirtualCore.get().getContext().getPackageName();
                 }
-                
+                com.lody.virtual.helper.compat.WebViewIsolationCompat.sanitizeExternalOAuthIntent(intent);
                 return method.invoke(who, args);
             }
             int res = VActivityManager.get().startActivity(intent, activityInfo, resultTo, options, resultWho, requestCode, VUserHandle.myUserId());

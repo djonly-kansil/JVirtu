@@ -1,0 +1,70 @@
+Aplikasi seperti **Dual Space (`com.ludashi.dualspace`)** tidak menggunakan emulator sistem operasi penuh (yang mengunduh *system image* / ROM Android ratusan MB hingga bergiga-giga seperti VMOS atau Virtual Master). Aplikasi ini juga berbeda dari fitur *Work Profile* atau *Private Space* bawaan Android.
+
+Berdasarkan pola arsitektur container virtual Android (seperti keluarga engine **VirtualApp**, **BlackBox**, atau **DroidPlugin** yang menjadi basis teknologi *app cloner* komersial) serta analisis teknis terhadap struktur paket `com.ludashi.dualspace`, pendekatan yang digunakannya disebut **User-Space App-Level Virtualization** (virtualisasi di level aplikasi tanpa *root*).
+
+Berikut adalah rincian teknis bagaimana cara kerjanya, bagaimana ia menangani login **Gmail / Google Drive (GMS)**, serta bagaimana aplikasi ini beradaptasi agar tetap berjalan di **Android 15**:
+
+---
+
+### 1. Fondasi Utama: Cara Kerja Virtual Sandbox Tanpa Emulator
+Karena sistem keamanan Android melarang satu aplikasi menjalankan APK lain secara langsung tanpa instalasi resmi di OS, Dual Space bertindak sebagai **"OS mini di dalam *user-space*"** (disebut *Host App*). Semua aplikasi yang dikloning (disebut *Guest/Plugin App*) dijalankan di dalam proses dan UID Linux milik `com.ludashi.dualspace`.
+
+Untuk menipu sistem Android dan aplikasi klon agar merasa berjalan normal, ada empat teknik utama yang digunakan:
+
+1. **Pre-declared Stub Components (Komponen Pengganti)**
+   Sistem Android hanya mau mengeksekusi komponen (`Activity`, `Service`, `BroadcastReceiver`, `ContentProvider`) yang tertulis di `AndroidManifest.xml` resmi. Karena Gmail atau GDrive klon tidak terinstal dengan *package name* baru di sistem OS, `com.ludashi.dualspace` mendaftarkan puluhan komponen kosong (*Stub*) dan slot proses (`:p0`, `:p1`, dst.) di dalam *manifest*-nya sendiri.
+   * Saat Anda membuka layar baru di aplikasi klon, engine mencegat perintah `startActivity(GmailActivity)`, menukarnya menjadi `startActivity(StubActivity)` agar diterima OS Android.
+   * Setelah OS selesai menyiapkan jendela layar, engine membelokkannya kembali untuk me-render class asli milik Gmail.
+2. **Dynamic ClassLoading & Konstruksi `LoadedApk`**
+   Engine memuat kode `.dex` dari APK asli menggunakan `DexClassLoader` / `PathClassLoader` dan membangun objek `LoadedApk` virtual di memori `ActivityThread`. Dengan demikian, kode Java/Kotlin milik aplikasi klon bisa dieksekusi langsung di dalam memori proses *stub*.
+3. **Binder IPC Hooking (Java Dynamic Proxy)**
+   Setiap kali aplikasi Android berkomunikasi dengan sistem (meminta info paket, lokasi, notifikasi, akun, dll.), panggilan itu melewati **Binder IPC** ke *System Services* (`ActivityManagerService`, `PackageManagerService`, dll.). Engine memasang *Java Dynamic Proxy* untuk menyadap `IActivityManager`, `IPackageManager`, `ActivityThread$H`, dll.
+   * **Arah keluar:** Parameter request milik aplikasi klon diubah seolah-olah berasal dari `com.ludashi.dualspace`.
+   * **Arah masuk:** Balasan dari OS diterjemahkan ulang agar aplikasi klon mengira dirinya terinstal normal dengan *Virtual UID* tersendiri.
+4. **Native I/O Redirection (Hook C/C++ di level `libc`)**
+   Aplikasi (termasuk library native `.so`) sering mengakses *path* permanen seperti `/data/data/com.google.android.gm/files`. Karena tidak memiliki hak *root*, akses itu akan ditolak OS. Engine memasang *PLT/GOT hook* atau *inline hook* pada fungsi `libc` (seperti `open`, `openat`, `stat`, `access`, `readlinkat`) untuk membelokkan jalur file tersebut secara transparan ke folder sandbox privat milik Dual Space, yakni di:
+   `/data/data/com.ludashi.dualspace/virtual/data/user/0/<package_name>/...`
+5. **Peminjaman Hak Akses (Permission Delegation)**
+   Agar aplikasi klon bisa memakai kamera, penyimpanan, atau autentikasi, `com.ludashi.dualspace` mendeklarasikan sangat banyak izin sistem di manifest-nya (tercatat hingga ~209 *permissions* di versinya).
+
+---
+
+### 2. Mengapa Aplikasi yang Butuh Login Google (Gmail & Google Drive) Bisa Jalan dan Terisolasi?
+
+Gmail dan Google Drive jauh lebih kompleks daripada aplikasi biasa karena sangat bergantung pada ekosistem **Google Mobile Services (GMS)** (`com.google.android.gms`), **Google Services Framework (`com.google.android.gsf`)**, dan **Google Account Manager**. Jika hanya di-klon mentah-mentah, kedua aplikasi ini akan langsung *crash* atau login-nya bentrok dengan akun Google utama di HP Anda.
+
+Dual Space mengatasinya lewat beberapa lapisan:
+
+1. **Integrasi / Proxy GMS di Dalam Sandbox**
+   Jika dilihat dari manifest `com.ludashi.dualspace`, aplikasi ini secara eksplisit mendeklarasikan berbagai izin internal Google seperti `com.google.android.googleapps.permission.GOOGLE_AUTH`, `com.google.android.providers.gsf.permission.READ_GSERVICES`, dan `com.google.android.gms.permission.*`. Engine virtual memetakan/menjalankan layanan GMS dan GSF ke dalam ruang virtualnya (bahkan inilah alasan Dual Space versi tertentu dulu populer dipakai di HP Huawei yang tidak punya GMS bawaan).
+2. **Hooking `AccountManager` (`IAccountManager` Virtual)**
+   Di Android normal, akun Google dikelola secara terpusat oleh sistem melalui `AccountManager`. Engine virtual menyadap layanan `IAccountManager` dan `AbstractAccountAuthenticator` menggunakan *Binder Proxy*.
+   * Saat Anda login Gmail/GDrive di dalam Dual Space, token OAuth, kredensial sesi, dan database akun tidak dikirim ke akun utama OS, melainkan disimpan di dalam layanan akun virtual dan folder database sandbox Dual Space.
+   * Hasilnya, Gmail di dalam Dual Space hanya melihat akun yang Anda login-kan di dalam container, terpisah total dari akun Google utama HP Anda.
+3. **Package Name & Signature Spoofing**
+   GMS dan aplikasi Google melakukan pengecekan ketat terhadap *signing certificate* (tanda tangan digital APK) melalui `PackageManager.getPackageInfo()`. Jika OS mengembalikan *signature* milik `com.ludashi.dualspace`, server/SDK Google akan menolak autentikasi. Oleh karena itu, proxy `IPackageManager` di dalam engine memalsukan balasan `getPackageInfo()` agar tetap mengembalikan sertifikat asli Google (atau aplikasi terkait) saat dipanggil oleh kode di dalam container.
+4. **Isolasi WebView & Intent OAuth**
+   Alur login Google modern banyak menggunakan WebView / *Custom Tabs* dan `Intent` autentikasi antar-komponen. Karena data aplikasi (`app_webview`, `shared_prefs`, `databases`) diarahkan ke direktori sandbox lewat I/O redirection, *cookie* dan sesi login browser internal juga ikut terisolasi per ruang virtual.
+
+---
+
+### 3. Mengapa Tetap Bisa Jalan Hingga Android 15?
+
+Setiap rilis Android baru (terutama Android 14 dan 15) selalu memutus kompatibilitas engine virtualisasi lama karena Google memperketat keamanan runtime. Agar `com.ludashi.dualspace` (yang versi terbarunya 6.0.x sudah menargetkan API 34/35) tetap berfungsi di **Android 15**, pengembang engine virtual harus memperbarui beberapa komponen kritis:
+
+1. **Safer Dynamic Code Loading (Aturan *Read-Only* Android 14+)**
+   Mulai Android 14 dan berlanjut di Android 15, sistem mewajibkan semua file `.dex`, `.jar`, atau `.apk` yang dimuat secara dinamis (`DexClassLoader`) berstatus **read-only** (`chmod` / `File.setReadOnly()`), atau aplikasi akan langsung mengalami `SecurityException` / crash. Engine virtual modern menyetel izin file APK/DEX klon menjadi *read-only* sebelum memuatnya ke memori.
+2. **Bypass Restriksi Non-SDK / Hidden API (`HiddenApiBypass`)**
+   Android 15 semakin membatasi refleksi Java ke API internal sistem (yang justru dibutuhkan engine untuk mem-hook `ActivityThread` atau `LoadedApk`). Engine virtual terbaru mengintegrasikan teknik *HiddenApiBypass* mutakhir (manipulasi struktur internal ART / `Unsafe` / native resolver) agar refleksi dan *hook* tidak diblokir OS.
+3. **Adaptasi Internal ART (`class_linker`) & Native Hooking**
+   Struktur internal runtime ART (`libart.so`) berubah di Android 15. Engine virtual aktif harus memperbarui *offset* memori `class_linker`, menyesuaikan penanganan `readlinkat` pada I/O hook, serta menggunakan library *PLT hook* modern (seperti Dobby atau ByteHook) yang kompatibel dengan perubahan memori dan arsitektur ARM64 di Android 15. (Catatan: pada perangkat Android 14/15 yang murni 64-bit tanpa dukungan ABI 32-bit, add-on 32-bit sering kali tidak lagi berfungsi, sehingga aplikasi klon harus berjalan dalam mode 64-bit).
+4. **Penyesuaian *Safer Intents*, *Broadcast Flags*, & Struktur `Parcel` Baru**
+   * Android 14/15 melarang *implicit intent* ke komponen non-exported dan mewajibkan flag eksplisit (`RECEIVER_EXPORTED` / `RECEIVER_NOT_EXPORTED`) saat mendaftarkan `ProxyBroadcastReceiver` di *runtime*.
+   * Beberapa struktur serialisasi `Parcel` (perubahan tipe `long`/`int` di transaksi Binder), API sistem baru (`IRoleManager`), dan aturan ketat notifikasi *Foreground Service* di Android 14/15 juga harus di-*patch* di lapisan Binder Proxy agar tidak memicu `RemoteServiceException` atau *crash*.
+
+---
+
+### Catatan Keamanan & Batasan Arsitektur Ini
+Walaupun pendekatan *user-space container* seperti Dual Space sangat ringan dan praktis dibandingkan emulator ROM penuh:
+* **Trust Boundary:** Karena Gmail dan GDrive berjalan di dalam proses dan UID milik `com.ludashi.dualspace`, secara teknis **host app memiliki akses penuh** terhadap memori, file lokal, serta token sesi aplikasi yang Anda jalankan di dalamnya (berbeda dengan *Private Space* bawaan Android 15 atau *Work Profile* yang diisolasi langsung di level kernel oleh OS dengan User ID Linux yang terpisah).
+* **Batasan Anti-Tamper:** Aplikasi dengan proteksi tingkat tinggi (seperti beberapa aplikasi perbankan atau aplikasi yang mengecek *Play Integrity API* / memindai `/proc/self/maps` dan *path* direktori `/data/data/com.ludashi.dualspace/...`) tetap bisa mendeteksi bahwa ia sedang berjalan di dalam *virtual container* dan menolak dijalankan.

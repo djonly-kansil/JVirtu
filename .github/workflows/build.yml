@@ -26,8 +26,8 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android SDK 36
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Install Android SDK 36, NDK, and CMake
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
@@ -60,8 +60,17 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug -Dorg.gradle.java.home="$JAVA_HOME"
+      - name: Build debug APK with native engine
+        run: ./gradlew assembleDebug -PenableNativeBuild=true -Dorg.gradle.java.home="$JAVA_HOME"
+
+      - name: Verify libva++.so packaged per ABI
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          echo "Checking native libraries inside $APK:"
+          unzip -l "$APK" | grep 'libva++\.so' || true
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libva++\.so' || { echo "ERROR: Missing lib/arm64-v8a/libva++.so"; exit 1; }
+          unzip -l "$APK" | grep -q 'lib/armeabi-v7a/libva++\.so' || { echo "ERROR: Missing lib/armeabi-v7a/libva++.so"; exit 1; }
+          echo "OK: libva++.so packaged for arm64-v8a and armeabi-v7a"
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
