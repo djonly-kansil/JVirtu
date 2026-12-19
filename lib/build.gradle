@@ -1,0 +1,39 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace "com.lody.virtual"
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 24
+        targetSdk 24
+    }
+
+    buildFeatures {
+        buildConfig = true
+        aidl = true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        warning 'NewApi', 'OnClick'
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "org.lsposed.hiddenapibypass:hiddenapibypass:6.1"
+}

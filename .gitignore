@@ -1,19 +1,41 @@
+# Android Studio / IntelliJ
+.idea/
 *.iml
-.gradle
-.kotlin
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+*.iws
+*.ipr
+
+# Gradle
+.gradle/
+build/
+
+# Local config
 local.properties
-.env
-debug.keystore
-.android-preview/
+
+# SDK/NDK
+.cxx/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# APK / AAB outputs
+*.apk
+*.aab
+*.ap_
+
+# Signing
+*.jks
+*.keystore
+
+# Logs
+*.log
+
+# Native build intermediates
+*.o
+*.so
+obj/
+
+# ProGuard
+proguard/mapping.txt
+test

@@ -1,6 +1,0 @@
-{
-  "name": "JVirtu",
-  "description": "Multi-space Android virtualization and app cloning engine with isolated per-slot GMS and GSF synchronization.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
