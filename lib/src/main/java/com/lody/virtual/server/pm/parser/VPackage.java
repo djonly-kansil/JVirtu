@@ -532,9 +532,27 @@ public class VPackage implements Parcelable {
             add(Manifest.permission.RECEIVE_WAP_PUSH);
             add(Manifest.permission.RECEIVE_MMS);
 
-            // STORAGE
+            // MICROPHONE
+            add(Manifest.permission.RECORD_AUDIO);
+
+            // STORAGE & MEDIA
             add(Manifest.permission.READ_EXTERNAL_STORAGE);
             add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+            add("android.permission.READ_MEDIA_IMAGES");
+            add("android.permission.READ_MEDIA_VIDEO");
+            add("android.permission.READ_MEDIA_AUDIO");
+            add("android.permission.READ_MEDIA_VISUAL_USER_SELECTED");
+            add("android.permission.ACCESS_MEDIA_LOCATION");
+
+            // NOTIFICATIONS & NEARBY / BLUETOOTH / SENSORS
+            add("android.permission.POST_NOTIFICATIONS");
+            add("android.permission.BLUETOOTH_SCAN");
+            add("android.permission.BLUETOOTH_CONNECT");
+            add("android.permission.BLUETOOTH_ADVERTISE");
+            add("android.permission.NEARBY_WIFI_DEVICES");
+            add("android.permission.ACTIVITY_RECOGNITION");
+            add("android.permission.READ_PHONE_NUMBERS");
+            add("android.permission.ANSWER_PHONE_CALLS");
         }};
 
         public PermissionInfo info;

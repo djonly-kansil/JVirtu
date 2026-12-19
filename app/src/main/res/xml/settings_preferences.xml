@@ -23,6 +23,12 @@
         android:title="@string/settings_advance">
 
         <Preference
+            android:key="settings_permissions"
+            android:persistent="false"
+            android:summary="@string/settings_permissions_summary"
+            android:title="@string/settings_permissions_title" />
+
+        <Preference
             android:key="advance_settings_install_gms"
             android:persistent="false"
             android:title="@string/advance_settings_install_gms"/>

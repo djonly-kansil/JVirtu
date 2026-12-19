@@ -46,8 +46,18 @@ public class BaseVirtualInitializer extends VirtualCore.VirtualInitializer {
         virtualCore.addVisibleOutsidePackage("com.tencent.minihd.qq");
         virtualCore.addVisibleOutsidePackage("com.tencent.qqlite");
         virtualCore.addVisibleOutsidePackage("com.facebook.katana");
+        virtualCore.addVisibleOutsidePackage("com.facebook.orca");
+        virtualCore.addVisibleOutsidePackage("com.facebook.lite");
+        virtualCore.addVisibleOutsidePackage("com.instagram.android");
         virtualCore.addVisibleOutsidePackage("com.whatsapp");
+        virtualCore.addVisibleOutsidePackage("com.whatsapp.w4b");
         virtualCore.addVisibleOutsidePackage("com.tencent.mm");
         virtualCore.addVisibleOutsidePackage("com.immomo.momo");
+        virtualCore.addVisibleOutsidePackage("com.google.android.gms");
+        virtualCore.addVisibleOutsidePackage("com.google.android.gsf");
+        virtualCore.addVisibleOutsidePackage("com.google.android.gsf.login");
+        virtualCore.addVisibleOutsidePackage("com.android.vending");
+        virtualCore.addVisibleOutsidePackage("com.google.android.webview");
+        virtualCore.addVisibleOutsidePackage("com.android.chrome");
     }
 }

@@ -326,12 +326,39 @@ public class VAppManagerService extends IAppManager.Stub {
 
             chmodPackageDictionary(libDir);
             packageFile = privatePackageFile;
+        } else {
+            // Link directly to host-installed system APK, its split APKs, and native library dir.
+            if (packageFile.isDirectory()) {
+                packageFile = pkg.baseCodePath != null
+                        ? new File(pkg.baseCodePath)
+                        : new File(packageFile, "base.apk");
+            }
+            splitCodePaths = pkg.splitCodePaths;
+            try {
+                android.content.pm.ApplicationInfo hostInfo = VirtualCore.get()
+                        .getUnHookPackageManager()
+                        .getApplicationInfo(pkg.packageName, 0);
+                if (hostInfo != null) {
+                    if (hostInfo.sourceDir != null) {
+                        packageFile = new File(hostInfo.sourceDir);
+                    }
+                    if (hostInfo.splitSourceDirs != null && hostInfo.splitSourceDirs.length > 0) {
+                        splitCodePaths = hostInfo.splitSourceDirs;
+                    }
+                    if (hostInfo.nativeLibraryDir != null && new File(hostInfo.nativeLibraryDir).isDirectory()) {
+                        libDir = new File(hostInfo.nativeLibraryDir);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
         }
 
         if (existOne != null) {
             PackageCacheManager.remove(pkg.packageName);
         }
-        chmodPackageDictionary(packageFile);
+        if (!dependSystem) {
+            chmodPackageDictionary(packageFile);
+        }
         PackageSetting ps;
         if (existSetting != null) {
             ps = existSetting;

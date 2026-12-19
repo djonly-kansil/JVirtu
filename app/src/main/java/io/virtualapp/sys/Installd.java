@@ -124,6 +124,12 @@ public class Installd {
                 if (!success) {
                     throw new IllegalStateException("Failed to clone " + info.packageName + " for user " + nextUserId);
                 }
+                if (GmsSupport.isGoogleFrameworkInstalled()) {
+                    try {
+                        GmsSupport.installGApps(nextUserId);
+                    } catch (Throwable ignored) {
+                    }
+                }
                 // Ensure dedicated isolated data folders exist for this clone immediately.
                 VEnvironment.getDataUserPackageDirectory(nextUserId, info.packageName);
                 VEnvironment.getVirtualPrivateStorageDir(nextUserId, info.packageName);

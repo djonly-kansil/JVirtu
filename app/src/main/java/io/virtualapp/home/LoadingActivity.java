@@ -156,44 +156,86 @@ public class LoadingActivity extends VActivity {
             int targetSdkVersion = applicationInfo.targetSdkVersion;
             Log.i(TAG, "target package: " + packageName + " targetSdkVersion: " + targetSdkVersion);
 
-            if (targetSdkVersion >= RUNTIME_PERMISSION_API_LEVEL) {
-                Log.i(TAG, "target package support runtime permission, launch directly.");
-                launchActivityWithDelay(intent, userId);
-            } else {
+            PackageInfo packageInfo = VPackageManager.get().getPackageInfo(packageName, PackageManager.GET_PERMISSIONS, userId);
+            String[] requestedPermissions = packageInfo != null ? packageInfo.requestedPermissions : null;
 
+            Set<String> rawDangerous = new HashSet<>();
+            if (requestedPermissions != null) {
+                for (String requestedPermission : requestedPermissions) {
+                    if (VPackage.PermissionComponent.DANGEROUS_PERMISSION.contains(requestedPermission)) {
+                        rawDangerous.add(requestedPermission);
+                    }
+                }
+            }
+            Set<String> dangerousPermissions = new HashSet<>();
+            for (String perm : PermissionHelper.filterSupportedPermissions(rawDangerous)) {
+                if (ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED) {
+                    dangerousPermissions.add(perm);
+                }
+            }
+            // Modern apps on Android 13+ may expect media/notification permissions even when declaring legacy storage.
+            if (android.os.Build.VERSION.SDK_INT >= 33 && requestedPermissions != null) {
+                for (String perm : requestedPermissions) {
+                    if ("android.permission.READ_EXTERNAL_STORAGE".equals(perm)
+                            || "android.permission.WRITE_EXTERNAL_STORAGE".equals(perm)) {
+                        for (String mediaPerm : new String[]{
+                                "android.permission.READ_MEDIA_IMAGES",
+                                "android.permission.READ_MEDIA_VIDEO",
+                                "android.permission.READ_MEDIA_AUDIO"}) {
+                            if (ContextCompat.checkSelfPermission(this, mediaPerm) != PackageManager.PERMISSION_GRANTED) {
+                                dangerousPermissions.add(mediaPerm);
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+
+            if (targetSdkVersion >= RUNTIME_PERMISSION_API_LEVEL) {
+                final String promptTag = "runtime_perm_prompt_" + packageName.replaceAll("\\.", "_");
+                if (dangerousPermissions.isEmpty() || Once.beenDone(promptTag)) {
+                    Log.i(TAG, "target package support runtime permission, launch directly.");
+                    launchActivityWithDelay(intent, userId);
+                    return;
+                }
+                Once.markDone(promptTag);
+                intentToLaunch = intent;
+                userToLaunch = userId;
+                AlertDialog permDialog = new AlertDialog.Builder(this, R.style.Theme_AppCompat_DayNight_Dialog_Alert)
+                        .setTitle(R.string.permission_tip_title)
+                        .setMessage(getResources().getString(R.string.permission_runtime_tips_content, name))
+                        .setPositiveButton(R.string.permission_grant_and_open, (dialog, which) -> {
+                            String[] permissionToRequest = dangerousPermissions.toArray(new String[0]);
+                            try {
+                                ActivityCompat.requestPermissions(this, permissionToRequest, REQUEST_PERMISSION_CODE);
+                            } catch (Throwable ignored) {
+                                launchActivityWithDelay(intent, userId);
+                            }
+                        })
+                        .setNegativeButton(R.string.permission_skip, (dialog, which) ->
+                                launchActivityWithDelay(intent, userId))
+                        .setCancelable(false)
+                        .create();
+                try {
+                    permDialog.show();
+                } catch (Throwable ignored) {
+                    launchActivityWithDelay(intent, userId);
+                }
+            } else {
                 intentToLaunch = intent;
                 userToLaunch = userId;
 
-                PackageInfo packageInfo = VPackageManager.get().getPackageInfo(packageName, PackageManager.GET_PERMISSIONS, userId);
-                String[] requestedPermissions = packageInfo != null ? packageInfo.requestedPermissions : null;
-
-                Set<String> dangerousPermissions = new HashSet<>();
-                if (requestedPermissions != null) {
-                    for (String requestedPermission : requestedPermissions) {
-                        if (VPackage.PermissionComponent.DANGEROUS_PERMISSION.contains(requestedPermission)) {
-                            // dangerous permission, check it
-                            if (ContextCompat.checkSelfPermission(this, requestedPermission) != PackageManager.PERMISSION_GRANTED) {
-                                dangerousPermissions.add(requestedPermission);
-                            } else {
-                                Log.i(TAG, "permission: " + requestedPermission + " is granted, ignore.");
-                            }
-                        }
-                    }
-                }
-
                 if (dangerousPermissions.isEmpty()) {
                     Log.i(TAG, "all permission are granted, launch directly.");
-                    // all permission are granted, launch directly.
                     launchActivityWithDelay(intent, userId);
                 } else {
-                    // tell user that this app need that permission
                     Log.i(TAG, "request permission: " + dangerousPermissions);
 
                     AlertDialog alertDialog = new AlertDialog.Builder(this, R.style.Theme_AppCompat_DayNight_Dialog_Alert)
                             .setTitle(R.string.permission_tip_title)
                             .setMessage(getResources().getString(R.string.permission_tips_content, name))
                             .setPositiveButton(R.string.permission_tips_confirm, (dialog, which) -> {
-                                String[] permissionToRequest = dangerousPermissions.toArray(new String[dangerousPermissions.size()]);
+                                String[] permissionToRequest = dangerousPermissions.toArray(new String[0]);
                                 try {
                                     ActivityCompat.requestPermissions(this, permissionToRequest, REQUEST_PERMISSION_CODE);
                                 } catch (Throwable ignored) {
@@ -203,7 +245,6 @@ public class LoadingActivity extends VActivity {
                     try {
                         alertDialog.show();
                     } catch (Throwable ignored) {
-                        // BadTokenException.
                         finish();
                         Toast.makeText(this, getResources().getString(R.string.start_app_failed, appModel.name), Toast.LENGTH_SHORT).show();
                     }
@@ -257,11 +298,23 @@ public class LoadingActivity extends VActivity {
                     launchActivityWithDelay(intentToLaunch, userToLaunch);
                 }
             } else {
-                // 提示用户，targetSdkVersion < 23 无法使用运行时权限
+                boolean supportsRuntimePerms = false;
+                try {
+                    ApplicationInfo ai = VPackageManager.get().getApplicationInfo(appModel.packageName, 0, userToLaunch);
+                    supportsRuntimePerms = ai != null && ai.targetSdkVersion >= android.os.Build.VERSION_CODES.M;
+                } catch (Throwable ignored) {
+                }
+                if (supportsRuntimePerms) {
+                    if (intentToLaunch != null) {
+                        launchActivityWithDelay(intentToLaunch, userToLaunch);
+                    } else {
+                        finish();
+                    }
+                    return;
+                }
                 Log.i(TAG, "can not use runtime permission, you must grant all permission, otherwise the app may not work!");
 
                 final String tag = "permission_tips_" + appModel.packageName.replaceAll("\\.", "_");
-                // TODO find a device figuring out why some permissions are not detected.
                 if (!Once.beenDone(tag)) {
                     AlertDialog alertDialog = new AlertDialog.Builder(this, R.style.Theme_AppCompat_DayNight_Dialog_Alert)
                             .setTitle(android.R.string.dialog_alert_title)
@@ -275,7 +328,6 @@ public class LoadingActivity extends VActivity {
                     try {
                         alertDialog.show();
                     } catch (Throwable ignored) {
-                        // BadTokenException.
                         Toast.makeText(this, getResources().getString(R.string.start_app_failed, appModel.name), Toast.LENGTH_SHORT).show();
                     }
                 } else {

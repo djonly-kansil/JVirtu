@@ -26,6 +26,7 @@ import io.virtualapp.R;
 import io.virtualapp.VCommends;
 import io.virtualapp.gms.FakeGms;
 import io.virtualapp.home.ListAppActivity;
+import io.virtualapp.home.PermissionHelper;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -37,7 +38,9 @@ public class SettingsActivity extends AppCompatActivity {
     private static final String REBOOT_KEY = "settings_reboot";
     private static final String HIDE_SETTINGS_KEY = "advance_settings_hide_settings";
     private static final String DISABLE_INSTALLER_KEY = "advance_settings_disable_installer";
+    private static final String PERMISSIONS_KEY = "settings_permissions";
     private static final String INSTALL_GMS_KEY = "advance_settings_install_gms";
+    private static final int REQUEST_CLONE_PERMISSIONS = 2001;
     private static final String RECOMMEND_PLUGIN = "settings_plugin_recommend";
     private static final String DISABLE_RESIDENT_NOTIFICATION = "advance_settings_disable_resident_notification";
     private static final String ALLOW_FAKE_SIGNATURE = "advance_settings_allow_fake_signature";
@@ -176,6 +179,14 @@ public class SettingsActivity extends AppCompatActivity {
                 }
             });
 
+            Preference permissionsPref = findPreference(PERMISSIONS_KEY);
+            if (permissionsPref != null) {
+                permissionsPref.setOnPreferenceClickListener(preference -> {
+                    showPermissionsDialog();
+                    return true;
+                });
+            }
+
             Preference installGms = findPreference(INSTALL_GMS_KEY);
             installGms.setOnPreferenceClickListener(preference -> {
                 boolean alreadyInstalled = FakeGms.isAlreadyInstalled(getActivity());
@@ -186,6 +197,7 @@ public class SettingsActivity extends AppCompatActivity {
                 }
                 return true;
             });
+            refreshSummaries();
 
             disableXposed.setOnPreferenceChangeListener((preference, newValue) -> {
 
@@ -259,6 +271,59 @@ public class SettingsActivity extends AppCompatActivity {
 
         }
 
+        @Override
+        public void onResume() {
+            super.onResume();
+            refreshSummaries();
+        }
+
+        private void refreshSummaries() {
+            if (getActivity() == null) {
+                return;
+            }
+            Preference permissionsPref = findPreference(PERMISSIONS_KEY);
+            if (permissionsPref != null) {
+                permissionsPref.setSummary(getString(R.string.settings_permissions_status,
+                        PermissionHelper.getGrantedCount(getActivity()),
+                        PermissionHelper.getTotalCount()));
+            }
+            Preference installGms = findPreference(INSTALL_GMS_KEY);
+            if (installGms != null) {
+                installGms.setSummary(FakeGms.isAlreadyInstalled(getActivity())
+                        ? R.string.gms_status_installed
+                        : R.string.gms_status_not_installed);
+            }
+        }
+
+        private void showPermissionsDialog() {
+            if (getActivity() == null) {
+                return;
+            }
+            int granted = PermissionHelper.getGrantedCount(getActivity());
+            int total = PermissionHelper.getTotalCount();
+            String allFilesStatus = getString(PermissionHelper.hasAllFilesAccess()
+                    ? R.string.settings_permissions_status_on
+                    : R.string.settings_permissions_status_off);
+            new android.support.v7.app.AlertDialog.Builder(getActivity(), R.style.Theme_AppCompat_DayNight_Dialog_Alert)
+                    .setTitle(R.string.settings_permissions_dialog_title)
+                    .setMessage(getString(R.string.settings_permissions_dialog_message, granted, total, allFilesStatus))
+                    .setPositiveButton(R.string.settings_permissions_request_all, (dialog, which) -> {
+                        if (!PermissionHelper.requestMissingPermissions(getActivity(), REQUEST_CLONE_PERMISSIONS)) {
+                            Toast.makeText(getActivity(), R.string.settings_permissions_all_granted, Toast.LENGTH_SHORT).show();
+                        }
+                    })
+                    .setNeutralButton(R.string.settings_permissions_all_files, (dialog, which) -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            PermissionHelper.openAllFilesAccess(getActivity());
+                        } else {
+                            PermissionHelper.openAppSettings(getActivity());
+                        }
+                    })
+                    .setNegativeButton(R.string.settings_permissions_app_info, (dialog, which) ->
+                            PermissionHelper.openAppSettings(getActivity()))
+                    .show();
+        }
+
         private static void dismiss(ProgressDialog dialog) {
             try {
                 dialog.dismiss();
@@ -287,6 +352,17 @@ public class SettingsActivity extends AppCompatActivity {
         if (requestCode == VCommends.REQUEST_SELECT_APP) {
             if (resultCode == RESULT_OK) {
                 finish();
+            }
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_CLONE_PERMISSIONS) {
+            android.app.Fragment f = getFragmentManager().findFragmentById(R.id.settings_container);
+            if (f instanceof SettingsFragment) {
+                ((SettingsFragment) f).refreshSummaries();
             }
         }
     }
