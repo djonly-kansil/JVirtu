@@ -224,14 +224,15 @@ public class VAccountManagerService extends IAccountManager.Stub {
             }
             return;
         }
+        final Bundle safeLoginOptions = loginOptions != null ? loginOptions : new Bundle();
         // Get the calling package. We will use it for the purpose of caching.
-        final String callerPkg = loginOptions.getString(AccountManagerCompat.KEY_ANDROID_PACKAGE_NAME);
+        final String callerPkg = safeLoginOptions.getString(AccountManagerCompat.KEY_ANDROID_PACKAGE_NAME);
         final boolean customTokens = info.desc.customTokens;
 
-        loginOptions.putInt(AccountManager.KEY_CALLER_UID, VBinder.getCallingUid());
-        loginOptions.putInt(AccountManager.KEY_CALLER_PID, Binder.getCallingPid());
+        safeLoginOptions.putInt(AccountManager.KEY_CALLER_UID, VBinder.getCallingUid());
+        safeLoginOptions.putInt(AccountManager.KEY_CALLER_PID, Binder.getCallingPid());
         if (notifyOnAuthFailure) {
-            loginOptions.putBoolean(AccountManagerCompat.KEY_NOTIFY_ON_FAILURE, true);
+            safeLoginOptions.putBoolean(AccountManagerCompat.KEY_NOTIFY_ON_FAILURE, true);
         }
         if (!customTokens) {
             VAccount vAccount;
@@ -272,7 +273,7 @@ public class VAccountManagerService extends IAccountManager.Stub {
 
             @Override
             public void run() throws RemoteException {
-                mAuthenticator.getAuthToken(this, account, authTokenType, loginOptions);
+                mAuthenticator.getAuthToken(this, account, authTokenType, safeLoginOptions);
             }
 
             @Override
@@ -596,12 +597,19 @@ public class VAccountManagerService extends IAccountManager.Stub {
             }
             return;
         }
+        final Bundle safeOptions = optionsIn != null ? optionsIn : new Bundle();
+        if (!safeOptions.containsKey(AccountManager.KEY_CALLER_UID)) {
+            safeOptions.putInt(AccountManager.KEY_CALLER_UID, VBinder.getCallingUid());
+        }
+        if (!safeOptions.containsKey(AccountManager.KEY_CALLER_PID)) {
+            safeOptions.putInt(AccountManager.KEY_CALLER_PID, Binder.getCallingPid());
+        }
         new Session(response, userId, info, expectActivityLaunch, true, null, false, true) {
 
             @Override
             public void run() throws RemoteException {
                 mAuthenticator.addAccount(this, mAuthenticatorInfo.desc.type, authTokenType, requiredFeatures,
-                        optionsIn);
+                        safeOptions);
             }
 
             @Override

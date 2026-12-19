@@ -146,7 +146,7 @@ public class VPackage implements Parcelable {
         this.usesOptionalLibraries = in.createStringArrayList();
 
         if (BuildCompat.isPie()) {
-            this.signingInfo = in.readParcelable(Bundle.class.getClassLoader());
+            this.signingInfo = in.readParcelable(android.content.pm.SigningInfo.class.getClassLoader());
         }
     }
 

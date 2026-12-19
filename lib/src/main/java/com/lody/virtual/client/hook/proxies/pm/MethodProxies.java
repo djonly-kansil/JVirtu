@@ -29,6 +29,7 @@ import com.lody.virtual.client.hook.utils.MethodParameterUtils;
 import com.lody.virtual.client.ipc.VPackageManager;
 import com.lody.virtual.client.VClientImpl;
 import com.lody.virtual.helper.collection.ArraySet;
+import com.lody.virtual.helper.compat.BuildCompat;
 import com.lody.virtual.helper.compat.ParceledListSliceCompat;
 import com.lody.virtual.helper.utils.ArrayUtils;
 import com.lody.virtual.helper.utils.EncodeUtils;
@@ -36,6 +37,7 @@ import com.lody.virtual.os.VUserHandle;
 import com.lody.virtual.server.IPackageInstaller;
 import com.lody.virtual.server.pm.installer.SessionInfo;
 import com.lody.virtual.server.pm.installer.SessionParams;
+import com.lody.virtual.server.pm.parser.PackageParserEx;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
@@ -637,6 +639,33 @@ class MethodProxies {
             int userId = VUserHandle.myUserId();
             PackageInfo packageInfo = VPackageManager.get().getPackageInfo(pkg, flags, userId);
             if (packageInfo != null) {
+                boolean wantSigs = (flags & PackageManager.GET_SIGNATURES) != 0;
+                boolean wantSigningInfo = BuildCompat.isPie() && (flags & PackageManager.GET_SIGNING_CERTIFICATES) != 0;
+                if (wantSigs || wantSigningInfo) {
+                    boolean needSigs = PackageParserEx.isFakeSignature(packageInfo.signatures);
+                    boolean needSigningInfo = wantSigningInfo && packageInfo.signingInfo == null;
+                    if (needSigs || needSigningInfo) {
+                        PackageInfo hostInfo = PackageParserEx.getHostSignatureInfo(pkg);
+                        if (hostInfo != null) {
+                            if (needSigs && hostInfo.signatures != null && hostInfo.signatures.length > 0) {
+                                packageInfo.signatures = new Signature[hostInfo.signatures.length];
+                                System.arraycopy(hostInfo.signatures, 0, packageInfo.signatures, 0, hostInfo.signatures.length);
+                            }
+                            if (BuildCompat.isPie() && hostInfo.signingInfo != null) {
+                                packageInfo.signingInfo = hostInfo.signingInfo;
+                                if (needSigs && PackageParserEx.isFakeSignature(packageInfo.signatures)) {
+                                    Signature[] hostCerts = hostInfo.signingInfo.hasMultipleSigners()
+                                            ? hostInfo.signingInfo.getApkContentsSigners()
+                                            : hostInfo.signingInfo.getSigningCertificateHistory();
+                                    if (hostCerts != null && hostCerts.length > 0) {
+                                        packageInfo.signatures = new Signature[hostCerts.length];
+                                        System.arraycopy(hostCerts, 0, packageInfo.signatures, 0, hostCerts.length);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 return packageInfo;
             }
             packageInfo = (PackageInfo) method.invoke(who, args);
@@ -839,24 +868,25 @@ class MethodProxies {
                 try {
                     PackageInfo pkgOne = pm.getPackageInfo(pkgNameOne, PackageManager.GET_SIGNATURES);
                     PackageInfo pkgTwo = pm.getPackageInfo(pkgNameTwo, PackageManager.GET_SIGNATURES);
+                    if (pkgOne != null && pkgTwo != null) {
+                        Signature[] one = pkgOne.signatures;
+                        Signature[] two = pkgTwo.signatures;
 
-                    Signature[] one = pkgOne.signatures;
-                    Signature[] two = pkgTwo.signatures;
-
-                    if (ArrayUtils.isEmpty(one)) {
-                        if (!ArrayUtils.isEmpty(two)) {
-                            return PackageManager.SIGNATURE_FIRST_NOT_SIGNED;
-                        } else {
-                            return PackageManager.SIGNATURE_NEITHER_SIGNED;
-                        }
-                    } else {
-                        if (ArrayUtils.isEmpty(two)) {
-                            return PackageManager.SIGNATURE_SECOND_NOT_SIGNED;
-                        } else {
-                            if (Arrays.equals(one, two)) {
-                                return PackageManager.SIGNATURE_MATCH;
+                        if (ArrayUtils.isEmpty(one)) {
+                            if (!ArrayUtils.isEmpty(two)) {
+                                return PackageManager.SIGNATURE_FIRST_NOT_SIGNED;
                             } else {
-                                return PackageManager.SIGNATURE_NO_MATCH;
+                                return PackageManager.SIGNATURE_NEITHER_SIGNED;
+                            }
+                        } else {
+                            if (ArrayUtils.isEmpty(two)) {
+                                return PackageManager.SIGNATURE_SECOND_NOT_SIGNED;
+                            } else {
+                                if (Arrays.equals(one, two)) {
+                                    return PackageManager.SIGNATURE_MATCH;
+                                } else {
+                                    return PackageManager.SIGNATURE_NO_MATCH;
+                                }
                             }
                         }
                     }
@@ -1295,6 +1325,83 @@ class MethodProxies {
         @Override
         public Object call(Object who, Method method, Object... args) throws Throwable {
             return null;
+        }
+
+        @Override
+        public boolean isEnable() {
+            return isAppProcess();
+        }
+    }
+
+    /**
+     * Android 9+ (API 28+): GMS 26.x verifies partner packages (GSF, Vending, Google apps)
+     * via PackageManager.hasSigningCertificate. Delegate to the host PackageManager so real
+     * Google signing certificates are validated properly instead of failing with virtual UIDs.
+     */
+    static class HasSigningCertificate extends MethodProxy {
+
+        @Override
+        public String getMethodName() {
+            return "hasSigningCertificate";
+        }
+
+        @Override
+        public Object call(Object who, Method method, Object... args) throws Throwable {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    && args != null && args.length >= 3
+                    && args[0] instanceof String
+                    && args[1] instanceof byte[]
+                    && args[2] instanceof Integer) {
+                String pkg = (String) args[0];
+                byte[] cert = (byte[]) args[1];
+                int type = (Integer) args[2];
+                try {
+                    return VirtualCore.get().getUnHookPackageManager()
+                            .hasSigningCertificate(pkg, cert, type);
+                } catch (Throwable ignored) {
+                }
+            }
+            return method.invoke(who, args);
+        }
+
+        @Override
+        public boolean isEnable() {
+            return isAppProcess();
+        }
+    }
+
+    static class HasUidSigningCertificate extends MethodProxy {
+
+        @Override
+        public String getMethodName() {
+            return "hasUidSigningCertificate";
+        }
+
+        @Override
+        public Object call(Object who, Method method, Object... args) throws Throwable {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    && args != null && args.length >= 3
+                    && args[0] instanceof Integer
+                    && args[1] instanceof byte[]
+                    && args[2] instanceof Integer) {
+                int uid = (Integer) args[0];
+                byte[] cert = (byte[]) args[1];
+                int type = (Integer) args[2];
+                String[] pkgs = VPackageManager.get().getPackagesForUid(uid);
+                if (pkgs != null && pkgs.length > 0) {
+                    PackageManager hostPm = VirtualCore.get().getUnHookPackageManager();
+                    for (String pkg : pkgs) {
+                        try {
+                            if (hostPm.hasSigningCertificate(pkg, cert, type)) {
+                                return true;
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    return false;
+                }
+            }
+            return method.invoke(who, args);
         }
 
         @Override

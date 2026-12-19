@@ -1,6 +1,7 @@
 package com.lody.virtual.client.hook.proxies.account;
 
 import android.accounts.Account;
+import android.accounts.AccountManager;
 import android.accounts.IAccountManagerResponse;
 import android.content.Context;
 import android.os.Bundle;
@@ -10,6 +11,7 @@ import com.lody.virtual.client.hook.base.BinderInvocationProxy;
 import com.lody.virtual.client.ipc.VAccountManager;
 
 import java.lang.reflect.Method;
+import java.util.HashMap;
 
 import mirror.android.accounts.IAccountManager;
 
@@ -64,6 +66,11 @@ public class AccountManagerStub extends BinderInvocationProxy {
 		addMethodProxy(new renameSharedAccountAsUser());
 
 		addMethodProxy(new setAccountVisibility());
+		addMethodProxy(new getAccountVisibility());
+		addMethodProxy(new getPackagesAndVisibilityForAccount());
+		addMethodProxy(new getAccountsAndVisibilityForPackage());
+		addMethodProxy(new registerAccountListener());
+		addMethodProxy(new unregisterAccountListener());
 	}
 
 	private static class getPassword extends MethodProxy {
@@ -607,6 +614,72 @@ public class AccountManagerStub extends BinderInvocationProxy {
 		@Override
 		public Object call(Object who, Method method, Object... args) throws Throwable {
 			return true;
+		}
+	}
+
+	private static class getAccountVisibility extends MethodProxy {
+
+		@Override
+		public String getMethodName() {
+			return "getAccountVisibility";
+		}
+
+		@Override
+		public Object call(Object who, Method method, Object... args) throws Throwable {
+			return AccountManager.VISIBILITY_VISIBLE;
+		}
+	}
+
+	private static class getPackagesAndVisibilityForAccount extends MethodProxy {
+
+		@Override
+		public String getMethodName() {
+			return "getPackagesAndVisibilityForAccount";
+		}
+
+		@Override
+		public Object call(Object who, Method method, Object... args) throws Throwable {
+			return new HashMap<String, Integer>();
+		}
+	}
+
+	private static class getAccountsAndVisibilityForPackage extends MethodProxy {
+
+		@Override
+		public String getMethodName() {
+			return "getAccountsAndVisibilityForPackage";
+		}
+
+		@Override
+		public Object call(Object who, Method method, Object... args) throws Throwable {
+			return new HashMap<String, Integer>();
+		}
+	}
+
+	private static class registerAccountListener extends MethodProxy {
+
+		@Override
+		public String getMethodName() {
+			return "registerAccountListener";
+		}
+
+		@Override
+		public Object call(Object who, Method method, Object... args) throws Throwable {
+			// Keep account change listeners isolated inside the virtual sandbox
+			return null;
+		}
+	}
+
+	private static class unregisterAccountListener extends MethodProxy {
+
+		@Override
+		public String getMethodName() {
+			return "unregisterAccountListener";
+		}
+
+		@Override
+		public Object call(Object who, Method method, Object... args) throws Throwable {
+			return null;
 		}
 	}
 }
