@@ -327,6 +327,9 @@ public class PackageParserEx {
             ApplicationInfoL.scanSourceDir.set(ai, ai.dataDir);
             ApplicationInfoL.scanPublicSourceDir.set(ai, ai.dataDir);
             String hostPrimaryCpuAbi = ApplicationInfoL.primaryCpuAbi.get(VirtualCore.get().getContext().getApplicationInfo());
+            if (hostPrimaryCpuAbi == null) {
+                hostPrimaryCpuAbi = com.lody.virtual.helper.compat.NativeLibraryHelperCompat.getCurrentProcessPrimaryAbi();
+            }
             ApplicationInfoL.primaryCpuAbi.set(ai, hostPrimaryCpuAbi);
         }
 

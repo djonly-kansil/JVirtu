@@ -238,7 +238,9 @@ public class VAppManagerService extends IAppManager.Stub {
             } else if (privatePackageFile.exists() && !privatePackageFile.delete()) {
                 VLog.w(TAG, "Warning: unable to delete file : " + privatePackageFile.getPath());
             }
-            File baseApkFile = packageFile.isFile() ? packageFile : new File(pkg.baseCodePath);
+            File baseApkFile = packageFile.isFile()
+                    ? packageFile
+                    : (pkg.baseCodePath != null ? new File(pkg.baseCodePath) : new File(packageFile, "base.apk"));
             try {
                 FileUtils.copyFile(baseApkFile, privatePackageFile);
             } catch (IOException e) {
@@ -246,29 +248,84 @@ public class VAppManagerService extends IAppManager.Stub {
                 return InstallResult.makeFailure("Unable to copy the package file.");
             }
             // copy lib in base apk
-            NativeLibraryHelperCompat.copyNativeBinaries(baseApkFile, libDir);
+            NativeLibraryHelperCompat.copyNativeBinaries(privatePackageFile, libDir);
 
-            packageFile = privatePackageFile;
+            List<String> copiedSplitPaths = new ArrayList<>();
+            Set<String> copiedSplitNames = new HashSet<>();
+            copiedSplitNames.add(baseApkFile.getName());
 
-            if (pkg.splitNames != null) {
-                int length = pkg.splitNames.length;
-                splitCodePaths = new String[length];
-
+            if (pkg.splitNames != null && pkg.splitCodePaths != null) {
+                int length = Math.min(pkg.splitNames.length, pkg.splitCodePaths.length);
                 for (int i = 0; i < length; i++) {
                     String splitName = pkg.splitNames[i];
+                    File srcSplitFile = new File(pkg.splitCodePaths[i]);
                     File privateSplitFile = new File(appDir, splitName + ".apk");
                     try {
-                        FileUtils.copyFile(new File(pkg.splitCodePaths[i]), privateSplitFile);
-
+                        FileUtils.copyFile(srcSplitFile, privateSplitFile);
                         // copy lib in split apk
                         NativeLibraryHelperCompat.copyNativeBinaries(privateSplitFile, libDir);
                     } catch (IOException e) {
                         privateSplitFile.delete();
                         return InstallResult.makeFailure("Unable to copy split: " + splitName);
                     }
-                    splitCodePaths[i] = privateSplitFile.getPath();
+                    copiedSplitPaths.add(privateSplitFile.getPath());
+                    copiedSplitNames.add(srcSplitFile.getName());
                 }
             }
+
+            // Catch any split APKs in a directory that PackageParser may not have listed
+            // (e.g., split_config.arm64_v8a.apk containing native libraries).
+            if (packageFile.isDirectory()) {
+                File[] extraApks = packageFile.listFiles((dir, name) -> name != null && name.toLowerCase().endsWith(".apk"));
+                if (extraApks != null) {
+                    for (File extraApk : extraApks) {
+                        if (!extraApk.isFile() || copiedSplitNames.contains(extraApk.getName())) {
+                            continue;
+                        }
+                        File privateSplitFile = new File(appDir, extraApk.getName());
+                        try {
+                            FileUtils.copyFile(extraApk, privateSplitFile);
+                            NativeLibraryHelperCompat.copyNativeBinaries(privateSplitFile, libDir);
+                            copiedSplitPaths.add(privateSplitFile.getPath());
+                            copiedSplitNames.add(extraApk.getName());
+                        } catch (IOException e) {
+                            privateSplitFile.delete();
+                            VLog.w(TAG, "Unable to copy extra split APK: " + extraApk.getName(), e);
+                        }
+                    }
+                }
+            }
+
+            if (!copiedSplitPaths.isEmpty()) {
+                splitCodePaths = copiedSplitPaths.toArray(new String[0]);
+            }
+
+            if (!NativeLibraryHelperCompat.hasNativeLibs(libDir)) {
+                try {
+                    android.content.pm.ApplicationInfo hostInfo = VirtualCore.get()
+                            .getUnHookPackageManager()
+                            .getApplicationInfo(pkg.packageName, 0);
+                    if (hostInfo != null) {
+                        if (hostInfo.sourceDir != null) {
+                            NativeLibraryHelperCompat.copyNativeBinaries(new File(hostInfo.sourceDir), libDir);
+                        }
+                        if (hostInfo.splitSourceDirs != null) {
+                            for (String split : hostInfo.splitSourceDirs) {
+                                if (split != null) {
+                                    NativeLibraryHelperCompat.copyNativeBinaries(new File(split), libDir);
+                                }
+                            }
+                        }
+                        if (!NativeLibraryHelperCompat.hasNativeLibs(libDir) && hostInfo.nativeLibraryDir != null) {
+                            NativeLibraryHelperCompat.copyNativeLibsFromDir(new File(hostInfo.nativeLibraryDir), libDir);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+
+            chmodPackageDictionary(libDir);
+            packageFile = privatePackageFile;
         }
 
         if (existOne != null) {

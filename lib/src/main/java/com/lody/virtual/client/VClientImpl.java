@@ -43,6 +43,7 @@ import com.lody.virtual.client.ipc.VPackageManager;
 import com.lody.virtual.client.ipc.VirtualStorageManager;
 import com.lody.virtual.client.stub.VASettings;
 import com.lody.virtual.helper.compat.BuildCompat;
+import com.lody.virtual.helper.compat.NativeLibraryHelperCompat;
 import com.lody.virtual.helper.compat.StorageManagerCompat;
 import com.lody.virtual.helper.utils.Reflect;
 import com.lody.virtual.helper.utils.VLog;
@@ -54,8 +55,12 @@ import com.lody.virtual.remote.VDeviceInfo;
 import com.lody.virtual.server.interfaces.IUiCallback;
 
 import java.io.File;
+import java.io.IOException;
+import java.lang.reflect.Array;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -305,6 +310,7 @@ public final class VClientImpl extends IVClient.Stub {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && targetSdkVersion < Build.VERSION_CODES.LOLLIPOP) {
             mirror.android.os.Message.updateCheckRecycle.call(targetSdkVersion);
         }
+        ensureNativeLibraries(data.appInfo, packageName);
         if (VASettings.ENABLE_IO_REDIRECT) {
             startIOUniformer();
         }
@@ -373,6 +379,7 @@ public final class VClientImpl extends IVClient.Stub {
         }
 
         ClassLoader cl = LoadedApk.getClassLoader.call(data.info);
+        ensureNativeLibDirInClassLoader(cl, data.appInfo.nativeLibraryDir);
         if (BuildCompat.isS()) {
             ClassLoader parent = cl.getParent();
             // Inject android.test.base into parent chain
@@ -473,6 +480,187 @@ public final class VClientImpl extends IVClient.Stub {
         }
         VActivityManager.get().appDoneExecuting();
         VirtualCore.get().getComponentDelegate().afterApplicationCreate(mInitialApplication);
+    }
+
+    /**
+     * Ensures the virtual app's native library directory contains extracted *.so files
+     * matching the current process ABI. Self-heals apps cloned before native extraction
+     * fixes or split APKs whose native-lib split was not extracted on install.
+     */
+    private void ensureNativeLibraries(ApplicationInfo appInfo, String packageName) {
+        if (appInfo == null || packageName == null) {
+            return;
+        }
+        try {
+            File libDir = appInfo.nativeLibraryDir != null
+                    ? new File(appInfo.nativeLibraryDir)
+                    : VEnvironment.getAppLibDirectory(packageName);
+            if (!libDir.exists() && !libDir.mkdirs()) {
+                VLog.w(TAG, "Unable to create native lib dir: " + libDir.getPath());
+                return;
+            }
+            appInfo.nativeLibraryDir = libDir.getAbsolutePath();
+
+            File marker = new File(libDir, ".va_libs_v2");
+            if (marker.exists() && NativeLibraryHelperCompat.hasNativeLibs(libDir)) {
+                return;
+            }
+
+            // 1. Extract from base APK and declared split APKs.
+            if (appInfo.sourceDir != null) {
+                NativeLibraryHelperCompat.copyNativeBinaries(new File(appInfo.sourceDir), libDir);
+            }
+            if (appInfo.splitSourceDirs != null) {
+                for (String split : appInfo.splitSourceDirs) {
+                    if (split != null) {
+                        NativeLibraryHelperCompat.copyNativeBinaries(new File(split), libDir);
+                    }
+                }
+            }
+
+            // 2. Scan the virtual app package directory for any extra split APKs.
+            File appDir = VEnvironment.getDataAppPackageDirectory(packageName);
+            File[] apks = appDir.listFiles((dir, name) -> name != null && name.toLowerCase().endsWith(".apk"));
+            if (apks != null) {
+                for (File apk : apks) {
+                    NativeLibraryHelperCompat.copyNativeBinaries(apk, libDir);
+                }
+            }
+
+            // 3. Fallback: inspect the host-installed package (covers previously cloned split APKs
+            // whose native-lib split was never copied into virtual/data/app/<pkg>/).
+            try {
+                ApplicationInfo hostInfo = VirtualCore.get()
+                        .getUnHookPackageManager()
+                        .getApplicationInfo(packageName, 0);
+                if (hostInfo != null) {
+                    if (hostInfo.sourceDir != null) {
+                        NativeLibraryHelperCompat.copyNativeBinaries(new File(hostInfo.sourceDir), libDir);
+                    }
+                    if (hostInfo.splitSourceDirs != null) {
+                        for (String split : hostInfo.splitSourceDirs) {
+                            if (split != null) {
+                                NativeLibraryHelperCompat.copyNativeBinaries(new File(split), libDir);
+                            }
+                        }
+                    }
+                    if (hostInfo.nativeLibraryDir != null) {
+                        NativeLibraryHelperCompat.copyNativeLibsFromDir(new File(hostInfo.nativeLibraryDir), libDir);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+
+            try {
+                //noinspection ResultOfMethodCallIgnored
+                marker.createNewFile();
+            } catch (IOException ignored) {
+            }
+        } catch (Throwable e) {
+            VLog.w(TAG, "ensureNativeLibraries failed for " + packageName, e);
+        }
+    }
+
+    /**
+     * Ensures {@code nativeLibDir} is present at the front of the guest ClassLoader's
+     * nativeLibraryDirectories and nativeLibraryPathElements so System.loadLibrary finds
+     * extracted *.so files on Android 12-16.
+     */
+    @SuppressWarnings("unchecked")
+    private void ensureNativeLibDirInClassLoader(ClassLoader classLoader, String nativeLibDir) {
+        if (classLoader == null || nativeLibDir == null || nativeLibDir.isEmpty()) {
+            return;
+        }
+        File libDir = new File(nativeLibDir);
+        if (!libDir.isDirectory() || !NativeLibraryHelperCompat.hasNativeLibs(libDir)) {
+            return;
+        }
+        try {
+            Field pathListField = findFieldRecursive(classLoader.getClass(), "pathList");
+            Object pathList = pathListField.get(classLoader);
+            if (pathList == null) {
+                return;
+            }
+            Field nativeDirsField = findFieldRecursive(pathList.getClass(), "nativeLibraryDirectories");
+            Object rawDirs = nativeDirsField.get(pathList);
+            if (rawDirs instanceof List) {
+                List<File> current = (List<File>) rawDirs;
+                boolean alreadyPresent = false;
+                for (File f : current) {
+                    if (f != null && libDir.getAbsolutePath().equals(f.getAbsolutePath())) {
+                        alreadyPresent = true;
+                        break;
+                    }
+                }
+                if (alreadyPresent) {
+                    return;
+                }
+                List<File> updatedDirs = new ArrayList<>(current.size() + 1);
+                updatedDirs.add(libDir);
+                updatedDirs.addAll(current);
+                nativeDirsField.set(pathList, updatedDirs);
+
+                Field elementsField = findFieldRecursive(pathList.getClass(), "nativeLibraryPathElements");
+                Object[] oldElements = (Object[]) elementsField.get(pathList);
+                Object[] newElements;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Method makePathElements = findMethodRecursive(pathList.getClass(), "makePathElements", List.class);
+                    newElements = (Object[]) makePathElements.invoke(null, Collections.singletonList(libDir));
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    Method makePathElements = findMethodRecursive(pathList.getClass(), "makePathElements",
+                            List.class, File.class, List.class);
+                    newElements = (Object[]) makePathElements.invoke(null,
+                            Collections.singletonList(libDir), null, new ArrayList<IOException>());
+                } else {
+                    return;
+                }
+                if (newElements != null && oldElements != null) {
+                    Object[] combined = (Object[]) Array.newInstance(
+                            oldElements.getClass().getComponentType(), newElements.length + oldElements.length);
+                    System.arraycopy(newElements, 0, combined, 0, newElements.length);
+                    System.arraycopy(oldElements, 0, combined, newElements.length, oldElements.length);
+                    elementsField.set(pathList, combined);
+                }
+            } else if (rawDirs instanceof File[]) {
+                File[] current = (File[]) rawDirs;
+                for (File f : current) {
+                    if (f != null && libDir.getAbsolutePath().equals(f.getAbsolutePath())) {
+                        return;
+                    }
+                }
+                File[] updated = new File[current.length + 1];
+                updated[0] = libDir;
+                System.arraycopy(current, 0, updated, 1, current.length);
+                nativeDirsField.set(pathList, updated);
+            }
+            VLog.i(TAG, "Added native lib dir to ClassLoader: " + libDir.getPath());
+        } catch (Throwable e) {
+            VLog.w(TAG, "ensureNativeLibDirInClassLoader failed for " + nativeLibDir, e);
+        }
+    }
+
+    private static Field findFieldRecursive(Class<?> clazz, String name) throws NoSuchFieldException {
+        for (Class<?> c = clazz; c != null; c = c.getSuperclass()) {
+            try {
+                Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (NoSuchFieldException ignored) {
+            }
+        }
+        throw new NoSuchFieldException("Field " + name + " not found in " + clazz);
+    }
+
+    private static Method findMethodRecursive(Class<?> clazz, String name, Class<?>... params) throws NoSuchMethodException {
+        for (Class<?> c = clazz; c != null; c = c.getSuperclass()) {
+            try {
+                Method m = c.getDeclaredMethod(name, params);
+                m.setAccessible(true);
+                return m;
+            } catch (NoSuchMethodException ignored) {
+            }
+        }
+        throw new NoSuchMethodException("Method " + name + " " + Arrays.toString(params) + " not found in " + clazz);
     }
 
     private void fixWeChatRecovery(Application app) {
