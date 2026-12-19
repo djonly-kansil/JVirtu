@@ -5,13 +5,13 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.text.TextUtils;
 import android.widget.Toast;
 
 import com.lody.virtual.GmsSupport;
 import com.lody.virtual.client.core.InstallStrategy;
 import com.lody.virtual.client.core.VirtualCore;
 import com.lody.virtual.helper.utils.DeviceUtil;
+import com.lody.virtual.os.VEnvironment;
 import com.lody.virtual.os.VUserInfo;
 import com.lody.virtual.os.VUserManager;
 import com.lody.virtual.remote.InstallResult;
@@ -36,6 +36,8 @@ import io.virtualapp.home.repo.PackageAppDataStorage;
  */
 public class Installd {
 
+    private static final Object INSTALL_LOCK = new Object();
+
     public interface UpdateListener {
         void update(AppData model);
 
@@ -43,19 +45,59 @@ public class Installd {
     }
 
     public static void addApp(AppInfoLite info, UpdateListener refreshListener) {
-        class AddResult {
-            private PackageAppData appData;
-            private int userId;
-            private boolean justEnableHidden;
-        }
-        AddResult addResult = new AddResult();
-        VUiKit.defer().when(() -> {
-            InstalledAppInfo installedAppInfo = VirtualCore.get().getInstalledAppInfo(info.packageName, 0);
-            addResult.justEnableHidden = installedAppInfo != null;
+        addAppMultiple(info, Math.max(1, info.cloneCount), refreshListener);
+    }
 
-            if (info.disableMultiVersion) {
-                addResult.justEnableHidden = false;
+    public static void addAppMultiple(AppInfoLite info, int count, UpdateListener refreshListener) {
+        int total = info.disableMultiVersion ? 1 : Math.max(1, count);
+        VUiKit.defer().when(() -> {
+            List<AddResult> results = new ArrayList<>(total);
+            for (int i = 0; i < total; i++) {
+                AddResult addResult = installSingleInstanceBlocking(info, refreshListener);
+                results.add(addResult);
             }
+            return results;
+        }).done(results -> {
+            for (int i = 0; i < results.size(); i++) {
+                AddResult addResult = results.get(i);
+                boolean multipleVersion = addResult.justEnableHidden && addResult.userId != 0;
+                if (!multipleVersion) {
+                    PackageAppData data = addResult.appData;
+                    data.isInstalling = false;
+                    data.isLoading = true;
+                    if (refreshListener != null) {
+                        refreshListener.update(data);
+                    }
+                    handleOptApp(data, info.packageName, i == 0, refreshListener);
+                } else {
+                    MultiplePackageAppData data = new MultiplePackageAppData(addResult.appData, addResult.userId);
+                    data.isInstalling = false;
+                    data.isLoading = true;
+                    if (refreshListener != null) {
+                        refreshListener.update(data);
+                    }
+                    handleOptApp(data, info.packageName, false, refreshListener);
+                }
+            }
+        }).fail(result -> {
+            if (refreshListener != null) {
+                refreshListener.fail(result != null ? result.getMessage() : "Unknown");
+            }
+        });
+    }
+
+    private static class AddResult {
+        private PackageAppData appData;
+        private int userId;
+        private boolean justEnableHidden;
+    }
+
+    private static AddResult installSingleInstanceBlocking(AppInfoLite info, UpdateListener refreshListener) {
+        AddResult addResult = new AddResult();
+        synchronized (INSTALL_LOCK) {
+            InstalledAppInfo installedAppInfo = VirtualCore.get().getInstalledAppInfo(info.packageName, 0);
+            addResult.justEnableHidden = installedAppInfo != null && !info.disableMultiVersion;
+
             if (addResult.justEnableHidden) {
                 int[] userIds = installedAppInfo.getInstalledUsers();
                 int nextUserId = userIds.length;
@@ -72,17 +114,19 @@ public class Installd {
                 addResult.userId = nextUserId;
 
                 if (VUserManager.get().getUserInfo(nextUserId) == null) {
-                    // user not exist, create it automatically.
                     String nextUserName = "Space " + (nextUserId + 1);
                     VUserInfo newUserInfo = VUserManager.get().createUser(nextUserName, VUserInfo.FLAG_ADMIN);
                     if (newUserInfo == null) {
-                        throw new IllegalStateException();
+                        throw new IllegalStateException("Failed to create user space " + nextUserId);
                     }
                 }
                 boolean success = VirtualCore.get().installPackageAsUser(nextUserId, info.packageName);
                 if (!success) {
-                    throw new IllegalStateException();
+                    throw new IllegalStateException("Failed to clone " + info.packageName + " for user " + nextUserId);
                 }
+                // Ensure dedicated isolated data folders exist for this clone immediately.
+                VEnvironment.getDataUserPackageDirectory(nextUserId, info.packageName);
+                VEnvironment.getVirtualPrivateStorageDir(nextUserId, info.packageName);
             } else {
                 PackageInfo pkgInfo = null;
                 try {
@@ -91,9 +135,9 @@ public class Installd {
                         pkgInfo.applicationInfo.sourceDir = info.path;
                         pkgInfo.applicationInfo.publicSourceDir = info.path;
                     }
-                } catch (Exception e) {
+                } catch (Exception ignored) {
                 }
-                if(pkgInfo != null) {
+                if (pkgInfo != null) {
                     PackageAppData data = PackageAppDataStorage.get().acquire(pkgInfo.applicationInfo);
                     addResult.appData = data;
                     data.isInstalling = true;
@@ -105,45 +149,18 @@ public class Installd {
 
                 InstallResult res = addVirtualApp(info);
                 if (!res.isSuccess) {
-                    if (addResult.appData != null) {
-                        // mView.removeAppToLauncher(addResult.appData);
-                    }
                     throw new IllegalStateException(res.error);
                 }
+                addResult.userId = 0;
+                VEnvironment.getDataUserPackageDirectory(0, info.packageName);
+                VEnvironment.getVirtualPrivateStorageDir(0, info.packageName);
             }
-        }).then((res) -> {
             if (addResult.appData == null) {
                 addResult.appData = PackageAppDataStorage.get().acquire(info.packageName);
             }
-        }).done(res -> {
-            boolean multipleVersion = addResult.justEnableHidden && addResult.userId != 0;
-            if (!multipleVersion) {
-                PackageAppData data = addResult.appData;
-                data.isInstalling = false;
-                data.isLoading = true;
-
-                if (refreshListener != null) {
-                    refreshListener.update(data);
-                }
-                handleOptApp(data, info.packageName, true, refreshListener);
-            } else {
-                MultiplePackageAppData data = new MultiplePackageAppData(addResult.appData, addResult.userId);
-                data.isInstalling = false;
-                data.isLoading = true;
-
-                if (refreshListener != null) {
-                    refreshListener.update(data);
-                }
-                handleOptApp(data, info.packageName, false, refreshListener);
-            }
-        }).fail(result -> {
-            if (refreshListener != null) {
-                refreshListener.fail(result.getMessage());
-
-            }
-        });
+        }
+        return addResult;
     }
-
 
     private static void handleOptApp(AppData data, String packageName, boolean needOpt, UpdateListener refreshListener) {
         VUiKit.defer().when(() -> {
@@ -156,9 +173,9 @@ public class Installd {
                 }
             }
             time = System.currentTimeMillis() - time;
-            if (time < 1500L) {
+            if (time < 500L) {
                 try {
-                    Thread.sleep(1500L - time);
+                    Thread.sleep(500L - time);
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
@@ -203,10 +220,8 @@ public class Installd {
                 pkgInfo.applicationInfo.sourceDir = path;
                 pkgInfo.applicationInfo.publicSourceDir = path;
             }
-        } catch (Exception e) {
-            // Ignore
+        } catch (Exception ignored) {
         }
-        // Fallback: try with GET_META_DATA
         if (pkgInfo == null) {
             try {
                 pkgInfo = context.getPackageManager().getPackageArchiveInfo(path, PackageManager.GET_META_DATA);
@@ -214,8 +229,7 @@ public class Installd {
                     pkgInfo.applicationInfo.sourceDir = path;
                     pkgInfo.applicationInfo.publicSourceDir = path;
                 }
-            } catch (Exception e) {
-                // Ignore
+            } catch (Exception ignored) {
             }
         }
         if (pkgInfo == null) {
@@ -236,7 +250,6 @@ public class Installd {
     }
 
     public static void handleRequestFromFile(Context context, String path) {
-
         ArrayList<AppInfoLite> dataList = getAppInfoLiteFromPath(context, path);
         if (dataList == null) {
             return;
@@ -270,14 +283,12 @@ public class Installd {
             ApplicationInfo info = null;
             try {
                 info = VirtualCore.get().getUnHookPackageManager().getApplicationInfo(packageName, 0);
-            } catch (PackageManager.NameNotFoundException e) {
-                // Ignore
+            } catch (PackageManager.NameNotFoundException ignored) {
             }
             if (info == null || info.sourceDir == null) {
                 continue;
             }
 
-            // Use parent directory when split APKs exist
             String installPath = info.sourceDir;
             if (info.splitSourceDirs != null && info.splitSourceDirs.length > 0) {
                 installPath = new java.io.File(info.sourceDir).getParent();

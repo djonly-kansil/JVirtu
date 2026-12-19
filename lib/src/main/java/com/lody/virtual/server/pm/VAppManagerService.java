@@ -316,6 +316,8 @@ public class VAppManagerService extends IAppManager.Stub {
             if (ps != null) {
                 if (!ps.isInstalled(userId)) {
                     ps.setInstalled(userId, true);
+                    VEnvironment.getDataUserPackageDirectory(userId, packageName);
+                    VEnvironment.getVirtualPrivateStorageDir(userId, packageName);
                     notifyAppInstalled(ps, userId);
                     mPersistenceLayer.save();
                     return true;

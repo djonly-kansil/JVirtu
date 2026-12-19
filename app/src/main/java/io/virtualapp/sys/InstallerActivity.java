@@ -31,6 +31,7 @@ import io.virtualapp.abs.ui.VUiKit;
 import io.virtualapp.home.LoadingActivity;
 import io.virtualapp.home.models.AppData;
 import io.virtualapp.home.models.AppInfoLite;
+import io.virtualapp.home.models.MultiplePackageAppData;
 
 /**
  * author: weishu on 18/3/19.
@@ -91,14 +92,17 @@ public class InstallerActivity extends AppCompatActivity {
     private void handleSelfIntent(ArrayList<AppInfoLite> appList) {
         if (appList != null) {
             boolean showTip = false;
-            int size = appList.size();
-            mInstallCount = size;
+            int total = 0;
+            for (AppInfoLite info : appList) {
+                total += info.disableMultiVersion ? 1 : Math.max(1, info.cloneCount);
+            }
+            mInstallCount = total;
 
             if (dealUpdate(appList)) {
                 return;
             }
 
-            for (int i = 0; i < size; i++) {
+            for (int i = 0; i < appList.size(); i++) {
                 AppInfoLite info = appList.get(i);
                 if (new File(info.path).length() > 1024 * 1024 * 24) {
                     showTip = true;
@@ -114,7 +118,8 @@ public class InstallerActivity extends AppCompatActivity {
     }
 
     private void addApp(AppInfoLite appInfoLite) {
-        Installd.addApp(appInfoLite, new Installd.UpdateListener() {
+        int count = appInfoLite.disableMultiVersion ? 1 : Math.max(1, appInfoLite.cloneCount);
+        Installd.addAppMultiple(appInfoLite, count, new Installd.UpdateListener() {
             @Override
             public void update(AppData model) {
                 runOnUiThread(() -> {
@@ -130,7 +135,8 @@ public class InstallerActivity extends AppCompatActivity {
                                 mInstallCount--;
                                 if (mInstallCount <= 0) {
                                     mInstallCount = 0;
-                                    // only dismiss when the app is the last to install.
+                                    final int targetUserId = (model instanceof MultiplePackageAppData)
+                                            ? ((MultiplePackageAppData) model).userId : 0;
                                     mProgressText.setText(getResources().getString(R.string.add_app_loading_complete, model.getName()));
                                     mProgressText.postDelayed(() -> {
                                         mProgressBar.setVisibility(View.GONE);
@@ -142,7 +148,7 @@ public class InstallerActivity extends AppCompatActivity {
                                         mRight.setVisibility(View.VISIBLE);
                                         mRight.setText(R.string.install_complete_and_open);
                                         mRight.setOnClickListener((vv) -> {
-                                            LoadingActivity.launch(getApplicationContext(), appInfoLite.packageName, 0);
+                                            LoadingActivity.launch(getApplicationContext(), appInfoLite.packageName, targetUserId);
                                             finish();
                                         });
                                     }, 500);
@@ -154,17 +160,16 @@ public class InstallerActivity extends AppCompatActivity {
 
             @Override
             public void fail(String msg) {
-                if (msg == null) {
-                    msg = "Unknown";
-                }
-
-                mProgressText.setText(getResources().getString(R.string.install_fail, msg));
-                mProgressText.postDelayed(() -> {
-                    mProgressBar.setVisibility(View.GONE);
-                    mRight.setVisibility(View.VISIBLE);
-                    mRight.setText(R.string.install_complete);
-                    mRight.setOnClickListener((vv) -> finish());
-                }, 500);
+                final String errorMsg = msg == null ? "Unknown" : msg;
+                runOnUiThread(() -> {
+                    mProgressText.setText(getResources().getString(R.string.install_fail, errorMsg));
+                    mProgressText.postDelayed(() -> {
+                        mProgressBar.setVisibility(View.GONE);
+                        mRight.setVisibility(View.VISIBLE);
+                        mRight.setText(R.string.install_complete);
+                        mRight.setOnClickListener((vv) -> finish());
+                    }, 500);
+                });
             }
         });
     }
@@ -223,6 +228,8 @@ public class InstallerActivity extends AppCompatActivity {
                     })
                     .setNegativeButton(multiVersionUpdate, ((dialog, which) -> {
                         appInfoLite.disableMultiVersion = true;
+                        appInfoLite.cloneCount = 1;
+                        mInstallCount = 1;
                         addApp(appInfoLite);
                     }))
                     .create();

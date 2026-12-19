@@ -32,6 +32,7 @@ import io.virtualapp.R;
 import io.virtualapp.VCommends;
 import io.virtualapp.home.adapters.HomeAppAdapter;
 import io.virtualapp.home.models.AppData;
+import io.virtualapp.home.models.MultiplePackageAppData;
 import io.virtualapp.home.models.PackageAppData;
 import io.virtualapp.home.repo.AppRepository;
 import io.virtualapp.settings.SettingsActivity;
@@ -84,28 +85,33 @@ public class NewHomeActivity extends AppCompatActivity {
         mAdapter.setOnAppClickListener(new HomeAppAdapter.OnAppClickListener() {
             @Override
             public void onAppClick(AppData data, int position) {
-                if (data instanceof PackageAppData) {
-                    PackageAppData appData = (PackageAppData) data;
-                    if (!appData.isLoading) {
-                        appData.isLoading = true;
-                        mAdapter.notifyItemChanged(position);
-                        try {
-                            LoadingActivity.launch(NewHomeActivity.this, appData.packageName, 0);
-                        } catch (Throwable e) {
-                            e.printStackTrace();
-                        }
-                        mUiHandler.postDelayed(() -> {
-                            appData.isLoading = false;
-                            mAdapter.notifyItemChanged(position);
-                        }, 3000);
+                String packageName = getAppPackageName(data);
+                int userId = getAppUserId(data);
+                if (packageName == null) {
+                    return;
+                }
+                if (!isAppLoading(data)) {
+                    setAppLoading(data, true);
+                    mAdapter.notifyItemChanged(position);
+                    try {
+                        LoadingActivity.launch(NewHomeActivity.this, packageName, userId);
+                    } catch (Throwable e) {
+                        e.printStackTrace();
                     }
+                    mUiHandler.postDelayed(() -> {
+                        setAppLoading(data, false);
+                        int currentPos = mAdapter.getData().indexOf(data);
+                        if (currentPos >= 0 && currentPos < mAdapter.getItemCount()) {
+                            mAdapter.notifyItemChanged(currentPos);
+                        }
+                    }, 3000);
                 }
             }
 
             @Override
             public void onAppLongClick(AppData data, int position) {
-                if (data instanceof PackageAppData) {
-                    showAppPopupMenu((PackageAppData) data, position);
+                if (getAppPackageName(data) != null) {
+                    showAppPopupMenu(data, position);
                 }
             }
         });
@@ -129,7 +135,41 @@ public class NewHomeActivity extends AppCompatActivity {
     }
 
 
-    private void showAppPopupMenu(PackageAppData appData, int position) {
+    private String getAppPackageName(AppData data) {
+        if (data instanceof PackageAppData) {
+            return ((PackageAppData) data).packageName;
+        } else if (data instanceof MultiplePackageAppData) {
+            MultiplePackageAppData multi = (MultiplePackageAppData) data;
+            return multi.appInfo != null ? multi.appInfo.packageName : null;
+        }
+        return null;
+    }
+
+    private int getAppUserId(AppData data) {
+        if (data instanceof MultiplePackageAppData) {
+            return ((MultiplePackageAppData) data).userId;
+        }
+        return 0;
+    }
+
+    private boolean isAppLoading(AppData data) {
+        if (data instanceof PackageAppData) {
+            return ((PackageAppData) data).isLoading;
+        } else if (data instanceof MultiplePackageAppData) {
+            return ((MultiplePackageAppData) data).isLoading;
+        }
+        return false;
+    }
+
+    private void setAppLoading(AppData data, boolean loading) {
+        if (data instanceof PackageAppData) {
+            ((PackageAppData) data).isLoading = loading;
+        } else if (data instanceof MultiplePackageAppData) {
+            ((MultiplePackageAppData) data).isLoading = loading;
+        }
+    }
+
+    private void showAppPopupMenu(AppData appData, int position) {
         View itemView = mRecyclerView.findViewHolderForAdapterPosition(position) != null
                 ? mRecyclerView.findViewHolderForAdapterPosition(position).itemView
                 : mRecyclerView;
@@ -151,13 +191,16 @@ public class NewHomeActivity extends AppCompatActivity {
         popup.show();
     }
 
-    private void confirmClearData(PackageAppData appData) {
+    private void confirmClearData(AppData appData) {
+        String pkg = getAppPackageName(appData);
+        int userId = getAppUserId(appData);
+        if (pkg == null) return;
         new AlertDialog.Builder(this)
                 .setTitle(R.string.home_menu_clear_title)
-                .setMessage(String.format(getString(R.string.home_menu_clear_content), appData.name))
+                .setMessage(String.format(getString(R.string.home_menu_clear_content), appData.getName()))
                 .setPositiveButton(android.R.string.yes, (d, w) -> {
                     try {
-                        VirtualCore.get().clearPackage(appData.packageName);
+                        VirtualCore.get().clearPackageAsUser(userId, pkg);
                         Toast.makeText(this, R.string.reboot_tips_1, Toast.LENGTH_SHORT).show();
                     } catch (Throwable e) {
                         Toast.makeText(this, "Failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
@@ -167,13 +210,16 @@ public class NewHomeActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void confirmStopApp(PackageAppData appData) {
+    private void confirmStopApp(AppData appData) {
+        String pkg = getAppPackageName(appData);
+        int userId = getAppUserId(appData);
+        if (pkg == null) return;
         new AlertDialog.Builder(this)
                 .setTitle(R.string.home_menu_kill_title)
-                .setMessage(String.format(getString(R.string.home_menu_kill_content), appData.name))
+                .setMessage(String.format(getString(R.string.home_menu_kill_content), appData.getName()))
                 .setPositiveButton(android.R.string.yes, (d, w) -> {
                     try {
-                        VirtualCore.get().killApp(appData.packageName, 0);
+                        VirtualCore.get().killApp(pkg, userId);
                         Toast.makeText(this, R.string.reboot_tips_1, Toast.LENGTH_SHORT).show();
                     } catch (Throwable e) {
                         Toast.makeText(this, "Failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
@@ -183,16 +229,28 @@ public class NewHomeActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void confirmUninstall(PackageAppData appData, int position) {
+    private void confirmUninstall(AppData appData, int position) {
+        String pkg = getAppPackageName(appData);
+        int userId = getAppUserId(appData);
+        if (pkg == null) return;
         new AlertDialog.Builder(this)
                 .setTitle(R.string.home_menu_delete_title)
-                .setMessage(String.format(getString(R.string.home_menu_delete_content), appData.name))
+                .setMessage(String.format(getString(R.string.home_menu_delete_content), appData.getName()))
                 .setPositiveButton(android.R.string.yes, (d, w) -> {
                     try {
-                        VirtualCore.get().uninstallPackage(appData.packageName);
-                        mAdapter.getData().remove(position);
-                        mAdapter.notifyItemRemoved(position);
-                        updateEmptyView();
+                        boolean removed = VirtualCore.get().uninstallPackageAsUser(pkg, userId);
+                        if (removed) {
+                            int currentPos = mAdapter.getData().indexOf(appData);
+                            if (currentPos >= 0 && currentPos < mAdapter.getData().size()) {
+                                mAdapter.getData().remove(currentPos);
+                                mAdapter.notifyItemRemoved(currentPos);
+                            } else {
+                                loadApps();
+                            }
+                            updateEmptyView();
+                        } else {
+                            Toast.makeText(this, "Failed to remove app.", Toast.LENGTH_SHORT).show();
+                        }
                     } catch (Throwable e) {
                         Toast.makeText(this, "Failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                     }

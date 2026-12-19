@@ -16,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.lody.virtual.helper.compat.NativeLibraryHelperCompat;
@@ -42,10 +43,17 @@ public class ListAppFragment extends VFragment<ListAppContract.ListAppPresenter>
     private static final String KEY_SELECT_FROM = "key_select_from";
     private static final int REQUEST_GET_FILE = 1;
 
+    private static final int MIN_CLONE_COUNT = 1;
+    private static final int MAX_CLONE_COUNT = 10;
+
     private DragSelectRecyclerView mRecyclerView;
     private ProgressBar mProgressBar;
     private Button mInstallButton;
+    private Button mCloneMinusButton;
+    private Button mClonePlusButton;
+    private TextView mCloneCountValue;
     private CloneAppListAdapter mAdapter;
+    private int mCloneCount = 1;
 
     public static ListAppFragment newInstance(File selectFrom) {
         Bundle args = new Bundle();
@@ -84,6 +92,23 @@ public class ListAppFragment extends VFragment<ListAppContract.ListAppPresenter>
         mRecyclerView = (DragSelectRecyclerView) view.findViewById(R.id.select_app_recycler_view);
         mProgressBar = (ProgressBar) view.findViewById(R.id.select_app_progress_bar);
         mInstallButton = (Button) view.findViewById(R.id.select_app_install_btn);
+        mCloneMinusButton = (Button) view.findViewById(R.id.clone_count_minus_btn);
+        mClonePlusButton = (Button) view.findViewById(R.id.clone_count_plus_btn);
+        mCloneCountValue = (TextView) view.findViewById(R.id.clone_count_value);
+        mInstallButton.setEnabled(false);
+        updateCloneCountUi();
+        mCloneMinusButton.setOnClickListener(v -> {
+            if (mCloneCount > MIN_CLONE_COUNT) {
+                mCloneCount--;
+                updateCloneCountUi();
+            }
+        });
+        mClonePlusButton.setOnClickListener(v -> {
+            if (mCloneCount < MAX_CLONE_COUNT) {
+                mCloneCount++;
+                updateCloneCountUi();
+            }
+        });
         mRecyclerView.setLayoutManager(new StaggeredGridLayoutManager(1, OrientationHelper.VERTICAL));
         DividerItemDecoration dividerItemDecoration = new DividerItemDecoration(getContext(), DividerItemDecoration.VERTICAL);
         dividerItemDecoration.setDrawable(new ColorDrawable(0x1f000000));
@@ -108,16 +133,13 @@ public class ListAppFragment extends VFragment<ListAppContract.ListAppPresenter>
                 return mAdapter.isIndexSelected(position) || mAdapter.getSelectedCount() < 9;
             }
         });
-        mAdapter.setSelectionListener(count -> {
-            mInstallButton.setEnabled(count > 0);
-            mInstallButton.setText(String.format(Locale.ENGLISH, XApp.getApp().getResources().getString(R.string.install_d), count));
-        });
+        mAdapter.setSelectionListener(count -> updateInstallButtonText(count));
         mInstallButton.setOnClickListener(v -> {
             Integer[] selectedIndices = mAdapter.getSelectedIndices();
             ArrayList<AppInfoLite> dataList = new ArrayList<AppInfoLite>(selectedIndices.length);
             for (int index : selectedIndices) {
                 AppInfo info = mAdapter.getItem(index);
-                dataList.add(new AppInfoLite(info.packageName, info.path, info.fastOpen, info.disableMultiVersion));
+                dataList.add(new AppInfoLite(info.packageName, info.path, info.fastOpen, info.disableMultiVersion, mCloneCount));
             }
 
             if (dataList.size() > 0) {
@@ -131,6 +153,36 @@ public class ListAppFragment extends VFragment<ListAppContract.ListAppPresenter>
             }
         });
         new ListAppPresenterImpl(getActivity(), this, getSelectFrom()).start();
+    }
+
+    private void updateCloneCountUi() {
+        if (mCloneCountValue != null) {
+            mCloneCountValue.setText(String.valueOf(mCloneCount));
+        }
+        if (mCloneMinusButton != null) {
+            mCloneMinusButton.setEnabled(mCloneCount > MIN_CLONE_COUNT);
+            mCloneMinusButton.setAlpha(mCloneCount > MIN_CLONE_COUNT ? 1f : 0.35f);
+        }
+        if (mClonePlusButton != null) {
+            mClonePlusButton.setEnabled(mCloneCount < MAX_CLONE_COUNT);
+            mClonePlusButton.setAlpha(mCloneCount < MAX_CLONE_COUNT ? 1f : 0.35f);
+        }
+        int selected = mAdapter != null ? mAdapter.getSelectedCount() : 0;
+        updateInstallButtonText(selected);
+    }
+
+    private void updateInstallButtonText(int selectedCount) {
+        if (mInstallButton == null) {
+            return;
+        }
+        mInstallButton.setEnabled(selectedCount > 0);
+        if (mCloneCount > 1) {
+            mInstallButton.setText(String.format(Locale.ENGLISH,
+                    XApp.getApp().getResources().getString(R.string.install_d_x_m), selectedCount, mCloneCount));
+        } else {
+            mInstallButton.setText(String.format(Locale.ENGLISH,
+                    XApp.getApp().getResources().getString(R.string.install_d), selectedCount));
+        }
     }
 
     @Override

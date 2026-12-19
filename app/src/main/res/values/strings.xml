@@ -24,6 +24,10 @@
     <string name="install_from_external">Install from file</string>
     <string name="external_storage">External Storage</string>
     <string name="install_d">Install (%d)</string>
+    <string name="install_d_x_m">Install (%1$d × %2$d)</string>
+    <string name="clone_count_label">Clones per app</string>
+    <string name="clone_count_decrease">Decrease clone count</string>
+    <string name="clone_count_increase">Increase clone count</string>
     <string name="install_too_much_once_time">You may choose no more than 9 apps at once!</string>
     <string name="versionchecklib_confirm">Download</string>
     <string name="versionchecklib_cancel">Cancel</string>

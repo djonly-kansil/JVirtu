@@ -792,7 +792,7 @@ public class VActivityManagerService extends IActivityManager.Stub {
     private void sendFirstLaunchBroadcast(PackageSetting ps, int userId) {
         Intent intent = new Intent(Intent.ACTION_PACKAGE_FIRST_LAUNCH, Uri.fromParts("package", ps.packageName, null));
         intent.setPackage(ps.packageName);
-        intent.putExtra(Intent.EXTRA_UID, VUserHandle.getUid(ps.appId, userId));
+        intent.putExtra(Intent.EXTRA_UID, VUserHandle.getUid(userId, ps.appId));
         intent.putExtra("android.intent.extra.user_handle", userId);
         sendBroadcastAsUser(intent, null);
     }

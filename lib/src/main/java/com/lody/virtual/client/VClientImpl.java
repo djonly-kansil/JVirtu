@@ -562,14 +562,23 @@ public final class VClientImpl extends IVClient.Stub {
 
         NativeEngine.redirectDirectory("/data/data/" + info.packageName, info.dataDir);
         NativeEngine.redirectDirectory("/data/user/0/" + info.packageName, info.dataDir);
+        if (userId > 0) {
+            NativeEngine.redirectDirectory("/data/user/" + userId + "/" + info.packageName, info.dataDir);
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             NativeEngine.redirectDirectory("/data/user_de/0/" + info.packageName, info.dataDir);
+            if (userId > 0) {
+                NativeEngine.redirectDirectory("/data/user_de/" + userId + "/" + info.packageName, info.dataDir);
+            }
         }
         String libPath = VEnvironment.getAppLibDirectory(info.packageName).getAbsolutePath();
         String userLibPath = new File(VEnvironment.getUserSystemDirectory(userId), info.packageName + "/lib").getAbsolutePath();
         NativeEngine.redirectDirectory(userLibPath, libPath);
         NativeEngine.redirectDirectory("/data/data/" + info.packageName + "/lib/", libPath);
         NativeEngine.redirectDirectory("/data/user/0/" + info.packageName + "/lib/", libPath);
+        if (userId > 0) {
+            NativeEngine.redirectDirectory("/data/user/" + userId + "/" + info.packageName + "/lib/", libPath);
+        }
 
         File dataUserLib = new File(VEnvironment.getDataUserPackageDirectory(userId, info.packageName), "lib");
         if (!dataUserLib.exists()) {

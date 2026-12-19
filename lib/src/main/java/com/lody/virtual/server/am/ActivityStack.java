@@ -92,6 +92,9 @@ import static android.content.pm.ActivityInfo.LAUNCH_SINGLE_TOP;
     }
 
     private TaskRecord findTaskByAffinityLocked(int userId, String affinity) {
+        if (affinity == null) {
+            return null;
+        }
         for (int i = 0; i < this.mHistory.size(); i++) {
             TaskRecord r = this.mHistory.valueAt(i);
             if (userId == r.userId && affinity.equals(r.affinity)) {

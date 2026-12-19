@@ -24,6 +24,7 @@ import com.lody.virtual.client.env.Constants;
 import com.lody.virtual.client.ipc.VActivityManager;
 import com.lody.virtual.client.ipc.VPackageManager;
 import com.lody.virtual.helper.utils.VLog;
+import com.lody.virtual.os.VUserHandle;
 import com.lody.virtual.server.pm.parser.VPackage;
 
 import java.util.HashSet;
@@ -63,6 +64,10 @@ public class LoadingActivity extends VActivity {
             Intent loadingPageIntent = new Intent(context, LoadingActivity.class);
             loadingPageIntent.putExtra(Constants.PASS_PKG_NAME_ARGUMENT, packageName);
             loadingPageIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            loadingPageIntent.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                loadingPageIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT);
+            }
             loadingPageIntent.putExtra(Constants.PASS_KEY_INTENT, intent);
             loadingPageIntent.putExtra(Constants.PASS_KEY_USER, userId);
             context.startActivity(loadingPageIntent);
@@ -92,7 +97,8 @@ public class LoadingActivity extends VActivity {
         ImageView iconView = (ImageView) findViewById(R.id.app_icon);
         iconView.setImageDrawable(appModel.icon);
         TextView nameView = (TextView) findViewById(R.id.app_name);
-        nameView.setText(String.format(Locale.ENGLISH, "Opening %s...", appModel.name));
+        String displayName = userId > 0 ? appModel.name + " (" + (userId + 1) + ")" : appModel.name;
+        nameView.setText(String.format(Locale.ENGLISH, "Opening %s...", displayName));
         Intent intent = getIntent().getParcelableExtra(Constants.PASS_KEY_INTENT);
         if (intent == null) {
             finish();
@@ -101,21 +107,24 @@ public class LoadingActivity extends VActivity {
         VirtualCore.get().setUiCallback(intent, mUiCallback);
 
         try {
-            // 如果已经在运行了，那么直接拉起，不做任何检测。
+            // Only skip permission check if this exact clone (package + userId) is already running.
             boolean uiRunning = false;
             ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
             if (am != null) {
                 List<ActivityManager.RunningAppProcessInfo> runningAppProcesses = am.getRunningAppProcesses();
-                for (ActivityManager.RunningAppProcessInfo runningAppProcess : runningAppProcesses) {
-                    String appProcessName = VActivityManager.get().getAppProcessName(runningAppProcess.pid);
-                    if (TextUtils.equals(appProcessName, pkg)) {
-                        uiRunning = true;
-                        break;
+                if (runningAppProcesses != null) {
+                    for (ActivityManager.RunningAppProcessInfo runningAppProcess : runningAppProcesses) {
+                        String appProcessName = VActivityManager.get().getAppProcessName(runningAppProcess.pid);
+                        int runningUserId = VUserHandle.getUserId(VActivityManager.get().getUidByPid(runningAppProcess.pid));
+                        if (TextUtils.equals(appProcessName, pkg) && runningUserId == userId) {
+                            uiRunning = true;
+                            break;
+                        }
                     }
                 }
             }
 
-            VLog.i(TAG, pkg + "is running: " + uiRunning);
+            VLog.i(TAG, pkg + " (user " + userId + ") is running: " + uiRunning);
             if (uiRunning) {
                 launchActivity(intent, userId);
                 return;
@@ -143,7 +152,7 @@ public class LoadingActivity extends VActivity {
 
         // analyze permission
         try {
-            ApplicationInfo applicationInfo = VPackageManager.get().getApplicationInfo(packageName, 0, 0);
+            ApplicationInfo applicationInfo = VPackageManager.get().getApplicationInfo(packageName, 0, userId);
             int targetSdkVersion = applicationInfo.targetSdkVersion;
             Log.i(TAG, "target package: " + packageName + " targetSdkVersion: " + targetSdkVersion);
 
@@ -155,17 +164,19 @@ public class LoadingActivity extends VActivity {
                 intentToLaunch = intent;
                 userToLaunch = userId;
 
-                PackageInfo packageInfo = VPackageManager.get().getPackageInfo(packageName, PackageManager.GET_PERMISSIONS, 0);
-                String[] requestedPermissions = packageInfo.requestedPermissions;
+                PackageInfo packageInfo = VPackageManager.get().getPackageInfo(packageName, PackageManager.GET_PERMISSIONS, userId);
+                String[] requestedPermissions = packageInfo != null ? packageInfo.requestedPermissions : null;
 
                 Set<String> dangerousPermissions = new HashSet<>();
-                for (String requestedPermission : requestedPermissions) {
-                    if (VPackage.PermissionComponent.DANGEROUS_PERMISSION.contains(requestedPermission)) {
-                        // dangerous permission, check it
-                        if (ContextCompat.checkSelfPermission(this, requestedPermission) != PackageManager.PERMISSION_GRANTED) {
-                            dangerousPermissions.add(requestedPermission);
-                        } else {
-                            Log.i(TAG, "permission: " + requestedPermission + " is granted, ignore.");
+                if (requestedPermissions != null) {
+                    for (String requestedPermission : requestedPermissions) {
+                        if (VPackage.PermissionComponent.DANGEROUS_PERMISSION.contains(requestedPermission)) {
+                            // dangerous permission, check it
+                            if (ContextCompat.checkSelfPermission(this, requestedPermission) != PackageManager.PERMISSION_GRANTED) {
+                                dangerousPermissions.add(requestedPermission);
+                            } else {
+                                Log.i(TAG, "permission: " + requestedPermission + " is granted, ignore.");
+                            }
                         }
                     }
                 }
